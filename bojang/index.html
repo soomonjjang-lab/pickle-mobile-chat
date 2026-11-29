@@ -133,6 +133,20 @@
         <div class="bad" id="pinbad">숫자 4~6자리로 정해 주세요.</div>
       </div>
 
+      <!-- 신규고객 전용: 서명용 설계사 성함 + KB 취급자코드 -->
+      <div class="field hide" id="agentfield">
+        <label class="fl" for="designer_name">설계사 성함 (서명용)</label>
+        <input id="designer_name" type="text" placeholder="예: 김철수" maxlength="20" autocomplete="off">
+        <div class="hint">가입설계동의서 서명란에 이 성함의 <b>성(첫 글자)</b>을 넣습니다. 예: 김철수 &rarr; 김</div>
+        <div class="bad" id="dnbad">서명할 설계사 성함을 입력해 주세요.</div>
+      </div>
+      <div class="field hide" id="codefield">
+        <label class="fl" for="agent_code">KB 취급자코드</label>
+        <input id="agent_code" type="text" inputmode="numeric" placeholder="예: 1234567" maxlength="7" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <div class="hint">KB스마트비서 아이디에서 <b>r을 뺀 숫자 7자리</b>입니다. (예: r4523312 &rarr; 4523312)</div>
+        <div class="bad" id="codebad">숫자 7자리로 입력해 주세요.</div>
+      </div>
+
       <div class="field">
         <label class="fl" for="insurer">보험사</label>
         <input id="insurer" type="text" value="KB손해보험" readonly>
@@ -236,6 +250,7 @@
 
   var mode = 'existing';
   var rrn = $('rrn'), pin = $('pin'), pin2 = $('pin2');
+  var dn = $('designer_name'), acode = $('agent_code'), acodeTouched = false;
   var pinReq = false;
 
   function digits(v){ return (v||'').replace(/[^0-9]/g,''); }
@@ -259,6 +274,8 @@
     $('m-existing').classList.toggle('on', !isNew);
     $('m-new').classList.toggle('on', isNew);
     $('pinfield').classList.toggle('hide', !isNew);
+    $('agentfield').classList.toggle('hide', !isNew);
+    $('codefield').classList.toggle('hide', !isNew);
     $('seghint').innerHTML = isNew
       ? '신규고객 &mdash; KB손해보험에 아직 등록되지 않은 고객입니다. 가입설계동의(고등) 서류를 먼저 접수하고, 보장분석이 준비되면 이 링크에서 일회용 비밀번호로 내려받습니다.'
       : '기존고객 &mdash; KB손해보험에 가입내역이 있는 고객입니다. 신청하면 약 1~2분 뒤 이 화면에서 바로 PDF를 내려받습니다.';
@@ -276,6 +293,8 @@
   });
   rrn.addEventListener('blur', function(){ validate(true); });
   pin.addEventListener('input', function(){ pin.value = digits(pin.value).slice(0,6); validate(true); });
+  acode.addEventListener('input', function(){ acode.value = digits(acode.value).slice(0,7); acodeTouched = true; validate(true); });
+  dn.addEventListener('input', function(){ validate(true); });
   pin2.addEventListener('input', function(){ pin2.value = digits(pin2.value).slice(0,6); pin2ok(); });
 
   $('peek').addEventListener('click', function(){
@@ -291,15 +310,21 @@
     this.textContent = masked ? '보기' : '숨기기';
   });
 
+  function codeOk(){ return /^\d{7}$/.test(digits(acode.value)); }
+  function nameOk(){ return dn.value.trim().length > 0; }
   function validate(showBad){
     var v = rrn.value, ok = rrnValid(digits(v));
     if(showBad){
       $('rrnbad').classList.toggle('on', digits(v).length > 0 && !ok);
       $('pinbad').classList.toggle('on', mode === 'new' && pin.value.length > 0 && !pinValid(digits(pin.value)));
+      $('codebad').classList.toggle('on', mode === 'new' && acodeTouched && digits(acode.value).length > 0 && !codeOk());
+      $('dnbad').classList.toggle('on', mode === 'new' && dn.value.length > 0 && !nameOk());
     }
     var pinOk = (mode !== 'new') || pinValid(digits(pin.value));
-    $('go').disabled = !( $('designer').value.trim() && $('name').value.trim() && ok && pinOk && $('consent').checked );
+    var newOk = (mode !== 'new') || (codeOk() && nameOk());
+    $('go').disabled = !( $('designer').value.trim() && $('name').value.trim() && ok && pinOk && newOk && $('consent').checked );
   }
+  $('designer').addEventListener('input', function(){ if(!dn.value.trim()){ dn.value = this.value.trim(); } validate(false); });
   ['designer','name','consent'].forEach(function(id){
     $(id).addEventListener('input', function(){ validate(false); });
     $(id).addEventListener('change', function(){ validate(false); });
@@ -325,6 +350,10 @@
       'OZ_TIMEOUT'      : '리포트 화면이 열리지 않았습니다. 다시 시도해 주세요.',
       'TIMEOUT'         : '처리 시간이 초과되었습니다. 다시 시도해 주세요.',
       'GODEUNG_MENU'    : '고등 서류 화면을 열지 못했습니다. 담당 설계사에게 알려 주세요.',
+      'GODEUNG_POPUP'   : '고등 서류 입력 화면을 열지 못했습니다. 담당 설계사에게 알려 주세요.',
+      'CODE_NOT_SET'    : '취급자코드를 전산에 반영하지 못했습니다. 담당 설계사에게 알려 주세요.',
+      'PDF_TRUNCATED'   : '서류 저장이 끝나지 않았습니다. 다시 시도해 주세요.',
+      'MASK_FAILED'     : '보장분석 PDF에서 담당자 정보를 가리는 처리에 실패해 전달을 멈췄습니다. 담당 설계사에게 알려 주세요.',
       'SAVE_DLG_MISSING': '서류 저장 화면을 찾지 못했습니다. 담당 설계사에게 알려 주세요.',
       'NETWORK'         : '연결이 끊겼습니다. 잠시 뒤 다시 시도해 주세요.'
     };
@@ -426,9 +455,15 @@
       insurer: $('insurer').value,
       mode: mode
     };
-    if(mode === 'new'){ payload.pin = digits(pin.value); }
+    if(mode === 'new'){
+      payload.pin = digits(pin.value);
+      payload.agent_code = digits(acode.value);
+      payload.designer_name = dn.value.trim() || $('designer').value.trim();
+    }
     if(!rrnValid(payload.rrn)){ $('rrnbad').classList.add('on'); return; }
     if(mode === 'new' && !pinValid(payload.pin)){ $('pinbad').classList.add('on'); return; }
+    if(mode === 'new' && !codeOk()){ $('codebad').classList.add('on'); acode.focus(); return; }
+    if(mode === 'new' && !nameOk()){ $('dnbad').classList.add('on'); dn.focus(); return; }
     tokenUsed = true;
     show('view-wait');
     var isNew = (mode === 'new');
