@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>보장분석 신청 | 뚜둔랩스</title>
+<style>
+  :root{
+    --kb:#6B4BC0; --kb-d:#5539a0; --ink:#1d1d1f; --sub:#6b6b70;
+    --line:#e6e6ea; --bg:#f4f4f7; --ok:#1a7f4b; --warn:#b4451f;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕",sans-serif;
+    -webkit-text-size-adjust:100%}
+  .wrap{max-width:520px;margin:0 auto;padding:20px 16px 48px}
+  .brand{display:flex;align-items:center;gap:8px;padding:6px 2px 14px;color:var(--sub);font-size:13px;letter-spacing:.02em}
+  .brand b{color:var(--ink);font-size:15px;letter-spacing:0}
+  .card{background:#fff;border-radius:18px;padding:22px 20px;box-shadow:0 6px 24px rgba(20,20,40,.06)}
+  h1{margin:0 0 6px;font-size:20px;letter-spacing:-.02em}
+  .lead{margin:0 0 18px;color:var(--sub);font-size:13.5px;line-height:1.55}
+  label{display:block;font-size:13px;font-weight:600;color:#3a3a40;margin:0 0 6px}
+  .field{margin-bottom:14px}
+  input[type=text],input[type=tel],select{
+    width:100%;height:48px;padding:0 14px;font-size:16px;color:var(--ink);
+    border:1px solid var(--line);border-radius:12px;background:#fbfbfd;outline:none}
+  input[type=text]:focus,input[type=tel]:focus{border-color:var(--kb);background:#fff;box-shadow:0 0 0 3px rgba(107,75,192,.12)}
+  input[readonly]{background:#f1f1f5;color:#55555c}
+  .hint{font-size:12px;color:var(--sub);margin-top:5px}
+  .agree{display:flex;gap:10px;align-items:flex-start;background:#f8f7fc;border:1px solid #ece8f8;border-radius:12px;padding:12px 12px;margin:4px 0 16px}
+  .agree input{margin:3px 0 0;width:18px;height:18px;accent-color:var(--kb)}
+  .agree p{margin:0;font-size:12.5px;line-height:1.55;color:#4a4a52}
+  .agree b{color:var(--ink)}
+  button{width:100%;height:52px;border:0;border-radius:14px;background:var(--kb);color:#fff;
+    font-size:16px;font-weight:700;letter-spacing:-.01em;cursor:pointer}
+  button:disabled{background:#c9c4dd;cursor:default}
+  button.ghost{background:#fff;color:var(--kb);border:1px solid var(--kb)}
+  .row{display:flex;gap:10px;margin-top:10px}
+  .state{text-align:center;padding:12px 0 4px}
+  .spin{width:44px;height:44px;margin:8px auto 16px;border-radius:50%;
+    border:4px solid #e9e5f6;border-top-color:var(--kb);animation:sp 1s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .state h2{margin:0 0 8px;font-size:17px}
+  .state p{margin:0;color:var(--sub);font-size:13.5px;line-height:1.6}
+  .done{text-align:center}
+  .check{width:54px;height:54px;margin:6px auto 14px;border-radius:50%;background:#e8f6ee;color:var(--ok);
+    font-size:28px;line-height:54px;font-weight:700}
+  .err{background:#fdf1ee;border:1px solid #f6d9d1;border-radius:12px;padding:14px;margin:14px 0 0;
+    color:var(--warn);font-size:13.5px;line-height:1.6}
+  .meta{margin-top:18px;padding-top:14px;border-top:1px solid var(--line);font-size:12px;color:var(--sub);line-height:1.7}
+  .hide{display:none}
+  code{background:#f1f1f5;padding:1px 5px;border-radius:5px;font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand"><b>뚜둔랩스</b><span>보장분석 자동화 · 1회용 링크</span></div>
+
+  <!-- 사용할 수 없는 링크 -->
+  <div id="view-bad" class="card hide">
+    <h1>사용할 수 없는 링크입니다</h1>
+    <p class="lead">링크가 만료되었거나 이미 사용되었습니다.<br>새 링크를 요청해 주세요.</p>
+  </div>
+
+  <!-- 입력 폼 -->
+  <div id="view-form" class="card hide">
+    <h1>보장분석 신청</h1>
+    <p class="lead">고객 정보를 입력하면 노트북에서 KB손해보험 전산을 조회해<br>보장분석 PDF를 이 화면에서 바로 내려받습니다.</p>
+    <form id="f" autocomplete="off">
+      <div class="field">
+        <label for="designer">설계사 이름</label>
+        <input id="designer" type="text" placeholder="예: 박성현" required maxlength="20">
+      </div>
+      <div class="field">
+        <label for="name">고객 이름</label>
+        <input id="name" type="text" placeholder="예: 홍길동" required maxlength="20">
+      </div>
+      <div class="field">
+        <label for="rrn">주민등록번호</label>
+        <input id="rrn" type="tel" inputmode="numeric" placeholder="생년월일 6자리 - 7자리" required maxlength="14">
+        <div class="hint">조회에만 쓰고 저장하지 않습니다. 화면을 닫으면 즉시 사라집니다.</div>
+      </div>
+      <div class="field">
+        <label for="insurer">보험사</label>
+        <input id="insurer" type="text" value="KB손해보험" readonly>
+      </div>
+      <label class="agree">
+        <input id="consent" type="checkbox" required>
+        <p><b>개인정보 조회 동의</b><br>
+        위 고객의 <b>KB손해보험 가입내역</b>을 보장분석 목적으로 조회합니다.
+        조회 결과 PDF는 <b>24시간 뒤 자동 삭제</b>되며, 주민등록번호는 저장하지 않습니다.</p>
+      </label>
+      <button id="go" type="submit" disabled>보장분석 시작</button>
+    </form>
+    <div class="meta">문의: 뚜둔랩스 · 링크는 1회만 사용할 수 있습니다.</div>
+  </div>
+
+  <!-- 처리 중 -->
+  <div id="view-wait" class="card hide">
+    <div class="state">
+      <div class="spin"></div>
+      <h2>보장분석을 만들고 있습니다</h2>
+      <p id="waitmsg">KB손해보험 전산에서 가입내역을 조회하는 중입니다.<br>보통 1~2분 걸립니다. 이 화면을 닫지 마세요.</p>
+    </div>
+  </div>
+
+  <!-- 완료 -->
+  <div id="view-done" class="card hide">
+    <div class="done">
+      <div class="check">✓</div>
+      <h2 style="margin:0 0 8px;font-size:18px">보장분석이 완료되었습니다</h2>
+      <p class="lead" id="donemsg">아래 버튼으로 PDF를 내려받으세요.</p>
+      <button id="dl" class="ghost">PDF 내려받기</button>
+      <div class="meta">파일은 24시간 뒤 서버에서 자동 삭제됩니다.<br>내려받은 파일은 고객에게 전달한 뒤 직접 관리해 주세요.</div>
+    </div>
+  </div>
+
+  <!-- 실패 -->
+  <div id="view-err" class="card hide">
+    <div class="done">
+      <h2 style="margin:0 0 8px;font-size:18px">보장분석을 만들지 못했습니다</h2>
+      <div class="err" id="errmsg"></div>
+      <div class="row"><button id="retry" class="ghost">다시 시도</button></div>
+      <div class="meta">계속 실패하면 새 링크를 요청해 주세요. 링크는 1회용입니다.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var q = new URLSearchParams(location.hash.replace(/^#/,''));
+  var token = (q.get('t')||'').trim();
+  var endpoint = (q.get('e')||'').trim().replace(/\/+$/,'');
+  // 주소에 남은 토큰 흔적을 지운다
+  try { history.replaceState(null,'', location.pathname + location.search); } catch(e){}
+
+  var $ = function(id){ return document.getElementById(id); };
+  function show(id){
+    ['view-bad','view-form','view-wait','view-done','view-err'].forEach(function(v){
+      $(v).classList.toggle('hide', v !== id);
+    });
+  }
+  if(!token || !endpoint){ show('view-bad'); return; }
+
+  // 주민번호 자동 하이픈
+  var rrn = $('rrn');
+  rrn.addEventListener('input', function(){
+    var d = rrn.value.replace(/[^0-9]/g,'').slice(0,13);
+    rrn.value = d.length > 6 ? d.slice(0,6) + '-' + d.slice(6) : d;
+    validate();
+  });
+  function validate(){
+    $('go').disabled = !( $('designer').value.trim() && $('name').value.trim()
+      && rrn.value.replace(/[^0-9]/g,'').length === 13 && $('consent').checked );
+  }
+  ['designer','name','consent'].forEach(function(id){ $(id).addEventListener('input', validate); $(id).addEventListener('change', validate); });
+
+  var pollTimer = null, tokenUsed = false;
+
+  function errText(code, msg){
+    var map = {
+      'MENU_NOT_FOUND'  : 'KB 전산의 보장분석 화면을 여는 데 실패했습니다.',
+      'CUST_NOT_FOUND'  : '해당 고객이 KB 전산에 등록되어 있지 않습니다. 이름·주민번호를 확인해 주세요.',
+      'SESSION_EXPIRED' : '노트북의 KB 전산 로그인이 만료되었습니다. 담당자에게 알려 주세요.',
+      'ANALYZE_TIMEOUT' : '보장분석 결과가 제때 나오지 않았습니다. 잠시 뒤 다시 시도해 주세요.',
+      'OZ_TIMEOUT'      : '리포트 뷰어가 열리지 않았습니다. 다시 시도해 주세요.',
+      'TIMEOUT'         : '처리 시간이 초과되었습니다. 다시 시도해 주세요.',
+      'NETWORK'         : '노트북과 연결이 끊겼습니다. 잠시 뒤 다시 시도해 주세요.'
+    };
+    return (map[code] || msg || '알 수 없는 오류가 발생했습니다.');
+  }
+
+  $('f').addEventListener('submit', function(ev){
+    ev.preventDefault();
+    if(tokenUsed) return;
+    tokenUsed = true;
+    var payload = {
+      token: token,
+      designer: $('designer').value.trim(),
+      name: $('name').value.trim(),
+      rrn: rrn.value.replace(/[^0-9]/g,''),
+      insurer: $('insurer').value
+    };
+    show('view-wait');
+    fetch(endpoint + '/job', {
+      method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)
+    }).then(function(r){ return r.json().then(function(j){ return {s:r.status, j:j}; }); })
+      .then(function(res){
+        rrn.value = ''; payload.rrn = '';
+        if(res.s === 202) { startPoll(); return; }
+        throw {code:(res.j && res.j.error) ? 'HTTP' : 'HTTP', msg:(res.j && res.j.error) || '요청이 거부되었습니다.'};
+      })
+      .catch(function(e){
+        show('view-err');
+        $('errmsg').textContent = e && e.msg ? e.msg : errText('NETWORK');
+      });
+  });
+
+  function startPoll(){
+    if(pollTimer) return;
+    pollTimer = setInterval(function(){
+      fetch(endpoint + '/status?t=' + encodeURIComponent(token))
+        .then(function(r){ return r.json(); })
+        .then(function(j){
+          if(j.state === 'done'){
+            clearInterval(pollTimer);
+            $('dl').onclick = function(){ window.location.href = endpoint + '/pdf?t=' + encodeURIComponent(token); };
+            show('view-done');
+          } else if(j.state === 'error' || j.state === 'expired'){
+            clearInterval(pollTimer);
+            $('errmsg').textContent = errText(j.code, j.msg);
+            show('view-err');
+          }
+        })
+        .catch(function(){
+          clearInterval(pollTimer);
+          $('errmsg').textContent = errText('NETWORK');
+          show('view-err');
+        });
+    }, 3000);
+  }
+
+  $('retry').addEventListener('click', function(){ location.reload(); });
+
+  show('view-form');
+})();
+</script>
+</body>
+</html>
