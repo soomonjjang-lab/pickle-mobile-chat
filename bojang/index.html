@@ -250,7 +250,7 @@
 
   var mode = 'existing';
   var rrn = $('rrn'), pin = $('pin'), pin2 = $('pin2');
-  var dn = $('designer_name'), acode = $('agent_code'), acodeTouched = false;
+  var dn = $('designer_name'), acode = $('agent_code'), acodeTouched = false, dnTouched = false;
   var pinReq = false;
 
   function digits(v){ return (v||'').replace(/[^0-9]/g,''); }
@@ -294,7 +294,7 @@
   rrn.addEventListener('blur', function(){ validate(true); });
   pin.addEventListener('input', function(){ pin.value = digits(pin.value).slice(0,6); validate(true); });
   acode.addEventListener('input', function(){ acode.value = digits(acode.value).slice(0,7); acodeTouched = true; validate(true); });
-  dn.addEventListener('input', function(){ validate(true); });
+  dn.addEventListener('input', function(){ dnTouched = true; validate(true); });
   pin2.addEventListener('input', function(){ pin2.value = digits(pin2.value).slice(0,6); pin2ok(); });
 
   $('peek').addEventListener('click', function(){
@@ -324,7 +324,7 @@
     var newOk = (mode !== 'new') || (codeOk() && nameOk());
     $('go').disabled = !( $('designer').value.trim() && $('name').value.trim() && ok && pinOk && newOk && $('consent').checked );
   }
-  $('designer').addEventListener('input', function(){ if(!dn.value.trim()){ dn.value = this.value.trim(); } validate(false); });
+  $('designer').addEventListener('input', function(){ if(!dnTouched){ dn.value = this.value.trim(); } validate(false); });
   ['designer','name','consent'].forEach(function(id){
     $(id).addEventListener('input', function(){ validate(false); });
     $(id).addEventListener('change', function(){ validate(false); });
