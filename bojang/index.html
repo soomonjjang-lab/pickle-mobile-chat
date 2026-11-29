@@ -61,6 +61,7 @@
   .meta{margin-top:18px;padding-top:14px;border-top:1px solid var(--line);font-size:12px;color:var(--sub);line-height:1.7}
   .hide{display:none}
   .seg{display:flex;gap:8px;margin:0 0 8px}
+  .seg.seg3 button{font-size:13px;padding:0 6px;height:44px;white-space:nowrap}
   .seg button{flex:1;height:46px;border:1px solid var(--line);background:#fbfbfd;color:#4a4a52;
     border-radius:12px;font-size:14.5px;font-weight:700;cursor:pointer}
   .seg button.on{border-color:var(--kb);background:#efeafc;color:var(--kb);box-shadow:0 0 0 3px rgba(107,75,192,.10)}
@@ -95,16 +96,19 @@
     <p class="lead">고객 유형을 고르고 정보를 입력해 주세요.<br>KB손해보험 가입내역을 조회해 보장분석 PDF를 드립니다.</p>
     <form id="f" autocomplete="off">
       <div class="field">
-        <label class="fl">고객 유형</label>
-        <div class="seg">
-          <button id="m-existing" type="button" class="on">기존고객</button>
-          <button id="m-new" type="button">신규고객</button>
+        <label class="fl">신청 유형</label>
+        <div class="seg seg3">
+          <button id="m-godeung" type="button">고등만 신청</button>
+          <button id="m-new" type="button" class="on">고등 + 보장분석</button>
+          <button id="m-existing" type="button">바로 보장분석</button>
         </div>
-        <p class="seghint" id="seghint">기존고객 &mdash; KB손해보험에 가입내역이 있는 고객입니다. 신청하면 약 1~2분 뒤 이 화면에서 바로 PDF를 내려받습니다.</p>
+        <p class="seghint" id="seghint">고등 + 보장분석 &mdash; 가입설계동의(고등) 서류를 접수한 뒤, 보험사 등록이 확인되면 보장분석 PDF를 만들어 이 링크에서 내려받습니다.</p>
       </div>
       <div class="field">
-        <label class="fl" for="designer">설계사 이름</label>
-        <input id="designer" type="text" placeholder="예: 홍길동" required maxlength="20" autocomplete="off">
+        <label class="fl" for="designer_name">설계사 성함</label>
+        <input id="designer_name" type="text" placeholder="예: 김철수" required maxlength="20" autocomplete="off">
+        <div class="hint" id="dnhint">가입설계동의서 서명란에 이 성함의 <b>성(첫 글자)</b>을 넣습니다. 예: 김철수 &rarr; 김</div>
+        <div class="bad" id="dnbad">설계사 성함을 입력해 주세요.</div>
       </div>
       <div class="field">
         <label class="fl" for="name">고객 이름</label>
@@ -121,7 +125,7 @@
         <div class="bad" id="rrnbad">주민등록번호 13자리를 정확히 입력해 주세요.</div>
       </div>
 
-      <!-- 신규고객 전용: 일회용 비밀번호 -->
+      <!-- 고등 + 보장분석 전용: 일회용 비밀번호 -->
       <div class="field hide" id="pinfield">
         <label class="fl" for="pin">일회용 비밀번호 (숫자 4~6자리)</label>
         <div class="box">
@@ -133,19 +137,18 @@
         <div class="bad" id="pinbad">숫자 4~6자리로 정해 주세요.</div>
       </div>
 
-      <!-- 신규고객 전용: 서명용 설계사 성함 + KB 취급자코드 -->
-      <div class="field hide" id="agentfield">
-        <label class="fl" for="designer_name">설계사 성함 (서명용)</label>
-        <input id="designer_name" type="text" placeholder="예: 김철수" maxlength="20" autocomplete="off">
-        <div class="hint">가입설계동의서 서명란에 이 성함의 <b>성(첫 글자)</b>을 넣습니다. 예: 김철수 &rarr; 김</div>
-        <div class="bad" id="dnbad">서명할 설계사 성함을 입력해 주세요.</div>
-      </div>
-      <div class="field hide" id="codefield">
+      <div class="field" id="codefield">
         <label class="fl" for="agent_code">KB 취급자코드</label>
         <input id="agent_code" type="text" inputmode="numeric" placeholder="예: 1234567" maxlength="7" autocomplete="off" autocapitalize="off" spellcheck="false">
-        <div class="hint">KB스마트비서 아이디에서 <b>r을 뺀 숫자 7자리</b>입니다. (예: r4523312 &rarr; 4523312)</div>
+        <div class="hint">KB스마트비서 아이디에서 <b>r을 뺀 숫자 7자리</b>입니다. (예: r4523312 &rarr; 4523312 · 본인 코드면 1회, 타 설계사 코드면 본인 코드로 한 번 더 접수합니다)</div>
         <div class="bad" id="codebad">숫자 7자리로 입력해 주세요.</div>
       </div>
+
+      <label class="agree hide" id="selfagree">
+        <input id="selfreq" type="checkbox" checked>
+        <p><b>박성현 본인 요청</b><br>
+        체크를 풀면 아래에 <b>KB 취급자코드</b>를 입력해 타 설계사 요청으로 접수합니다. 타 설계사 요청이면 보장분석 PDF의 담당자 정보(이름·연락처·소속)를 가려서 전달합니다.</p>
+      </label>
 
       <div class="field">
         <label class="fl" for="insurer">보험사</label>
@@ -189,6 +192,21 @@
       </ul>
       <div class="now" id="waitgnow"></div>
       <div class="meta">이 링크는 준비가 끝난 뒤에도 계속 사용할 수 있습니다.<br>PDF는 준비된 뒤 24시간 동안 받을 수 있습니다.</div>
+    </div>
+  </div>
+
+  <!-- 고등만 신청: 완료 -->
+  <div id="view-gdone" class="card hide">
+    <div class="done">
+      <div class="check">✓</div>
+      <h2 style="margin:0 0 8px;font-size:18px">고등 서류가 준비되었습니다</h2>
+      <p class="lead" id="gdonemsg" style="text-align:left">가입설계동의(고등) 서류를 만들어 서명까지 마쳤습니다.</p>
+      <ul class="steps">
+        <li>1. 가입설계동의서에 설계사 성(姓) 서명을 넣었습니다.</li>
+        <li>2. 이 신청으로는 보장분석을 조회하지 않았습니다.</li>
+        <li>3. 보장분석이 필요하면 이 링크에서 <b>바로 보장분석</b>으로 다시 신청하세요.</li>
+      </ul>
+      <div class="meta">서류 접수(팩스)는 담당 설계사가 진행합니다.<br>이 링크는 1회용입니다.</div>
     </div>
   </div>
 
@@ -242,15 +260,15 @@
   try { history.replaceState(null,'', location.pathname + location.search); } catch(e){}
 
   var $ = function(id){ return document.getElementById(id); };
-  var VIEWS = ['view-bad','view-load','view-form','view-wait','view-waitg','view-pin','view-done','view-err'];
+  var VIEWS = ['view-bad','view-load','view-form','view-wait','view-waitg','view-gdone','view-pin','view-done','view-err'];
   function show(id){
     VIEWS.forEach(function(v){ $(v).classList.toggle('hide', v !== id); });
   }
   if(!token || !endpoint){ show('view-bad'); return; }
 
-  var mode = 'existing';
+  var mode = 'new';
   var rrn = $('rrn'), pin = $('pin'), pin2 = $('pin2');
-  var dn = $('designer_name'), acode = $('agent_code'), acodeTouched = false, dnTouched = false;
+  var dn = $('designer_name'), acode = $('agent_code'), acodeTouched = false;
   var pinReq = false;
 
   function digits(v){ return (v||'').replace(/[^0-9]/g,''); }
@@ -267,23 +285,37 @@
     return '12345678'.indexOf(g) >= 0;
   }
   function pinValid(d){ return /^\d{4,6}$/.test(d); }
+  function isSelf(){ return mode === 'existing' && $('selfreq').checked; }
+  function needCode(){ return mode === 'godeung' || mode === 'new' || (mode === 'existing' && !$('selfreq').checked); }
+
+  var HINTS = {
+    godeung: '고등만 신청 &mdash; KB 고객동의(가입설계동의) 서류만 만들어 접수합니다. 보장분석은 신청하지 않습니다.',
+    new: '고등 + 보장분석 &mdash; 가입설계동의(고등) 서류를 접수한 뒤, 보험사 등록이 확인되면 보장분석 PDF를 만들어 이 링크에서 내려받습니다.',
+    existing: '바로 보장분석 &mdash; KB손해보험에 이미 등록된 고객의 보장분석을 조회합니다. 신청하면 약 1~2분 뒤 이 화면에서 바로 PDF를 내려받습니다.'
+  };
+  var GOTEXT = { godeung: '고등 접수 시작', new: '고등 접수 시작', existing: '보장분석 시작' };
 
   function setMode(m){
     mode = m;
-    var isNew = (m === 'new');
-    $('m-existing').classList.toggle('on', !isNew);
-    $('m-new').classList.toggle('on', isNew);
-    $('pinfield').classList.toggle('hide', !isNew);
-    $('agentfield').classList.toggle('hide', !isNew);
-    $('codefield').classList.toggle('hide', !isNew);
-    $('seghint').innerHTML = isNew
-      ? '신규고객 &mdash; KB손해보험에 아직 등록되지 않은 고객입니다. 가입설계동의(고등) 서류를 먼저 접수하고, 보장분석이 준비되면 이 링크에서 일회용 비밀번호로 내려받습니다.'
-      : '기존고객 &mdash; KB손해보험에 가입내역이 있는 고객입니다. 신청하면 약 1~2분 뒤 이 화면에서 바로 PDF를 내려받습니다.';
-    $('go').textContent = isNew ? '고등 접수 시작' : '보장분석 시작';
+    $('m-godeung').classList.toggle('on', m === 'godeung');
+    $('m-new').classList.toggle('on', m === 'new');
+    $('m-existing').classList.toggle('on', m === 'existing');
+    $('pinfield').classList.toggle('hide', m !== 'new');
+    $('selfagree').classList.toggle('hide', m !== 'existing');
+    $('codefield').classList.toggle('hide', !needCode());
+    $('seghint').innerHTML = HINTS[m] || HINTS.new;
+    $('go').textContent = GOTEXT[m] || '신청';
     validate(false);
   }
-  $('m-existing').addEventListener('click', function(){ setMode('existing'); });
+  $('m-godeung').addEventListener('click', function(){ setMode('godeung'); });
   $('m-new').addEventListener('click', function(){ setMode('new'); });
+  $('m-existing').addEventListener('click', function(){
+    if(mode === 'existing'){ return; }
+    var ok = window.confirm('이 페이지에서 신청한 고객만 보장분석이 가능합니다.\n\n진행하시겠습니까?');
+    if(ok){ setMode('existing'); }
+    // 취소하면 이전 선택을 그대로 둔다
+  });
+  $('selfreq').addEventListener('change', function(){ setMode(mode); });
 
   rrn.addEventListener('input', function(){
     var atEnd = (rrn.selectionStart === rrn.value.length);
@@ -294,7 +326,7 @@
   rrn.addEventListener('blur', function(){ validate(true); });
   pin.addEventListener('input', function(){ pin.value = digits(pin.value).slice(0,6); validate(true); });
   acode.addEventListener('input', function(){ acode.value = digits(acode.value).slice(0,7); acodeTouched = true; validate(true); });
-  dn.addEventListener('input', function(){ dnTouched = true; validate(true); });
+  dn.addEventListener('input', function(){ validate(true); });
   pin2.addEventListener('input', function(){ pin2.value = digits(pin2.value).slice(0,6); pin2ok(); });
 
   $('peek').addEventListener('click', function(){
@@ -317,18 +349,18 @@
     if(showBad){
       $('rrnbad').classList.toggle('on', digits(v).length > 0 && !ok);
       $('pinbad').classList.toggle('on', mode === 'new' && pin.value.length > 0 && !pinValid(digits(pin.value)));
-      $('codebad').classList.toggle('on', mode === 'new' && acodeTouched && digits(acode.value).length > 0 && !codeOk());
-      $('dnbad').classList.toggle('on', mode === 'new' && dn.value.length > 0 && !nameOk());
+      $('codebad').classList.toggle('on', needCode() && acodeTouched && digits(acode.value).length > 0 && !codeOk());
+      $('dnbad').classList.toggle('on', dn.value.length > 0 && !nameOk());
     }
     var pinOk = (mode !== 'new') || pinValid(digits(pin.value));
-    var newOk = (mode !== 'new') || (codeOk() && nameOk());
-    $('go').disabled = !( $('designer').value.trim() && $('name').value.trim() && ok && pinOk && newOk && $('consent').checked );
+    var codeNeeded = needCode() ? codeOk() : true;
+    $('go').disabled = !( nameOk() && $('name').value.trim() && ok && pinOk && codeNeeded && $('consent').checked );
   }
-  $('designer').addEventListener('input', function(){ if(!dnTouched){ dn.value = this.value.trim(); } validate(false); });
-  ['designer','name','consent'].forEach(function(id){
+  ['name','consent'].forEach(function(id){
     $(id).addEventListener('input', function(){ validate(false); });
     $(id).addEventListener('change', function(){ validate(false); });
   });
+  setMode('new');
 
   function pin2ok(){
     $('pin2bad').classList.remove('on');
@@ -342,7 +374,8 @@
     var map = {
       'MENU_NOT_FOUND'  : '조회 시스템 연결이 원활하지 않습니다. 잠시 뒤 다시 시도해 주세요.',
       'SESSION_EXPIRED' : '조회 연결이 만료되었습니다. 담당 설계사에게 알려 주세요.',
-      'CUST_NOT_FOUND'  : '해당 고객의 가입내역을 찾지 못했습니다. 이름과 주민등록번호를 확인해 주세요. (등록되지 않은 고객은 신규고객으로 접수해 주세요.)',
+      'CUST_NOT_FOUND'  : '해당 고객의 가입내역을 찾지 못했습니다. 이름과 주민등록번호를 확인해 주세요. (등록되지 않은 고객은 고등만 신청·고등+보장분석으로 접수해 주세요.)',
+      'CUST_DUPLICATE'  : '같은 생년월일·성별의 고객이 여러 명이라 자동으로 선택하지 않았습니다. KB 전산에서 수동으로 확인해 주세요.',
       'CUST_MISMATCH'   : '입력한 주민등록번호와 조회된 고객 정보가 일치하지 않습니다. 주민등록번호를 다시 확인해 주세요.',
       'BAD_RRN'         : '주민등록번호 13자리를 정확히 입력해 주세요.',
       'AMBIGUOUS'       : '같은 이름의 고객이 여러 명이라 구분하지 못했습니다. 주민등록번호를 확인해 주세요.',
@@ -409,6 +442,16 @@
       show('view-waitg');
       return;
     }
+    if(j.state === 'godeung_done'){
+      stopPoll();
+      var gd = j.godeung || {};
+      var parts = [];
+      if(gd.passes >= 2){ parts.push('본인 코드(4523312) 서류와 입력한 취급자코드 서류를 각각 만들었습니다.'); }
+      parts.push(gd.signed ? '서명까지 마쳤습니다.' : '서명 확인이 필요합니다.');
+      $('gdonemsg').textContent = parts.join(' ');
+      show('view-gdone');
+      return;
+    }
     if(j.state === 'done'){
       stopPoll();
       if(j.pin_required){
@@ -450,29 +493,31 @@
   $('f').addEventListener('submit', function(ev){
     ev.preventDefault();
     if(tokenUsed) return;
+    var m2 = (mode === 'godeung') ? 'godeung_only' : mode;
     var payload = {
       token: token,
-      designer: $('designer').value.trim(),
+      designer: dn.value.trim(),
+      designer_name: dn.value.trim(),
       name: $('name').value.trim(),
       rrn: digits(rrn.value),
       insurer: $('insurer').value,
-      mode: mode
+      mode: m2
     };
-    if(mode === 'new'){
-      payload.pin = digits(pin.value);
-      payload.agent_code = digits(acode.value);
-      payload.designer_name = dn.value.trim() || $('designer').value.trim();
-    }
+    if(mode === 'new'){ payload.pin = digits(pin.value); }
+    if(mode === 'existing' && $('selfreq').checked){ payload.agent_code = '4523312'; }
+    else if(needCode()){ payload.agent_code = digits(acode.value); }
     if(!rrnValid(payload.rrn)){ $('rrnbad').classList.add('on'); return; }
     if(mode === 'new' && !pinValid(payload.pin)){ $('pinbad').classList.add('on'); return; }
-    if(mode === 'new' && !codeOk()){ $('codebad').classList.add('on'); acode.focus(); return; }
-    if(mode === 'new' && !nameOk()){ $('dnbad').classList.add('on'); dn.focus(); return; }
+    if(needCode() && !codeOk()){ $('codebad').classList.add('on'); acode.focus(); return; }
+    if(!nameOk()){ $('dnbad').classList.add('on'); dn.focus(); return; }
     tokenUsed = true;
     show('view-wait');
-    var isNew = (mode === 'new');
-    $('waith').textContent = isNew ? '고등 서류를 접수하고 있습니다' : '보장분석을 만들고 있습니다';
-    $('waitmsg').innerHTML = isNew
-      ? '가입설계동의 서류를 만들고 접수하는 중입니다.<br>보통 2~3분 걸립니다. 이 화면을 닫지 마세요.'
+    var isGd = (mode === 'godeung' || mode === 'new');
+    $('waith').textContent = isGd ? '고등 서류를 접수하고 있습니다' : '보장분석을 만들고 있습니다';
+    $('waitmsg').innerHTML = isGd
+      ? (mode === 'godeung'
+          ? '가입설계동의 서류를 만들고 접수하는 중입니다.<br>보통 2~4분 걸립니다. 이 화면을 닫지 마세요.'
+          : '가입설계동의 서류를 만들고 접수하는 중입니다.<br>보통 2~4분 걸립니다. 이 화면을 닫지 마세요.')
       : 'KB손해보험 전산에서 가입내역을 조회하는 중입니다.<br>보통 1~2분 걸립니다. 이 화면을 닫지 마세요.';
     rrn.value = ''; pin.value = '';
     validate(false);
