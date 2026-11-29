@@ -481,7 +481,11 @@
       });
   });
 
-  $('retry').addEventListener('click', function(){ location.reload(); });
+  $('retry').addEventListener('click', function(){
+    // 주소의 토큰 흔적은 지웠으므로, 다시 시도는 상태를 다시 조회한다(새로고침하면 링크를 잃는다)
+    if(token && endpoint){ $('errmsg').textContent = '다시 확인하는 중입니다…'; status(); }
+    else { location.reload(); }
+  });
 
   setMode('existing');
   status();
