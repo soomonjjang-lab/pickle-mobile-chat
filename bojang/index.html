@@ -54,10 +54,20 @@
   .done{text-align:center}
   .check{width:54px;height:54px;margin:6px auto 14px;border-radius:50%;background:#e8f6ee;color:var(--ok);
     font-size:28px;line-height:54px;font-weight:700}
+  .info{width:54px;height:54px;margin:6px auto 14px;border-radius:50%;background:#efeafc;color:var(--kb);
+    font-size:26px;line-height:54px;font-weight:700}
   .err{background:#fdf1ee;border:1px solid #f6d9d1;border-radius:12px;padding:14px;margin:14px 0 0;
     color:var(--warn);font-size:13.5px;line-height:1.6}
   .meta{margin-top:18px;padding-top:14px;border-top:1px solid var(--line);font-size:12px;color:var(--sub);line-height:1.7}
   .hide{display:none}
+  .seg{display:flex;gap:8px;margin:0 0 8px}
+  .seg button{flex:1;height:46px;border:1px solid var(--line);background:#fbfbfd;color:#4a4a52;
+    border-radius:12px;font-size:14.5px;font-weight:700;cursor:pointer}
+  .seg button.on{border-color:var(--kb);background:#efeafc;color:var(--kb);box-shadow:0 0 0 3px rgba(107,75,192,.10)}
+  .seghint{font-size:12.5px;color:var(--sub);line-height:1.55;margin:0 0 16px;min-height:36px}
+  .steps{margin:0 0 6px;padding-left:18px;font-size:12.5px;color:#4a4a52;line-height:1.7}
+  .now{margin:14px 0 0;background:#f7f6fb;border:1px solid #ece8f8;border-radius:12px;padding:12px 14px;
+    font-size:12.5px;color:#4a4a52;line-height:1.6;text-align:left}
 </style>
 </head>
 <body>
@@ -70,11 +80,28 @@
     <p class="lead">링크가 만료되었거나 이미 사용되었습니다.<br>새 링크를 요청해 주세요.</p>
   </div>
 
+  <!-- 연결 확인 중 -->
+  <div id="view-load" class="card">
+    <div class="state">
+      <div class="spin"></div>
+      <h2>확인하고 있습니다</h2>
+      <p>잠시만 기다려 주세요.</p>
+    </div>
+  </div>
+
   <!-- 입력 폼 -->
   <div id="view-form" class="card hide">
     <h1>보장분석 신청</h1>
-    <p class="lead">고객 정보를 입력하시면 KB손해보험 가입내역을 조회해<br>보장분석 PDF를 이 화면에서 바로 내려받으실 수 있습니다.</p>
+    <p class="lead">고객 유형을 고르고 정보를 입력해 주세요.<br>KB손해보험 가입내역을 조회해 보장분석 PDF를 드립니다.</p>
     <form id="f" autocomplete="off">
+      <div class="field">
+        <label class="fl">고객 유형</label>
+        <div class="seg">
+          <button id="m-existing" type="button" class="on">기존고객</button>
+          <button id="m-new" type="button">신규고객</button>
+        </div>
+        <p class="seghint" id="seghint">기존고객 &mdash; KB손해보험에 가입내역이 있는 고객입니다. 신청하면 약 1~2분 뒤 이 화면에서 바로 PDF를 내려받습니다.</p>
+      </div>
       <div class="field">
         <label class="fl" for="designer">설계사 이름</label>
         <input id="designer" type="text" placeholder="예: 홍길동" required maxlength="20" autocomplete="off">
@@ -90,18 +117,32 @@
                  maxlength="14" autocomplete="off" autocapitalize="off" spellcheck="false" required>
           <button id="peek" class="peek" type="button" aria-label="주민등록번호 보기">보기</button>
         </div>
-        <div class="hint">13자리 모두 입력해 주세요. 동명이인 구분에만 사용하며 저장하지 않습니다.</div>
+        <div class="hint">13자리 모두 입력해 주세요. 동명이인 구분과 접수 목적으로만 사용하며 저장하지 않습니다.</div>
         <div class="bad" id="rrnbad">주민등록번호 13자리를 정확히 입력해 주세요.</div>
       </div>
+
+      <!-- 신규고객 전용: 일회용 비밀번호 -->
+      <div class="field hide" id="pinfield">
+        <label class="fl" for="pin">일회용 비밀번호 (숫자 4~6자리)</label>
+        <div class="box">
+          <input id="pin" class="masked" type="text" inputmode="numeric" placeholder="예: 1234"
+                 maxlength="6" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <button id="pinpeek" class="peek" type="button" aria-label="일회용 비밀번호 보기">보기</button>
+        </div>
+        <div class="hint">보장분석이 준비된 뒤 이 링크에서 PDF를 내려받을 때 사용합니다. 잊지 않게 정해 주세요.</div>
+        <div class="bad" id="pinbad">숫자 4~6자리로 정해 주세요.</div>
+      </div>
+
       <div class="field">
         <label class="fl" for="insurer">보험사</label>
         <input id="insurer" type="text" value="KB손해보험" readonly>
       </div>
       <label class="agree">
         <input id="consent" type="checkbox" required>
-        <p><b>개인정보 조회 동의</b><br>
+        <p><b>개인정보 조회·접수 동의</b><br>
         위 고객의 <b>KB손해보험 가입내역</b>을 보장분석 목적으로 조회합니다.
-        입력한 주민등록번호는 동명이인 확인과 이 조회 목적에만 사용하고 <b>조회 후 즉시 파기</b>합니다.
+        신규고객은 <b>가입설계동의(고등) 서류 접수</b>를 함께 진행합니다.
+        입력한 주민등록번호는 동명이인 확인과 이 접수 목적에만 사용하고 <b>접수 후 즉시 파기</b>합니다.
         조회 결과 PDF는 <b>24시간 뒤 자동 삭제</b>됩니다.</p>
       </label>
       <button id="go" class="go" type="submit" disabled>보장분석 시작</button>
@@ -109,13 +150,51 @@
     <div class="meta">문의: 담당 설계사 · 링크는 1회만 사용할 수 있습니다.</div>
   </div>
 
-  <!-- 처리 중 -->
+  <!-- 처리 중 (기존고객 조회 / 신규고객 고등 접수) -->
   <div id="view-wait" class="card hide">
     <div class="state">
       <div class="spin"></div>
-      <h2>보장분석을 만들고 있습니다</h2>
+      <h2 id="waith">보장분석을 만들고 있습니다</h2>
       <p id="waitmsg">KB손해보험 전산에서 가입내역을 조회하는 중입니다.<br>보통 1~2분 걸립니다. 이 화면을 닫지 마세요.</p>
     </div>
+  </div>
+
+  <!-- 신규고객: 고등 접수 완료 / 반영 대기 -->
+  <div id="view-waitg" class="card hide">
+    <div class="done">
+      <div class="info">✓</div>
+      <h2 style="margin:0 0 8px;font-size:18px">고등 접수가 완료되었습니다</h2>
+      <p class="lead" style="text-align:left">
+        창을 닫으셔도 됩니다. 보장분석이 완료되는 대로 알림을 받으시면
+        <b>이 링크에서 일회용 비밀번호를 입력해 PDF를 내려받으세요.</b>
+      </p>
+      <ul class="steps">
+        <li>1. 가입설계동의 서류가 접수되었습니다.</li>
+        <li>2. 보험사 등록 반영을 확인하고 있습니다. (보통 수 시간)</li>
+        <li>3. 준비가 끝나면 이 링크에서 비밀번호 입력 후 내려받습니다.</li>
+      </ul>
+      <div class="now" id="waitgnow"></div>
+      <div class="meta">이 링크는 준비가 끝난 뒤에도 계속 사용할 수 있습니다.<br>PDF는 준비된 뒤 24시간 동안 받을 수 있습니다.</div>
+    </div>
+  </div>
+
+  <!-- 일회용 비밀번호 입력 -->
+  <div id="view-pin" class="card hide">
+    <h1>일회용 비밀번호</h1>
+    <p class="lead">보장분석이 준비되었습니다.<br>접수할 때 정한 일회용 비밀번호를 입력해 주세요.</p>
+    <form id="pf" autocomplete="off">
+      <div class="field">
+        <label class="fl" for="pin2">일회용 비밀번호</label>
+        <div class="box">
+          <input id="pin2" class="masked" type="text" inputmode="numeric" placeholder="숫자 4~6자리"
+                 maxlength="6" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+          <button id="pin2peek" class="peek" type="button" aria-label="일회용 비밀번호 보기">보기</button>
+        </div>
+        <div class="bad" id="pin2bad"></div>
+      </div>
+      <button id="unlock" class="go" type="submit" disabled>확인</button>
+    </form>
+    <div class="meta">비밀번호를 잊으셨다면 담당 설계사에게 알려 주세요.</div>
   </div>
 
   <!-- 완료 -->
@@ -149,21 +228,21 @@
   try { history.replaceState(null,'', location.pathname + location.search); } catch(e){}
 
   var $ = function(id){ return document.getElementById(id); };
+  var VIEWS = ['view-bad','view-load','view-form','view-wait','view-waitg','view-pin','view-done','view-err'];
   function show(id){
-    ['view-bad','view-form','view-wait','view-done','view-err'].forEach(function(v){
-      $(v).classList.toggle('hide', v !== id);
-    });
+    VIEWS.forEach(function(v){ $(v).classList.toggle('hide', v !== id); });
   }
   if(!token || !endpoint){ show('view-bad'); return; }
 
-  var rrn = $('rrn');
+  var mode = 'existing';
+  var rrn = $('rrn'), pin = $('pin'), pin2 = $('pin2');
+  var pinReq = false;
 
   function digits(v){ return (v||'').replace(/[^0-9]/g,''); }
   function fmt(v){
     var d = digits(v).slice(0,13);
     return d.length > 6 ? d.slice(0,6) + '-' + d.slice(6) : d;
   }
-  // 주민등록번호 형식 검사 (13자리 + 생년월일 + 성별 숫자)
   function rrnValid(d){
     if(d.length !== 13) return false;
     var mm = parseInt(d.substr(2,2),10), dd = parseInt(d.substr(4,2),10);
@@ -172,6 +251,22 @@
     var g = d.charAt(6);
     return '12345678'.indexOf(g) >= 0;
   }
+  function pinValid(d){ return /^\d{4,6}$/.test(d); }
+
+  function setMode(m){
+    mode = m;
+    var isNew = (m === 'new');
+    $('m-existing').classList.toggle('on', !isNew);
+    $('m-new').classList.toggle('on', isNew);
+    $('pinfield').classList.toggle('hide', !isNew);
+    $('seghint').innerHTML = isNew
+      ? '신규고객 &mdash; KB손해보험에 아직 등록되지 않은 고객입니다. 가입설계동의(고등) 서류를 먼저 접수하고, 보장분석이 준비되면 이 링크에서 일회용 비밀번호로 내려받습니다.'
+      : '기존고객 &mdash; KB손해보험에 가입내역이 있는 고객입니다. 신청하면 약 1~2분 뒤 이 화면에서 바로 PDF를 내려받습니다.';
+    $('go').textContent = isNew ? '고등 접수 시작' : '보장분석 시작';
+    validate(false);
+  }
+  $('m-existing').addEventListener('click', function(){ setMode('existing'); });
+  $('m-new').addEventListener('click', function(){ setMode('new'); });
 
   rrn.addEventListener('input', function(){
     var atEnd = (rrn.selectionStart === rrn.value.length);
@@ -180,25 +275,41 @@
     validate(true);
   });
   rrn.addEventListener('blur', function(){ validate(true); });
+  pin.addEventListener('input', function(){ pin.value = digits(pin.value).slice(0,6); validate(true); });
+  pin2.addEventListener('input', function(){ pin2.value = digits(pin2.value).slice(0,6); pin2ok(); });
 
   $('peek').addEventListener('click', function(){
     var masked = rrn.classList.toggle('masked');
     this.textContent = masked ? '보기' : '숨기기';
-    this.setAttribute('aria-label', masked ? '주민등록번호 보기' : '주민등록번호 숨기기');
+  });
+  $('pinpeek').addEventListener('click', function(){
+    var masked = pin.classList.toggle('masked');
+    this.textContent = masked ? '보기' : '숨기기';
+  });
+  $('pin2peek').addEventListener('click', function(){
+    var masked = pin2.classList.toggle('masked');
+    this.textContent = masked ? '보기' : '숨기기';
   });
 
   function validate(showBad){
-    var v = rrn.value;
-    var ok = rrnValid(digits(v));
+    var v = rrn.value, ok = rrnValid(digits(v));
     if(showBad){
       $('rrnbad').classList.toggle('on', digits(v).length > 0 && !ok);
+      $('pinbad').classList.toggle('on', mode === 'new' && pin.value.length > 0 && !pinValid(digits(pin.value)));
     }
-    $('go').disabled = !( $('designer').value.trim() && $('name').value.trim() && ok && $('consent').checked );
+    var pinOk = (mode !== 'new') || pinValid(digits(pin.value));
+    $('go').disabled = !( $('designer').value.trim() && $('name').value.trim() && ok && pinOk && $('consent').checked );
   }
   ['designer','name','consent'].forEach(function(id){
     $(id).addEventListener('input', function(){ validate(false); });
     $(id).addEventListener('change', function(){ validate(false); });
   });
+
+  function pin2ok(){
+    $('pin2bad').classList.remove('on');
+    $('unlock').disabled = !pinValid(digits(pin2.value));
+  }
+  pin2.addEventListener('change', pin2ok);
 
   var pollTimer = null, tokenUsed = false;
 
@@ -206,16 +317,88 @@
     var map = {
       'MENU_NOT_FOUND'  : '조회 시스템 연결이 원활하지 않습니다. 잠시 뒤 다시 시도해 주세요.',
       'SESSION_EXPIRED' : '조회 연결이 만료되었습니다. 담당 설계사에게 알려 주세요.',
-      'CUST_NOT_FOUND'  : '해당 고객의 가입내역을 찾지 못했습니다. 이름과 주민등록번호를 확인해 주세요. (등록되지 않은 고객은 고객 본인의 휴대폰 동의가 필요합니다.)',
+      'CUST_NOT_FOUND'  : '해당 고객의 가입내역을 찾지 못했습니다. 이름과 주민등록번호를 확인해 주세요. (등록되지 않은 고객은 신규고객으로 접수해 주세요.)',
       'CUST_MISMATCH'   : '입력한 주민등록번호와 조회된 고객 정보가 일치하지 않습니다. 주민등록번호를 다시 확인해 주세요.',
       'BAD_RRN'         : '주민등록번호 13자리를 정확히 입력해 주세요.',
       'AMBIGUOUS'       : '같은 이름의 고객이 여러 명이라 구분하지 못했습니다. 주민등록번호를 확인해 주세요.',
       'ANALYZE_TIMEOUT' : '보장분석 결과가 제때 나오지 않았습니다. 잠시 뒤 다시 시도해 주세요.',
       'OZ_TIMEOUT'      : '리포트 화면이 열리지 않았습니다. 다시 시도해 주세요.',
       'TIMEOUT'         : '처리 시간이 초과되었습니다. 다시 시도해 주세요.',
+      'GODEUNG_MENU'    : '고등 서류 화면을 열지 못했습니다. 담당 설계사에게 알려 주세요.',
+      'SAVE_DLG_MISSING': '서류 저장 화면을 찾지 못했습니다. 담당 설계사에게 알려 주세요.',
       'NETWORK'         : '연결이 끊겼습니다. 잠시 뒤 다시 시도해 주세요.'
     };
     return (map[code] || msg || '알 수 없는 오류가 발생했습니다.');
+  }
+
+  function fileUrl(ticket){
+    return endpoint + '/pdf?t=' + encodeURIComponent(token) + (ticket ? '&d=' + encodeURIComponent(ticket) : '');
+  }
+
+  // 상태 → 화면
+  function route(j){
+    if(j.state === 'new'){ show('view-form'); return; }
+    if(j.state === 'processing'){
+      var m = (j.mode === 'new');
+      $('waith').textContent = m ? '고등 서류를 접수하고 있습니다' : '보장분석을 만들고 있습니다';
+      $('waitmsg').innerHTML = m
+        ? '가입설계동의 서류를 만들고 접수하는 중입니다.<br>보통 2~3분 걸립니다. 이 화면을 닫지 마세요.'
+        : 'KB손해보험 전산에서 가입내역을 조회하는 중입니다.<br>보통 1~2분 걸립니다. 이 화면을 닫지 마세요.';
+      show('view-wait');
+      startPoll();
+      return;
+    }
+    if(j.state === 'waiting_godeung'){
+      stopPoll();
+      var g = j.godeung || {};
+      var fax = g.fax === 'pending' ? '서류 접수 완료 · 팩스 발송 대기'
+              : (g.fax === 'armed_no_send' ? '서류 접수 완료' : '서류 접수 완료');
+      var note = j.poll_note || '보험사 등록 반영을 확인하고 있습니다.';
+      var mins = (typeof j.next_check_in === 'number') ? Math.max(1, Math.round(j.next_check_in/60)) : 10;
+      $('waitgnow').innerHTML = '<b>현재 상태</b><br>' + fax + '<br>' + note +
+        '<br><span style="color:#6b6b70">다음 확인: 약 ' + mins + '분 뒤 · 확인 ' + (j.poll_count||0) + '회</span>' +
+        '<div class="row"><button id="recheck" class="ghost" type="button">지금 확인</button></div>';
+      var rb = $('recheck');
+      if(rb){ rb.addEventListener('click', function(){ status(); }); }
+      show('view-waitg');
+      return;
+    }
+    if(j.state === 'done'){
+      stopPoll();
+      if(j.pin_required){
+        pinReq = true;
+        show('view-pin');
+      } else {
+        $('dl').onclick = function(){ window.location.href = fileUrl(''); };
+        show('view-done');
+      }
+      return;
+    }
+    if(j.state === 'error'){
+      stopPoll();
+      $('errmsg').textContent = errText(j.code, j.msg);
+      show('view-err');
+      return;
+    }
+    if(j.state === 'expired'){ stopPoll(); show('view-bad'); return; }
+    show('view-form');
+  }
+
+  function status(){
+    fetch(endpoint + '/status?t=' + encodeURIComponent(token) + '&_=' + Date.now())
+      .then(function(r){ return r.json(); })
+      .then(function(j){ route(j); })
+      .catch(function(){
+        if(!pollTimer){ $('errmsg').textContent = errText('NETWORK'); show('view-err'); }
+      });
+  }
+
+  function startPoll(){
+    if(pollTimer) return;
+    pollTimer = setInterval(function(){ status(); }, 3000);
+  }
+  function stopPoll(){
+    if(pollTimer){ clearInterval(pollTimer); pollTimer = null; }
   }
 
   $('f').addEventListener('submit', function(ev){
@@ -226,19 +409,27 @@
       designer: $('designer').value.trim(),
       name: $('name').value.trim(),
       rrn: digits(rrn.value),
-      insurer: $('insurer').value
+      insurer: $('insurer').value,
+      mode: mode
     };
+    if(mode === 'new'){ payload.pin = digits(pin.value); }
     if(!rrnValid(payload.rrn)){ $('rrnbad').classList.add('on'); return; }
+    if(mode === 'new' && !pinValid(payload.pin)){ $('pinbad').classList.add('on'); return; }
     tokenUsed = true;
     show('view-wait');
-    rrn.value = '';            // 화면에 오래 남기지 않는다
+    var isNew = (mode === 'new');
+    $('waith').textContent = isNew ? '고등 서류를 접수하고 있습니다' : '보장분석을 만들고 있습니다';
+    $('waitmsg').innerHTML = isNew
+      ? '가입설계동의 서류를 만들고 접수하는 중입니다.<br>보통 2~3분 걸립니다. 이 화면을 닫지 마세요.'
+      : 'KB손해보험 전산에서 가입내역을 조회하는 중입니다.<br>보통 1~2분 걸립니다. 이 화면을 닫지 마세요.';
+    rrn.value = ''; pin.value = '';
     validate(false);
     fetch(endpoint + '/job', {
       method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)
     }).then(function(r){ return r.json().then(function(j){ return {s:r.status, j:j}; }); })
       .then(function(res){
-        payload.rrn = '';
-        if(res.s === 202) { startPoll(); return; }
+        payload.rrn = ''; payload.pin = '';
+        if(res.s === 202 || res.s === 200) { startPoll(); return; }
         throw { msg:(res.j && res.j.error) || '요청이 거부되었습니다.' };
       })
       .catch(function(e){
@@ -247,33 +438,39 @@
       });
   });
 
-  function startPoll(){
-    if(pollTimer) return;
-    pollTimer = setInterval(function(){
-      fetch(endpoint + '/status?t=' + encodeURIComponent(token))
-        .then(function(r){ return r.json(); })
-        .then(function(j){
-          if(j.state === 'done'){
-            clearInterval(pollTimer);
-            $('dl').onclick = function(){ window.location.href = endpoint + '/pdf?t=' + encodeURIComponent(token); };
-            show('view-done');
-          } else if(j.state === 'error' || j.state === 'expired'){
-            clearInterval(pollTimer);
-            $('errmsg').textContent = errText(j.code, j.msg);
-            show('view-err');
-          }
-        })
-        .catch(function(){
-          clearInterval(pollTimer);
-          $('errmsg').textContent = errText('NETWORK');
-          show('view-err');
-        });
-    }, 3000);
-  }
+  $('pf').addEventListener('submit', function(ev){
+    ev.preventDefault();
+    var val = digits(pin2.value);
+    if(!pinValid(val)){ return; }
+    $('unlock').disabled = true;
+    fetch(endpoint + '/unlock', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ token: token, pin: val })
+    }).then(function(r){ return r.json().then(function(j){ return {s:r.status, j:j}; }); })
+      .then(function(res){
+        $('unlock').disabled = false;
+        if(res.s === 200 && res.j && res.j.dl){
+          $('dl').onclick = function(){ window.location.href = fileUrl(res.j.dl); };
+          show('view-done');
+          return;
+        }
+        var m = (res.j && res.j.error) || '비밀번호를 확인해 주세요.';
+        if(res.j && typeof res.j.left === 'number'){ m += ' (남은 시도 ' + res.j.left + '회)'; }
+        if(res.j && res.j.retryIn){ m += ' (' + Math.ceil(res.j.retryIn/60) + '분 뒤 다시)'; }
+        $('pin2bad').textContent = m;
+        $('pin2bad').classList.add('on');
+      })
+      .catch(function(){
+        $('unlock').disabled = false;
+        $('pin2bad').textContent = errText('NETWORK');
+        $('pin2bad').classList.add('on');
+      });
+  });
 
   $('retry').addEventListener('click', function(){ location.reload(); });
 
-  show('view-form');
+  setMode('existing');
+  status();
 })();
 </script>
 </body>
