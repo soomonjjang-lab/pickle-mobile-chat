@@ -77,9 +77,9 @@
         <input id="name" type="text" placeholder="예: 홍길동" required maxlength="20">
       </div>
       <div class="field">
-        <label for="rrn">주민등록번호</label>
-        <input id="rrn" type="tel" inputmode="numeric" placeholder="생년월일 6자리 - 7자리" required maxlength="14">
-        <div class="hint">조회에만 쓰고 저장하지 않습니다. 화면을 닫으면 즉시 사라집니다.</div>
+        <label for="birth">생년월일 6자리 <span style="font-weight:400;color:#8a8a92">(선택 · 동명이인 구분용)</span></label>
+        <input id="birth" type="tel" inputmode="numeric" placeholder="예: 820418" maxlength="6">
+        <div class="hint">비워 두어도 됩니다. 주민등록번호 뒷자리는 받지 않습니다.</div>
       </div>
       <div class="field">
         <label for="insurer">보험사</label>
@@ -89,7 +89,7 @@
         <input id="consent" type="checkbox" required>
         <p><b>개인정보 조회 동의</b><br>
         위 고객의 <b>KB손해보험 가입내역</b>을 보장분석 목적으로 조회합니다.
-        조회 결과 PDF는 <b>24시간 뒤 자동 삭제</b>되며, 주민등록번호는 저장하지 않습니다.</p>
+        조회 결과 PDF는 <b>24시간 뒤 자동 삭제</b>되며, 주민등록번호는 받지도 저장하지도 않습니다.</p>
       </label>
       <button id="go" type="submit" disabled>보장분석 시작</button>
     </form>
@@ -143,16 +143,13 @@
   }
   if(!token || !endpoint){ show('view-bad'); return; }
 
-  // 주민번호 자동 하이픈
-  var rrn = $('rrn');
-  rrn.addEventListener('input', function(){
-    var d = rrn.value.replace(/[^0-9]/g,'').slice(0,13);
-    rrn.value = d.length > 6 ? d.slice(0,6) + '-' + d.slice(6) : d;
+  var birth = $('birth');
+  birth.addEventListener('input', function(){
+    birth.value = birth.value.replace(/[^0-9]/g,'').slice(0,6);
     validate();
   });
   function validate(){
-    $('go').disabled = !( $('designer').value.trim() && $('name').value.trim()
-      && rrn.value.replace(/[^0-9]/g,'').length === 13 && $('consent').checked );
+    $('go').disabled = !( $('designer').value.trim() && $('name').value.trim() && $('consent').checked );
   }
   ['designer','name','consent'].forEach(function(id){ $(id).addEventListener('input', validate); $(id).addEventListener('change', validate); });
 
@@ -179,7 +176,7 @@
       token: token,
       designer: $('designer').value.trim(),
       name: $('name').value.trim(),
-      rrn: rrn.value.replace(/[^0-9]/g,''),
+      birth: birth.value.replace(/[^0-9]/g,''),
       insurer: $('insurer').value
     };
     show('view-wait');
@@ -187,7 +184,7 @@
       method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)
     }).then(function(r){ return r.json().then(function(j){ return {s:r.status, j:j}; }); })
       .then(function(res){
-        rrn.value = ''; payload.rrn = '';
+        birth.value = ''; payload.birth = '';
         if(res.s === 202) { startPoll(); return; }
         throw {code:(res.j && res.j.error) ? 'HTTP' : 'HTTP', msg:(res.j && res.j.error) || '요청이 거부되었습니다.'};
       })
