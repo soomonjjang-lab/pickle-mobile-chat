@@ -56,6 +56,24 @@
     flex:1 1 auto; overflow-y:auto; overflow-x:hidden; padding:12px 12px 4px;
     -webkit-overflow-scrolling:touch; scroll-behavior:auto;
   }
+
+  /* 전체 · 1~5번 개별 방 탭 */
+  #tabs{
+    flex:0 0 auto; display:flex; gap:4px; padding:6px 8px; background:#fff;
+    border-bottom:1px solid var(--line); position:relative; z-index:4;
+  }
+  #tabs button{
+    flex:1 1 0; min-width:0; border:1px solid #E3E6EA; background:#F1F3F5; color:#5F6368;
+    border-radius:9px; padding:6px 2px; font-family:inherit; font-size:12.5px; font-weight:800;
+    line-height:1.15; cursor:pointer; position:relative;
+  }
+  #tabs button.on{background:var(--yellow); color:#111; border-color:#E6D000; box-shadow:inset 0 -2px 0 rgba(0,0,0,.08)}
+  #tabs .bdg{
+    display:none; position:absolute; top:-5px; right:-3px; min-width:16px; height:16px; padding:0 4px;
+    border-radius:99px; background:#D93025; color:#fff; font-size:10px; font-weight:800; line-height:16px;
+    text-align:center; box-shadow:0 0 0 2px #fff;
+  }
+  #tabs button.has .bdg{display:block}
   .day{text-align:center;margin:14px 0 10px}
   .day span{background:rgba(0,0,0,.16);color:#fff;font-size:11.5px;font-weight:700;padding:4px 11px;border-radius:99px}
 
@@ -169,19 +187,32 @@
     .fbtn{background:#2E3237;color:#eee}
     #send{background:var(--yellow);color:#111}
     .ibtn{color:#F1F3F4}
+    #tabs{background:#1C1F23;border-color:var(--line)}
+    #tabs button{background:#2A2E33;color:#C7CBD1;border-color:#34383D}
+    #tabs button.on{background:var(--yellow);color:#111}
+    #tabs .bdg{box-shadow:0 0 0 2px #1C1F23}
   }
 </style>
 </head>
 <body>
 <div id="app">
   <header>
-    <h1>💬 똘마니 소통창 <small style="font-size:10px;font-weight:500;color:#80868b;">v21</small></h1>
+    <h1>💬 똘마니 소통창 <small style="font-size:10px;font-weight:500;color:#80868b;">v22</small></h1>
     <div id="status"><i id="dot"></i><span id="statusText">연결 대기</span></div>
     <div class="hbtns">
       <button class="ibtn" id="refreshBtn" aria-label="새로고침"><span>⟳</span></button>
       <button class="ibtn" id="settingsBtn" aria-label="설정">⚙</button>
     </div>
   </header>
+
+  <nav id="tabs" aria-label="방 선택">
+    <button type="button" data-room="" class="on">전체</button>
+    <button type="button" data-room="1">1번<span class="bdg"></span></button>
+    <button type="button" data-room="2">2번<span class="bdg"></span></button>
+    <button type="button" data-room="3">3번<span class="bdg"></span></button>
+    <button type="button" data-room="4">4번<span class="bdg"></span></button>
+    <button type="button" data-room="5">5번<span class="bdg"></span></button>
+  </nav>
 
   <main id="list">
     <div class="empty" id="emptyBox">불러오는 중…</div>
@@ -273,7 +304,7 @@
   'use strict';
 
   /* =========================================================================
-     똘마니 소통창 (모바일)  ·  v21
+     똘마니 소통창 (모바일)  ·  v22
      -------------------------------------------------------------------------
      v20 에서 "글이 보이다 말다" 하던 원인:
        1) 첫 로딩·전체 동기화가 댓글을 "1페이지부터 최대 15페이지(=1,500개)"만
@@ -289,6 +320,11 @@
        · since 는 3분 안전 마진 + id 중복 제거.
        · DOM 노드를 키로 재사용(깜빡임·스크롤 점프 방지), 이전 대화는 서버에서 페이지 단위로.
        · 보내는 중 말풍선은 [PC]/나 로 표시.
+     v22:
+       · 상단 사용량 현황판을 빼고, 작은 탭 `전체 · 1번 ~ 5번`을 넣었다.
+       · 전체 = 공용([방:N] 태그 없는 글), N번 = [방:N] 글 + 똘마니N 발화.
+       · N번 탭에서 보내면 `[방:N] [PC] ...` 로 올라가 해당 똘마니와 1:1이 된다.
+       · 다른 방에 새 글이 오면 탭에 빨간 미읽음 배지(읽은 시각은 폰에 저장).
      ========================================================================= */
 
   var OWNER='soomonjjang-lab', REPO='pickle-pc-control', ISSUE=1;
@@ -326,6 +362,97 @@
   var DEMO=/(\?|&)demo=1/.test(location.search);
   var token=localStorage.getItem(K_TOKEN)||'';
   var msgs=new Map();
+
+  /* ---------- 개별 방(1:1) ----------
+     방 규칙: 성현 님이 N번 방에서 보낸 글 `[방:N] [PC] ...`,
+     똘마니 답장 `[방:N] [똘마니N] ...`.
+     전체 탭에는 방 태그 없는 글만(공용), N번 탭에는 [방:N] 글 + 똘마니N 본인 발화. */
+  var K_ROOM_SEEN='pickle_room_seen_v1';
+  var ROOM_TAG=/^\s*\[방\s*[:：]?\s*([1-5])\s*\]\s*/;
+  var ROOM_MENTION=/^@\s*(?:똘마니\s*)?[1-5]\s*번?\s*/;
+  var curRoom=null;                     // null = 전체
+  var roomSeen={};
+  try{ roomSeen=JSON.parse(localStorage.getItem(K_ROOM_SEEN)||'{}')||{}; }catch(_){ roomSeen={}; }
+
+  function saveRoomSeen(){ try{ localStorage.setItem(K_ROOM_SEEN,JSON.stringify(roomSeen)); }catch(_){} }
+  function splitRoom(body){
+    var b=String(body||'');
+    var m=b.match(ROOM_TAG);
+    if(m) return {room:parseInt(m[1],10), rest:b.slice(m[0].length)};
+    return {room:null, rest:b};
+  }
+  function speakerNum(rest){
+    var b=String(rest||'');
+    for(var i=0;i<SPEAKERS.length;i++){
+      if(b.indexOf(SPEAKERS[i].tag)===0){
+        var m=/^똘마니([1-5])$/.exec(SPEAKERS[i].name);
+        return m?parseInt(m[1],10):null;
+      }
+    }
+    var mm=/똘마니\s*([1-5])/.exec(b.slice(0,80));
+    return mm?parseInt(mm[1],10):null;
+  }
+  function inAllBody(body){ return splitRoom(body).room===null; }
+  function inRoomBody(body,n){
+    var s=splitRoom(body);
+    if(s.room!==null) return s.room===n;
+    return speakerNum(s.rest)===n;
+  }
+  function matchRoom(c){
+    var b=(c&&c.body)||'';
+    return curRoom===null?inAllBody(b):inRoomBody(b,curRoom);
+  }
+  function roomPrefix(){ return curRoom===null?'':('[방:'+curRoom+'] '); }
+  function latestTagged(n){
+    var latest='';
+    msgs.forEach(function(c){
+      if(splitRoom(c.body).room===n && c.created_at>latest) latest=c.created_at;
+    });
+    return latest;
+  }
+  function ensureRoomSeen(){
+    var changed=false;
+    [1,2,3,4,5].forEach(function(n){
+      if(!(String(n) in roomSeen)){
+        roomSeen[String(n)]=latestTagged(n)||new Date().toISOString();
+        changed=true;
+      }
+    });
+    if(changed) saveRoomSeen();
+  }
+  function updateBadges(){
+    var counts={};
+    msgs.forEach(function(c){
+      var r=splitRoom(c.body).room;
+      if(r===null) return;
+      var seen=roomSeen[String(r)]||'';
+      if(seen && c.created_at>seen) counts[r]=(counts[r]||0)+1;
+    });
+    [1,2,3,4,5].forEach(function(n){
+      var btn=document.querySelector('#tabs button[data-room="'+n+'"]');
+      if(!btn) return;
+      var unread=counts[n]||0;
+      var b=btn.querySelector('.bdg');
+      if(b) b.textContent=unread>9?'9+':String(unread);
+      btn.classList.toggle('has', unread>0 && curRoom!==n);
+    });
+  }
+  function paintTabs(){
+    var list_=document.querySelectorAll('#tabs button');
+    for(var i=0;i<list_.length;i++){
+      var r=list_[i].getAttribute('data-room');
+      list_[i].classList.toggle('on', r===(curRoom===null?'':String(curRoom)));
+    }
+  }
+  function setRoom(n){
+    curRoom=n;
+    if(n!==null){ roomSeen[String(n)]=latestTagged(n)||new Date().toISOString(); saveRoomSeen(); }
+    renderLimit=RENDER_MIN;
+    paintTabs();
+    render();
+    updateBadges();
+    scrollBottom();
+  }
 
   var cache=new Map(), nextCache=null;
 
@@ -524,6 +651,7 @@
     job.then(function(res){
       if(mySession!==session) return;
       res=res||{};
+      if(res.hard) ensureRoomSeen();
       setStatus('on','연결됨 · '+nowLabel());
       if(res.fresh>0 && !atBottom) pendingNewCount=res.fresh;
       if(res.changed || res.hard || lastRenderedCount===0) render();
@@ -687,7 +815,7 @@
   function computeSeenAt(arr){
     var seenAt={};
     arr.forEach(function(c){
-      var b=String(c.body||'');
+      var b=splitRoom(c.body).rest;
       if(b.indexOf('[똘마니]')===0 || b.indexOf('[똘마니1]')===0) seenAt.ttol=c.created_at;
       else if(b.indexOf('[똥구리]')===0 || b.indexOf('[똘마니2]')===0) seenAt.ttong=c.created_at;
       else if(b.indexOf('[나나]')===0 || b.indexOf('[개구기]')===0 || b.indexOf('[똘마니3]')===0) seenAt.nana=c.created_at;
@@ -699,7 +827,7 @@
   }
 
   function speakerFor(body){
-    var b=String(body||'');
+    var b=splitRoom(body).rest;
     for(var i=0;i<SPEAKERS.length;i++){
       if(b.indexOf(SPEAKERS[i].tag)===0) return SPEAKERS[i];
     }
@@ -750,7 +878,13 @@
   }
 
   function render(adjustForPrepend){
-    var arr=sortMsgs();
+    if(curRoom!==null){
+      var seenNow=latestTagged(curRoom);
+      if(seenNow && seenNow!==roomSeen[String(curRoom)]){
+        roomSeen[String(curRoom)]=seenNow; saveRoomSeen();
+      }
+    }
+    var arr=sortMsgs().filter(matchRoom);
     var nearBottom=isNearBottom();
     var prevTop=list.scrollTop, prevH=list.scrollHeight;
     var newCount=pendingNewCount; pendingNewCount=0;
@@ -761,9 +895,12 @@
       cache=new Map();
       var em=document.createElement('div');
       em.className='empty';
-      em.innerHTML='아직 메시지가 없어요.<br>아래에 첫 메시지를 보내 보세요.';
+      em.innerHTML = curRoom===null
+        ? '아직 메시지가 없어요.<br>아래에 첫 메시지를 보내 보세요.'
+        : (curRoom+'번 방에 오간 대화가 아직 없어요.<br>아래에 보내면 '+curRoom+'번에게만 전달돼요.');
       setChildren([em]);
       updateCount();
+      updateBadges();
       return;
     }
 
@@ -786,12 +923,14 @@
     });
 
     pending.forEach(function(p){
+      if(!matchRoom(p)) return;
       nodes.push(rowNode({id:p.id,created_at:p.created_at,body:p.body,user:{login:'me'}}, SP_PC, true, null));
     });
 
     cache=nextCache;
     setChildren(nodes);
     updateCount();
+    updateBadges();
 
     if(nearBottom || atBottom){
       scrollBottom();
@@ -826,9 +965,10 @@
 
   function applyChecks(el, c, seenAt){
     if(!el._checks) return;
+    var ownBase=splitRoom(c.body).rest;
     for(var i=0;i<el._checks.length;i++){
       var w=el._checks[i];
-      if(w.own){ w.el.style.display='none'; continue; }
+      if(ownBase.indexOf(w.tag)===0){ w.el.style.display='none'; continue; }
       var ok = seenAt[w.k] && seenAt[w.k]>=c.created_at;
       w.el.textContent=w.lbl+(ok?'✓':'');
       w.el.style.cssText=ok?'color:#1a73e8;font-weight:700;':'color:#b0b5bb;';
@@ -837,8 +977,10 @@
 
   function buildRow(c, sp, isPending, seenAt){
     var rawBody=String(c.body||'');
-    var body=rawBody;
+    var rs=splitRoom(rawBody);
+    var body=rs.rest;
     if(sp) body=body.slice(sp.tag.length).trim();
+    if(curRoom!==null) body=body.replace(ROOM_MENTION,'');
     var cls=sp?sp.cls:'x';
     var name=sp?sp.name:(c.user&&c.user.login?c.user.login:'기타');
     var av=sp?sp.av:(name.charAt(0)||'·');
@@ -905,7 +1047,7 @@
       row._checks=[];
       watchers.forEach(function(w){
         var spn=document.createElement('span');
-        var own = (rawBody.indexOf(w.tag)===0) || (w.k==='nana' && rawBody.indexOf('[개구기]')===0);
+        var own = (rs.rest.indexOf(w.tag)===0);
         spn.textContent=w.lbl;
         sdiv.appendChild(spn);
         row._checks.push({k:w.k,tag:w.tag,lbl:w.lbl,el:spn,own:own});
@@ -1082,7 +1224,7 @@
     }
     if(!v) return;
     clearReply();
-    var p={id:Date.now(),body:'[PC] '+prefix+v,created_at:new Date().toISOString()};
+    var p={id:Date.now(),body:roomPrefix()+'[PC] '+prefix+v,created_at:new Date().toISOString()};
     pending.set(p.id,p);
     text.value=''; autosize(); atBottom=true; render(); scrollBottom();
     api('/issues/'+ISSUE+'/comments',{method:'POST',body:{body:p.body}}).then(function(c){
@@ -1231,7 +1373,7 @@
         }).then(function(){ return path; });
       });
     }).then(function(path){
-      var msg='[PC] 📎 사진 첨부: '+path+(caption?('\n'+caption):'');
+      var msg=roomPrefix()+'[PC] 📎 사진 첨부: '+path+(caption?('\n'+caption):'');
       return api('/issues/'+ISSUE+'/comments',{method:'POST',body:{body:msg}}).then(function(c){
         msgs.set(c.id,c);
         totalComments++;
@@ -1362,6 +1504,8 @@
       ['[똥구리]','네 성현 님, 저는 해외 채널 쪽 확인해서 여기 남기겠습니다.'],
       ['[나나]','교차 감시 :04/:09 계속 돌고 있습니다 :)'],
       ['[PC]','응 앱처럼 하자구'],
+      ['[방:3] [PC]','@3번 3번 방은 나랑 3번이만 이야기하는 방이야. 확인해줘'],
+      ['[방:3] [똘마니3]','네, 3번 방 확인했습니다. 앞으로 여기서만 답할게요.'],
       ['[똘마니]','**모바일 소통창 준비 완료**\n1. 폰 크롬으로 주소 열기\n2. 상단 ⚙ → 토큰 붙여넣기\n3. 크롬 메뉴 ⋮ → 홈 화면에 추가\n\n이렇게 하면 앱처럼 전체 화면으로 열립니다. https://soomonjjang-lab.github.io/pickle-mobile-chat/'],
       ['[PC]','오케이 바로 해볼게']
     ];
@@ -1401,6 +1545,19 @@
       navigator.serviceWorker.register('sw.js').catch(function(){});
     });
   }
+
+  /* ---------- 방 탭 ---------- */
+  var tabBar=document.getElementById('tabs');
+  if(tabBar){
+    tabBar.addEventListener('click',function(e){
+      var btn=(e.target && e.target.closest) ? e.target.closest('button[data-room]') : null;
+      if(!btn) return;
+      var r=btn.getAttribute('data-room');
+      setRoom(r?parseInt(r,10):null);
+    });
+  }
+  paintTabs();
+  updateBadges();
 
   /* ---------- boot ---------- */
   updateTokenState();

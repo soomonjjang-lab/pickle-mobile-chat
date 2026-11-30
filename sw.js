@@ -1,9 +1,9 @@
-/* 똘마니 소통창 - service worker (v21)
+/* 똘마니 소통창 - service worker (v22)
    - 문서(HTML)는 네트워크 우선(업데이트가 바로 반영), 오프라인이면 캐시
    - 아이콘/manifest는 캐시 우선
    - GitHub API(다른 origin)는 건드리지 않음
-   - v21: 앱 버전과 캐시 이름을 맞춰 올림(구버전 캐시 자동 정리) */
-const CACHE = 'pickle-chat-v21';
+   - v22: 방 탭(전체·1~5번) 올림에 맞춰 캐시 이름도 v22로 올림 */
+const CACHE = 'pickle-chat-v22';
 const SHELL = [
   './manifest.json',
   './icons/icon-192.png',
