@@ -432,7 +432,9 @@
     if(j.state === 'new'){ show('view-form'); return; }
     if(j.state === 'processing'){
       var hasGodeungDone = !!(j.godeung && j.godeung.fax === 'sent');
-      var m = (j.mode === 'new' && !hasGodeungDone);
+      // 1번(고등만 신청) 모드도 서버가 'godeung_only'로 되돌려주므로 고등 접수 중 문구를 쓴다
+      var isGodeungMode = (j.mode === 'new' || j.mode === 'godeung' || j.mode === 'godeung_only');
+      var m = isGodeungMode && (j.mode !== 'new' || !hasGodeungDone);
       var wh, wm;
       if(m){
         wh = '고등 서류를 접수하고 있습니다';
