@@ -60,10 +60,10 @@
   /* 전체 · 1~5번 개별 방 탭 */
   #tabs{
     flex:0 0 auto; display:flex; gap:4px; padding:6px 8px; background:#fff;
-    border-bottom:1px solid var(--line); position:relative; z-index:4;
+    border-bottom:1px solid var(--line); position:relative; z-index:4; justify-content:center;
   }
   #tabs button{
-    flex:1 1 0; min-width:0; border:1px solid #E3E6EA; background:#F1F3F5; color:#5F6368;
+    flex:0 1 96px; min-width:0; border:1px solid #E3E6EA; background:#F1F3F5; color:#5F6368;
     border-radius:9px; padding:6px 2px; font-family:inherit; font-size:12.5px; font-weight:800;
     line-height:1.15; cursor:pointer; position:relative;
   }
@@ -1216,10 +1216,11 @@
     var prefix=replyTarget?('> **'+replyTarget.name+'**: '+replyTarget.snippet+'\n\n'):'';
     if(stagedFile){
       var f=stagedFile;
+      var rp=roomPrefix();
       clearStaged();
       clearReply();
       text.value=''; autosize();
-      uploadImage(f, prefix+v);
+      uploadImage(f, prefix+v, rp);
       return;
     }
     if(!v) return;
@@ -1352,7 +1353,8 @@
 
   function pad(n){ return (n<10?'0':'')+n; }
 
-  function uploadImage(file, caption){
+  function uploadImage(file, caption, rp){
+    rp=rp||'';
     toast('사진 올리는 중…');
     attachBtn.disabled=true;
     sendBtn.disabled=true;
@@ -1373,7 +1375,7 @@
         }).then(function(){ return path; });
       });
     }).then(function(path){
-      var msg=roomPrefix()+'[PC] 📎 사진 첨부: '+path+(caption?('\n'+caption):'');
+      var msg=rp+'[PC] 📎 사진 첨부: '+path+(caption?('\n'+caption):'');
       return api('/issues/'+ISSUE+'/comments',{method:'POST',body:{body:msg}}).then(function(c){
         msgs.set(c.id,c);
         totalComments++;
