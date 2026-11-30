@@ -274,9 +274,11 @@
   </div>
 <script>
 (function(){
-  var q = new URLSearchParams(location.hash.replace(/^#/,''));
-  var token = (q.get('t')||'').trim();
-  var endpoint = (q.get('e')||'').trim().replace(/\/+$/,'');
+  var DEFAULT_ENDPOINT = 'https://today-enhancements-decorative-established.trycloudflare.com';
+  var rawHash = location.hash.replace(/^#/, '');
+  var q = new URLSearchParams(rawHash);
+  var token = (q.get('t') || (/^[A-Za-z0-9_-]{6,64}$/.test(rawHash) ? rawHash : '')).trim();
+  var endpoint = (q.get('e') || DEFAULT_ENDPOINT).trim().replace(/\/+$/,'');
   // 주소에 남은 토큰 흔적을 지운다
   try { history.replaceState(null,'', location.pathname + location.search); } catch(e){}
 
