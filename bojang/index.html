@@ -429,11 +429,21 @@
     if(j.state !== 'waiting_godeung'){ checkNote = ''; checkInline = ''; stopSlowPoll(); }
     if(j.state === 'new'){ show('view-form'); return; }
     if(j.state === 'processing'){
-      var m = (j.mode === 'new');
-      $('waith').textContent = m ? '고등 서류를 접수하고 있습니다' : '보장분석을 만들고 있습니다';
-      $('waitmsg').innerHTML = m
-        ? '가입설계동의 서류를 만들고 접수하는 중입니다.<br>보통 2~3분 걸립니다. 이 화면을 닫지 마세요.'
-        : 'KB손해보험 전산에서 가입내역을 조회하는 중입니다.<br>보통 1~2분 걸립니다. 이 화면을 닫지 마세요.';
+      var hasGodeungDone = !!(j.godeung && j.godeung.fax === 'sent');
+      var m = (j.mode === 'new' && !hasGodeungDone);
+      var wh, wm;
+      if(m){
+        wh = '고등 서류를 접수하고 있습니다';
+        wm = '가입설계동의 서류를 만들고 접수하는 중입니다.<br>보통 2~3분 걸립니다. 이 화면을 닫지 마세요.';
+      } else if(j.mode !== 'new'){
+        wh = '보장분석을 만들고 있습니다';
+        wm = 'KB손해보험 전산에서 가입내역을 조회하는 중입니다.<br>보통 1~2분 걸립니다. 이 화면을 닫지 마세요.';
+      } else {
+        wh = '보장분석을 만들고 있습니다';
+        wm = '고등 반영이 확인되어 보장분석 PDF를 만드는 중입니다.<br>보통 1~2분 걸립니다. 이 화면을 닫지 마세요.';
+      }
+      $('waith').textContent = wh;
+      $('waitmsg').innerHTML = wm;
       show('view-wait');
       startPoll();
       return;
