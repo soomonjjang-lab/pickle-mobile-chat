@@ -425,6 +425,7 @@
 
   // 상태 → 화면
   function route(j){
+    if(j.state !== 'waiting_godeung'){ checkNote = ''; checkInline = ''; stopSlowPoll(); }
     if(j.state === 'new'){ show('view-form'); return; }
     if(j.state === 'processing'){
       var m = (j.mode === 'new');
@@ -440,29 +441,36 @@
       stopPoll();
       var g = j.godeung || {};
       var pending = (g.fax === 'pending');
-      var fax = pending ? '서류 준비 완료 · 팩스 발송 대기' : '서류 접수 완료';
+      var failed = (g.fax === 'failed' || g.fax === 'partial');
+      var fax = pending ? '서류 준비 완료 · 팩스 발송 대기'
+              : (failed ? '팩스 발송 확인 필요' : '서류 접수 완료(팩스 전송 성공)');
       var hd = $('waitgh');
       if(hd && hd.textContent !== (pending ? '고등 서류가 준비되었습니다' : '고등 접수가 완료되었습니다')){
         hd.textContent = pending ? '고등 서류가 준비되었습니다' : '고등 접수가 완료되었습니다';
         $('waitglead').innerHTML = pending
-          ? '창을 닫으셔도 됩니다. 담당 설계사가 서류를 팩스로 접수하며, 보장분석이 완료되는 대로 알림을 받으시면 <b>이 링크에서 일회용 비밀번호를 입력해 PDF를 내려받으세요.</b>'
-          : '창을 닫으셔도 됩니다. 보장분석이 완료되는 대로 알림을 받으시면 <b>이 링크에서 일회용 비밀번호를 입력해 PDF를 내려받으세요.</b>';
+          ? '창을 닫으셔도 됩니다. 담당 설계사가 서류를 팩스로 접수하며, 보장분석이 완료되면 <b>이 링크에서 일회용 비밀번호를 입력해 PDF를 내려받으세요.</b>'
+          : '고등 접수가 완료되었습니다. <b>창을 닫으셔도 됩니다.</b> 보장분석이 완료되면 전달드리는 <b>이 링크에서 일회용 비밀번호를 입력해 PDF를 내려받으세요.</b>';
         $('waitgsteps').innerHTML = pending
           ? '<li>1. 가입설계동의 서류를 만들었습니다. (팩스 발송 대기)</li>' +
             '<li>2. 팩스 접수 뒤 보험사 등록 반영을 확인합니다. (보통 수 시간)</li>' +
             '<li>3. 준비가 끝나면 이 링크에서 비밀번호 입력 후 내려받습니다.</li>'
-          : '<li>1. 가입설계동의 서류가 접수되었습니다.</li>' +
+          : '<li>1. 가입설계동의 서류가 팩스로 접수되었습니다.</li>' +
             '<li>2. 보험사 등록 반영을 확인하고 있습니다. (보통 수 시간)</li>' +
             '<li>3. 준비가 끝나면 이 링크에서 비밀번호 입력 후 내려받습니다.</li>';
       }
-      var note = j.poll_note || '보험사 등록 반영을 확인하고 있습니다.';
+      var note = checkNote || j.poll_note || '보험사 등록 반영을 확인하고 있습니다.';
       var mins = (typeof j.next_check_in === 'number') ? Math.max(1, Math.round(j.next_check_in/60)) : 10;
+      var busy = !!j.checking;
       $('waitgnow').innerHTML = '<b>현재 상태</b><br>' + fax + '<br>' + note +
-        '<br><span style="color:#6b6b70">다음 확인: 약 ' + mins + '분 뒤 · 확인 ' + (j.poll_count||0) + '회</span>' +
-        '<div class="row"><button id="recheck" class="ghost" type="button">지금 확인</button></div>';
+        '<br><span style="color:#6b6b70">다음 자동 확인: 약 ' + mins + '분 뒤 · 확인 ' + (j.poll_count||0) + '회</span>' +
+        '<div class="row"><button id="recheck" class="ghost" type="button"' + (busy ? ' disabled' : '') + '>' +
+        (busy ? '확인 중…' : '지금 확인하기') + '</button></div>' +
+        '<div class="hint" id="chknote" style="margin-top:8px">' + checkInline + '</div>';
       var rb = $('recheck');
-      if(rb){ rb.addEventListener('click', function(){ status(); }); }
+      if(rb && !busy){ rb.addEventListener('click', function(){ manualCheck(); }); }
       show('view-waitg');
+      startSlowPoll();
+      if(busy){ watchingCheck = 30; startWatchCheck(); }
       return;
     }
     if(j.state === 'godeung_done'){
@@ -513,6 +521,58 @@
     if(pollTimer){ clearInterval(pollTimer); pollTimer = null; }
   }
 
+  var checkNote = '', checkInline = '', slowTimer = null, watchTimer = null, watchingCheck = 0;
+
+  function startSlowPoll(){
+    if(slowTimer) return;
+    slowTimer = setInterval(function(){ status(); }, 30000);
+  }
+  function stopSlowPoll(){
+    if(slowTimer){ clearInterval(slowTimer); slowTimer = null; }
+  }
+  function startWatchCheck(){
+    if(watchTimer) return;
+    watchTimer = setInterval(function(){
+      watchingCheck = watchingCheck - 1;
+      status();
+      if(watchingCheck <= 0){ clearInterval(watchTimer); watchTimer = null; }
+    }, 2000);
+  }
+
+  // 확인하기: 서버에 실제 반영 확인을 요청하고, 진행 상태를 화면에 보여준다.
+  function manualCheck(){
+    var b = $('recheck');
+    if(b){ b.disabled = true; b.textContent = '확인 중…'; }
+    checkInline = '보험사 등록 여부를 확인하고 있습니다. 30초 정도 걸립니다.';
+    var nn = $('chknote'); if(nn){ nn.textContent = checkInline; }
+    fetch(endpoint + '/check', { method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ token: token }) })
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        if(j && j.state){
+          if(j.checked){
+            checkNote = j.found ? '방금 확인했습니다. 보험사 등록이 확인되었습니다.'
+                                : '방금 확인했습니다. 아직 보험사 등록이 확인되지 않았습니다.';
+          } else if(j.busy){
+            checkNote = '이미 확인이 진행 중입니다. 잠시만 기다려 주세요.';
+          } else if(j.retry_in){
+            checkNote = '방금 확인했습니다. ' + j.retry_in + '초 뒤에 다시 확인할 수 있습니다.';
+          } else if(j.note){
+            checkNote = j.note;
+          }
+          checkInline = '';
+          route(j);
+          watchingCheck = 40;
+          startWatchCheck();
+        }
+      })
+      .catch(function(){
+        checkInline = '확인하지 못했습니다. 잠시 뒤 다시 시도해 주세요.';
+        var b2 = $('recheck'); if(b2){ b2.disabled = false; b2.textContent = '지금 확인하기'; }
+        var n3 = $('chknote'); if(n3){ n3.textContent = checkInline; }
+      });
+  }
+
   $('f').addEventListener('submit', function(ev){
     ev.preventDefault();
     if(tokenUsed) return;
@@ -524,6 +584,7 @@
       name: $('name').value.trim(),
       rrn: digits(rrn.value),
       insurer: $('insurer').value,
+      endpoint: endpoint,
       mode: m2
     };
     if(mode === 'new'){ payload.pin = digits(pin.value); }
