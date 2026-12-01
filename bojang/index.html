@@ -289,12 +289,17 @@
   try { history.replaceState(null,'', location.pathname + location.search); } catch(e){}
 
   // 이 브라우저를 알아보는 값. 링크(토큰)마다 따로 저장해, 신청한 브라우저만 진행 화면을 본다.
+  // 저장이 막힌 브라우저(사생활 보호 모드 등)에서는 아예 보내지 않는다 — 신청한 본인이 잠기지 않게.
   var CID = '';
-  try { CID = localStorage.getItem('bojang_cid_' + token) || ''; } catch(e){}
-  if(!CID){
-    CID = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2,10);
-    try { localStorage.setItem('bojang_cid_' + token, CID); } catch(e){}
-  }
+  try {
+    var ck = 'bojang_cid_' + token;
+    CID = localStorage.getItem(ck) || '';
+    if(!CID){
+      CID = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2,10);
+      localStorage.setItem(ck, CID);
+    }
+    CID = String(CID).replace(/[^A-Za-z0-9_.:-]/g, '').slice(0, 64);
+  } catch(e){ CID = ''; }
 
   var $ = function(id){ return document.getElementById(id); };
   var VIEWS = ['view-bad','view-used','view-load','view-form','view-wait','view-waitg','view-gdone','view-pin','view-done','view-err'];
@@ -537,7 +542,7 @@
   }
 
   function status(){
-    fetch(endpoint + '/status?t=' + encodeURIComponent(token) + '&c=' + encodeURIComponent(CID) + '&_=' + Date.now())
+    fetch(endpoint + '/status?t=' + encodeURIComponent(token) + (CID ? '&c=' + encodeURIComponent(CID) : '') + '&_=' + Date.now())
       .then(function(r){ return r.json(); })
       .then(function(j){ route(j); })
       .catch(function(){
