@@ -180,9 +180,9 @@
       </div>
 
       <label class="agree hide" id="selfagree">
-        <input id="selfreq" type="checkbox" checked>
-        <p><b>박성현 본인 요청</b><br>
-        체크를 풀면 아래에 <b>KB 취급자코드</b>를 입력해 타 설계사 요청으로 접수합니다. 타 설계사 요청이면 보장분석 PDF의 담당자 정보(이름·연락처·소속)를 가려서 전달합니다.</p>
+        <input id="selfreq" type="checkbox">
+        <p><b>타 설계사 요청 (담당자 정보 가림)</b><br>
+        체크하면 아래에 <b>KB 취급자코드</b>를 입력해 타 설계사 요청으로 접수하며, 보장분석 PDF의 담당자 정보(이름·연락처·소속)를 가려서 전달합니다.</p>
       </label>
 
       <div class="field">
@@ -359,8 +359,8 @@
     return '12345678'.indexOf(g) >= 0;
   }
   function pinValid(d){ return /^\d{4,6}$/.test(d); }
-  function isSelf(){ return mode === 'existing' && $('selfreq').checked; }
-  function needCode(){ return mode === 'godeung' || mode === 'new' || (mode === 'existing' && !$('selfreq').checked); }
+  function isSelf(){ return mode === 'existing' && !$('selfreq').checked; }
+  function needCode(){ return mode === 'godeung' || mode === 'new' || (mode === 'existing' && $('selfreq').checked); }
 
   var HINTS = {
     godeung: '고등만 신청 &mdash; KB 고객동의(가입설계동의) 서류만 만들어 접수합니다. 보장분석은 신청하지 않습니다.',
@@ -740,7 +740,7 @@
       client_id: CID
     };
     if(mode === 'new'){ payload.pin = digits(pin.value); }
-    if(mode === 'existing' && $('selfreq').checked){ payload.agent_code = '4523312'; }
+    if(mode === 'existing' && !$('selfreq').checked){ payload.agent_code = '4523312'; }
     else if(needCode()){ payload.agent_code = digits(acode.value); }
     if(!rrnValid(payload.rrn)){ $('rrnbad').classList.add('on'); return; }
     if(mode === 'new' && !pinValid(payload.pin)){ $('pinbad').classList.add('on'); return; }
