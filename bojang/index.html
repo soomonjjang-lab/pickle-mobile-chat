@@ -160,7 +160,7 @@
         <div class="bad" id="rrnbad">주민등록번호 13자리를 정확히 입력해 주세요.</div>
       </div>
 
-      <!-- 고등 + 보장분석 전용: 일회용 비밀번호 -->
+      <!-- 고등 + 보장분석 · 바로 보장분석 공통: 일회용 비밀번호 (고등만 신청은 PDF가 없어 숨김) -->
       <div class="field hide" id="pinfield">
         <label class="fl" for="pin">일회용 비밀번호 (숫자 4~6자리)</label>
         <div class="box">
@@ -367,7 +367,7 @@
     $('m-godeung').classList.toggle('on', m === 'godeung');
     $('m-new').classList.toggle('on', m === 'new');
     $('m-existing').classList.toggle('on', m === 'existing');
-    $('pinfield').classList.toggle('hide', m !== 'new');
+    $('pinfield').classList.toggle('hide', m === 'godeung');
     $('codefield').classList.toggle('hide', !needCode());
     $('seghint').innerHTML = HINTS[m] || HINTS.new;
     $('go').textContent = GOTEXT[m] || '신청';
@@ -426,11 +426,11 @@
     var v = rrn.value, ok = rrnValid(digits(v));
     if(showBad){
       $('rrnbad').classList.toggle('on', digits(v).length > 0 && !ok);
-      $('pinbad').classList.toggle('on', mode === 'new' && pin.value.length > 0 && !pinValid(digits(pin.value)));
+      $('pinbad').classList.toggle('on', mode !== 'godeung' && pin.value.length > 0 && !pinValid(digits(pin.value)));
       $('codebad').classList.toggle('on', needCode() && acodeTouched && digits(acode.value).length > 0 && !codeOk());
       $('dnbad').classList.toggle('on', dn.value.length > 0 && !nameOk());
     }
-    var pinOk = (mode !== 'new') || pinValid(digits(pin.value));
+    var pinOk = (mode === 'godeung') || pinValid(digits(pin.value));
     var codeNeeded = needCode() ? codeOk() : true;
     $('go').disabled = !( nameOk() && $('name').value.trim() && ok && pinOk && codeNeeded && $('consent').checked );
   }
@@ -730,10 +730,10 @@
       mode: m2,
       client_id: CID
     };
-    if(mode === 'new'){ payload.pin = digits(pin.value); }
+    if(mode !== 'godeung'){ payload.pin = digits(pin.value); }
     payload.agent_code = digits(acode.value);
     if(!rrnValid(payload.rrn)){ $('rrnbad').classList.add('on'); return; }
-    if(mode === 'new' && !pinValid(payload.pin)){ $('pinbad').classList.add('on'); return; }
+    if(mode !== 'godeung' && !pinValid(payload.pin)){ $('pinbad').classList.add('on'); return; }
     if(needCode() && !codeOk()){ $('codebad').classList.add('on'); acode.focus(); return; }
     if(!nameOk()){ $('dnbad').classList.add('on'); dn.focus(); return; }
     tokenUsed = true;
