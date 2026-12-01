@@ -538,19 +538,20 @@
               : (pending ? '서류 준비 완료 · 담당 설계사 팩스 접수'
               : (failed ? '팩스 발송 확인 필요' : '팩스 상태 확인 중'));
       var hd = $('waitgh');
-      if(hd && hd.textContent !== (pending ? '고등 서류가 준비되었습니다' : '고등 접수가 완료되었습니다')){
-        hd.textContent = pending ? '고등 서류가 준비되었습니다' : '고등 접수가 완료되었습니다';
+      var headTxt = pending ? '고등 서류가 준비되었습니다' : '고등 접수가 완료되었습니다';
+      if(hd && hd.textContent !== headTxt){
+        hd.textContent = headTxt;
         $('waitglead').innerHTML = pending
           ? '창을 닫으셔도 됩니다. 담당 설계사가 서류를 팩스로 접수하며, 보장분석이 완료되면 <b>이 링크에서 일회용 비밀번호를 입력해 PDF를 내려받으세요.</b>'
           : '고등 접수가 완료되었습니다. <b>창을 닫으셔도 됩니다.</b> 보장분석이 완료되면 전달드리는 <b>이 링크에서 일회용 비밀번호를 입력해 PDF를 내려받으세요.</b>';
-        $('waitgsteps').innerHTML = pending
-          ? '<li>1. 가입설계동의 서류를 만들었습니다. (팩스 발송 대기)</li>' +
-            '<li>2. 팩스 접수 뒤 보험사 등록 반영을 확인합니다. (보통 수 시간)</li>' +
-            '<li>3. 준비가 끝나면 이 링크에서 비밀번호 입력 후 내려받습니다.</li>'
-          : '<li>1. 가입설계동의 서류가 팩스로 접수되었습니다.</li>' +
-            '<li>2. 보험사 등록 반영을 확인하고 있습니다. (보통 5~15분)</li>' +
-            '<li>3. 준비가 끝나면 이 링크에서 비밀번호 입력 후 내려받습니다.</li>';
       }
+      $('waitgsteps').innerHTML = pending
+        ? '<li>1. 가입설계동의 서류를 만들었습니다. (팩스 발송 대기)</li>' +
+          '<li>2. 팩스 접수 뒤 보험사 등록 반영을 확인합니다. (보통 5~15분)</li>' +
+          '<li>3. 준비가 끝나면 이 링크에서 비밀번호 입력 후 내려받습니다.</li>'
+        : '<li>1. 가입설계동의 서류가 팩스로 접수되었습니다.</li>' +
+          '<li>2. 보험사 등록 반영을 확인하고 있습니다. (보통 5~15분)</li>' +
+          '<li>3. 준비가 끝나면 이 링크에서 비밀번호 입력 후 내려받습니다.</li>';
       var note = checkNote || j.poll_note || '보험사 등록 반영을 확인하고 있습니다.';
       var mins = (typeof j.next_check_in === 'number') ? Math.max(1, Math.round(j.next_check_in/60)) : 1;
       var busy = !!j.checking;
