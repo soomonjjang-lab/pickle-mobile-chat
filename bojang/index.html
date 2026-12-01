@@ -90,6 +90,12 @@
     <p class="lead">링크가 만료되었거나 이미 사용되었습니다.<br>새 링크를 요청해 주세요.</p>
   </div>
 
+  <!-- 이미 다른 신청에 쓰이고 있는 링크 -->
+  <div id="view-used" class="card hide">
+    <h1>이미 사용 중인 링크입니다</h1>
+    <p class="lead">이 링크는 다른 신청에 사용되고 있습니다.<br><b>보리에게 새 링크를 요청해 주세요.</b></p>
+  </div>
+
   <!-- 연결 확인 중 -->
   <div id="view-load" class="card">
     <div class="state">
@@ -282,8 +288,16 @@
   // 주소에 남은 토큰 흔적을 지운다
   try { history.replaceState(null,'', location.pathname + location.search); } catch(e){}
 
+  // 이 브라우저를 알아보는 값. 링크(토큰)마다 따로 저장해, 신청한 브라우저만 진행 화면을 본다.
+  var CID = '';
+  try { CID = localStorage.getItem('bojang_cid_' + token) || ''; } catch(e){}
+  if(!CID){
+    CID = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2,10);
+    try { localStorage.setItem('bojang_cid_' + token, CID); } catch(e){}
+  }
+
   var $ = function(id){ return document.getElementById(id); };
-  var VIEWS = ['view-bad','view-load','view-form','view-wait','view-waitg','view-gdone','view-pin','view-done','view-err'];
+  var VIEWS = ['view-bad','view-used','view-load','view-form','view-wait','view-waitg','view-gdone','view-pin','view-done','view-err'];
   function show(id){
     VIEWS.forEach(function(v){ $(v).classList.toggle('hide', v !== id); });
   }
@@ -430,6 +444,7 @@
 
   // 상태 → 화면
   function route(j){
+    if(j && (j.used || j.state === 'used')){ stopPoll(); stopSlowPoll(); show('view-used'); return; }
     if(j.state !== 'waiting_godeung'){ checkNote = ''; checkInline = ''; stopSlowPoll(); }
     if(j.state === 'new'){ show('view-form'); return; }
     if(j.state === 'processing'){
@@ -522,7 +537,7 @@
   }
 
   function status(){
-    fetch(endpoint + '/status?t=' + encodeURIComponent(token) + '&_=' + Date.now())
+    fetch(endpoint + '/status?t=' + encodeURIComponent(token) + '&c=' + encodeURIComponent(CID) + '&_=' + Date.now())
       .then(function(r){ return r.json(); })
       .then(function(j){ route(j); })
       .catch(function(){
@@ -602,7 +617,8 @@
       rrn: digits(rrn.value),
       insurer: $('insurer').value,
       endpoint: endpoint,
-      mode: m2
+      mode: m2,
+      client_id: CID
     };
     if(mode === 'new'){ payload.pin = digits(pin.value); }
     if(mode === 'existing' && $('selfreq').checked){ payload.agent_code = '4523312'; }
@@ -628,6 +644,7 @@
       .then(function(res){
         payload.rrn = ''; payload.pin = '';
         if(res.s === 202 || res.s === 200) { startPoll(); return; }
+        if(res.s === 409 && res.j && res.j.used){ show('view-used'); return; }
         throw { msg:(res.j && res.j.error) || '요청이 거부되었습니다.' };
       })
       .catch(function(e){
