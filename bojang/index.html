@@ -78,6 +78,8 @@
   .steps{margin:0 0 6px;padding-left:2px;list-style:none;font-size:12.5px;color:#4a4a52;line-height:1.7}
   .now{margin:14px 0 0;background:#f7f6fb;border:1px solid #ece8f8;border-radius:12px;padding:12px 14px;
     font-size:12.5px;color:#4a4a52;line-height:1.6;text-align:left}
+  #queuebox{border-color:#dcd1fb;background:#f5f1ff;color:#3b3b45}
+  #queuebox b{color:var(--kb)}
 </style>
 </head>
 <body>
@@ -191,6 +193,7 @@
       <h2 id="waith">보장분석을 만들고 있습니다</h2>
       <p id="waitmsg">KB손해보험 전산에서 가입내역을 조회하는 중입니다.<br>보통 1~2분 걸립니다. 이 화면을 닫지 마세요.</p>
     </div>
+    <div id="queuebox" class="now hide"></div>
   </div>
 
   <!-- 신규고객: 고등 접수 완료 / 반영 대기 -->
@@ -468,6 +471,10 @@
         wh = '보장분석을 만들고 있습니다';
         wm = '고등 반영이 확인되어 보장분석 PDF를 만드는 중입니다.<br>보통 1~2분 걸립니다. 이 화면을 닫지 마세요.';
       }
+      if(renderQueue(j) > 0){
+        wh = '순서를 기다리고 있습니다';
+        wm = '앞선 신청 건을 먼저 처리하고 있어요. 순서가 되면 바로 시작합니다.<br>창을 닫지 말고 잠시만 기다려 주세요.';
+      }
       $('waith').textContent = wh;
       $('waitmsg').innerHTML = wm;
       show('view-wait');
@@ -539,6 +546,31 @@
     }
     if(j.state === 'expired'){ stopPoll(); show('view-bad'); return; }
     show('view-form');
+  }
+
+  // 대기열 안내: 내 앞에 실행 중·대기 중인 신청이 있으면 순번과 예상 시간을 보여준다.
+  function renderQueue(j){
+    var qb = $('queuebox');
+    if(!qb) return 0;
+    var qa = (j && typeof j.queue_ahead === 'number') ? j.queue_ahead : 0;
+    if(qa > 0){
+      var lo = (typeof j.eta_min === 'number') ? j.eta_min : qa + 1;
+      var hi = (typeof j.eta_max === 'number') ? j.eta_max : (qa + 1) * 3;
+      if(hi <= lo){ hi = lo + 1; }
+      qb.innerHTML = '<b>현재 앞선 신청 건이 진행 중이라 순서대로 처리하고 있어요.</b><br>' +
+        '내 앞에 ' + qa + '건 진행·대기 중 · 대략 ' + lo + '~' + hi + '분 정도 걸릴 예정이에요.<br>' +
+        '<span style="color:#6b6b70">창을 닫지 말고 잠시만 기다려 주세요.</span>';
+      qb.classList.remove('hide');
+      return qa;
+    }
+    qb.innerHTML = '';
+    qb.classList.add('hide');
+    return 0;
+  }
+
+  function waitQueued(){
+    $('waith').textContent = '순서를 기다리고 있습니다';
+    $('waitmsg').innerHTML = '앞선 신청 건을 먼저 처리하고 있어요. 순서가 되면 바로 시작합니다.<br>창을 닫지 말고 잠시만 기다려 주세요.';
   }
 
   function status(){
@@ -648,7 +680,7 @@
     }).then(function(r){ return r.json().then(function(j){ return {s:r.status, j:j}; }); })
       .then(function(res){
         payload.rrn = ''; payload.pin = '';
-        if(res.s === 202 || res.s === 200) { startPoll(); return; }
+        if(res.s === 202 || res.s === 200) { if(renderQueue(res.j) > 0){ waitQueued(); } startPoll(); return; }
         if(res.s === 409 && res.j && res.j.used){ show('view-used'); return; }
         throw { msg:(res.j && res.j.error) || '요청이 거부되었습니다.' };
       })
