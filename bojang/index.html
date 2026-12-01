@@ -65,16 +65,28 @@
   .seg.seg3 button{font-size:13px;padding:0 6px;height:44px;white-space:nowrap}
   .modal{position:fixed;inset:0;background:rgba(20,20,30,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:20px}
   .modal.hide{display:none}
-  .modalbox{background:#fff;border-radius:16px;max-width:340px;width:100%;padding:22px 20px 16px;box-shadow:0 18px 50px rgba(0,0,0,.25)}
-  .modalbox h3{margin:0 0 10px;font-size:17px;color:#1c1c22}
-  .modalbox p{margin:0 0 18px;font-size:14px;line-height:1.6;color:#4a4a52}
-  .modalbox .row{display:flex;gap:8px}
-  .modalbox .row button{flex:1;height:44px;border-radius:10px;border:1px solid var(--line);background:#fbfbfd;font-size:15px;font-weight:600;color:#4a4a52}
-  .modalbox .row button#modal-yes{background:var(--kb);border-color:var(--kb);color:#fff}
+  .modalbox{position:relative;background:#fff;border-radius:16px;max-width:340px;width:100%;padding:22px 20px 16px;box-shadow:0 18px 50px rgba(0,0,0,.25)}
+  .modalbox h3{margin:0 0 10px;font-size:17px;color:#1c1c22;padding-right:26px}
+  .mclose{position:absolute;top:6px;right:6px;width:34px;height:34px;border:0;border-radius:10px;
+    background:transparent;color:#9a9aa2;font-size:22px;line-height:1;cursor:pointer}
+  .mclose:active{background:#f1f1f5}
+  .mbody{margin:0 0 12px}
+  .mbody p{margin:0 0 9px;font-size:14.5px;line-height:1.55;color:#2a2a31;font-weight:600;letter-spacing:-.01em}
+  .mbody p:last-child{margin-bottom:0}
+  .mbody .chip{display:inline-block;padding:1px 7px;border-radius:7px;background:#efeafc;color:var(--kb);font-weight:800;white-space:nowrap}
+  .mnote{margin:0 0 14px;padding:8px 10px;border-radius:9px;background:#fff8ec;color:#a8641a;
+    font-size:11.5px;line-height:1.5;font-weight:600}
+  .mrow{display:flex;flex-direction:column;gap:8px}
+  .mrow button{flex:1;width:100%;height:46px;border-radius:11px;font-size:14.5px;font-weight:700;
+    cursor:pointer;letter-spacing:-.01em}
+  .mrow button#modal-new{background:var(--kb);border:1px solid var(--kb);color:#fff}
+  .mrow button#modal-only{background:#fff;border:1px solid var(--kb);color:var(--kb)}
   .seg button{flex:1;height:46px;border:1px solid var(--line);background:#fbfbfd;color:#4a4a52;
     border-radius:12px;font-size:14.5px;font-weight:700;cursor:pointer}
   .seg button.on{border-color:var(--kb);background:#efeafc;color:var(--kb);box-shadow:0 0 0 3px rgba(107,75,192,.10)}
-  .seghint{font-size:12.5px;color:var(--sub);line-height:1.55;margin:0 0 16px;min-height:36px}
+  .seghint{font-size:12.5px;color:var(--sub);line-height:1.55;margin:0 0 16px;min-height:36px;border-radius:8px}
+  .seghint.flash{animation:hintflash 1.3s ease-out}
+  @keyframes hintflash{0%{background:#efe9fd;box-shadow:0 0 0 4px #efe9fd}100%{background:transparent;box-shadow:0 0 0 4px transparent}}
   .steps{margin:0 0 6px;padding-left:2px;list-style:none;font-size:12.5px;color:#4a4a52;line-height:1.7}
   .now{margin:14px 0 0;background:#f7f6fb;border:1px solid #ece8f8;border-radius:12px;padding:12px 14px;
     font-size:12.5px;color:#4a4a52;line-height:1.6;text-align:left}
@@ -285,11 +297,16 @@
 
   <div id="modal" class="modal hide">
     <div class="modalbox">
+      <button id="modal-x" class="mclose" type="button" aria-label="닫기">&times;</button>
       <h3>바로 보장분석</h3>
-      <p>이 페이지에서 신청한 고객만 보장분석이 가능합니다.<br><span style="font-size:13px;color:#b45309">※ 최근 2개월 이내에 이미 서면 동의(고등)를 받은 고객은 설계사 코드에 등록되지 않아 보장분석 조회가 불가할 수 있습니다.</span><br>진행하시겠습니까?</p>
-      <div class="row">
-        <button id="modal-no" class="ghost" type="button">취소</button>
-        <button id="modal-yes" type="button">진행</button>
+      <div class="mbody">
+        <p>링크에서 신청했던 고객만 보장분석이 가능합니다.</p>
+        <p>링크에서 등록하지 않으신 설계사님은 <span class="chip">고등 + 보장분석</span>에서 새롭게 고등 후 보장분석이 가능합니다.</p>
+      </div>
+      <p class="mnote">※ 최근 2개월 이내에 이미 서면 동의(고등)를 받은 고객은 설계사 코드에 등록되지 않아 보장분석 조회가 불가할 수 있습니다.</p>
+      <div class="mrow">
+        <button id="modal-new" type="button">고등 + 보장분석 바로가기</button>
+        <button id="modal-only" type="button">보장분석만</button>
       </div>
     </div>
   </div>
@@ -366,17 +383,25 @@
   }
   $('m-godeung').addEventListener('click', function(){ setMode('godeung'); });
   $('m-new').addEventListener('click', function(){ setMode('new'); });
+  function closeModal(){ $('modal').classList.add('hide'); }
+  // 팝업에서 고른 모드로 바로 진입: 폼·안내가 한눈에 보이도록 안내줄을 잠깐 강조하고 폼 맨 위로 올린다.
+  function jumpTo(m){
+    closeModal();
+    setMode(m);
+    var h = $('seghint');
+    h.classList.remove('flash');
+    void h.offsetWidth;
+    h.classList.add('flash');
+    try { $('view-form').scrollIntoView({behavior:'smooth', block:'start'}); } catch(e){}
+  }
   $('m-existing').addEventListener('click', function(){
     if(mode === 'existing'){ return; }
     $('modal').classList.remove('hide');
   });
-  $('modal-yes').addEventListener('click', function(){
-    $('modal').classList.add('hide');
-    setMode('existing');
-  });
-  $('modal-no').addEventListener('click', function(){
-    $('modal').classList.add('hide');   // 취소하면 이전 선택을 그대로 둔다
-  });
+  $('modal-new').addEventListener('click', function(){ jumpTo('new'); });
+  $('modal-only').addEventListener('click', function(){ jumpTo('existing'); });
+  $('modal-x').addEventListener('click', closeModal);          // 닫기: 이전 선택을 그대로 둔다
+  $('modal').addEventListener('click', function(ev){ if(ev.target === this){ closeModal(); } });
   $('selfreq').addEventListener('change', function(){ setMode(mode); });
 
   rrn.addEventListener('input', function(){
