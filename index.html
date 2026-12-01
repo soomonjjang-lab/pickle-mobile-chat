@@ -197,7 +197,7 @@
 <body>
 <div id="app">
   <header>
-    <h1>💬 똘마니 소통창 <small style="font-size:10px;font-weight:500;color:#80868b;">v23</small></h1>
+    <h1>💬 똘마니 소통창 <small style="font-size:10px;font-weight:500;color:#80868b;">v24</small></h1>
     <div id="status"><i id="dot"></i><span id="statusText">연결 대기</span></div>
     <div class="hbtns">
       <button class="ibtn" id="refreshBtn" aria-label="새로고침"><span>⟳</span></button>
@@ -304,7 +304,7 @@
   'use strict';
 
   /* =========================================================================
-     똘마니 소통창 (모바일)  ·  v23
+     똘마니 소통창 (모바일)  ·  v24
      -------------------------------------------------------------------------
      v20 에서 "글이 보이다 말다" 하던 원인:
        1) 첫 로딩·전체 동기화가 댓글을 "1페이지부터 최대 15페이지(=1,500개)"만
@@ -327,6 +327,9 @@
        · 다른 방에 새 글이 오면 탭에 빨간 미읽음 배지(읽은 시각은 폰에 저장).
      v23:
        · 말머리 없이 올라온 글의 기본 닉네임을 `똘마니1`·GitHub 아이디 대신 `탑똘마니`로.
+     v24:
+       · ETag(If-None-Match) 조건부 요청 — 변경이 없으면 304 라 Rate Limit 을 0건 쓴다.
+       · 403 이 오면 '한도초과(리셋 HH:MM)' 으로 표시(권한 없음과 구분).
      ========================================================================= */
 
   var OWNER='soomonjjang-lab', REPO='pickle-pc-control', ISSUE=1;
@@ -498,25 +501,54 @@
   }
 
   /* ---------- API ---------- */
+  /* ✅ 한도 절약: 같은 URL 은 If-None-Match 로 다시 보내고, 304(변경 없음)면 한도를 0건 쓴다.
+     ETag 는 localStorage 에 남겨 새로 열어도 재사용한다. */
+  var K_ETAG='pickle_etag_v1';
+  var etagCache={};
+  try{ etagCache=JSON.parse(localStorage.getItem(K_ETAG)||'{}')||{}; }catch(e){ etagCache={}; }
+  var etagTimer=null;
+  function saveEtags(){
+    if(etagTimer) return;
+    etagTimer=setTimeout(function(){
+      etagTimer=null;
+      try{ localStorage.setItem(K_ETAG, JSON.stringify(etagCache)); }catch(e){}
+    },1500);
+  }
+  function resetLabel(sec){
+    if(!sec) return '잠시 후';
+    try{
+      return new Date(sec*1000).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});
+    }catch(e){ return '잠시 후'; }
+  }
+
   function apiReq(path, opts){
     opts=opts||{};
+    var method=opts.method||'GET';
     var headers={
       'Accept':'application/vnd.github+json',
       'X-GitHub-Api-Version':'2022-11-28'
     };
     if(token) headers['Authorization']='Bearer '+token;
     if(opts.body) headers['Content-Type']='application/json';
+    var useEtag = (method==='GET' && !opts.noEtag);
+    if(useEtag && etagCache[path]) headers['If-None-Match']=etagCache[path];
     return fetch(API+path,{
-      method:opts.method||'GET',
+      method:method,
       headers:headers,
       body:opts.body?JSON.stringify(opts.body):undefined,
       cache:'no-store'
     }).then(function(r){
+      if(r.status===304){ return {data:null,headers:r.headers,notModified:true}; }
+      if(useEtag){
+        var tag=r.headers.get('etag');
+        if(tag){ etagCache[path]=tag; saveEtags(); }
+      }
       if(r.status===401){ throw {code:401}; }
       if(r.status===403){
         var rem=r.headers.get('x-ratelimit-remaining');
-        if(rem==='0') throw {code:429};
-        throw {code:403};
+        var reset=parseInt(r.headers.get('x-ratelimit-reset')||'0',10)||null;
+        if(rem==='0') throw {code:429,reset:reset};
+        throw {code:403,reset:reset};
       }
       if(!r.ok) return r.text().then(function(t){ throw {code:r.status,msg:t}; });
       if(r.status===204) return {data:null,headers:r.headers};
@@ -541,9 +573,10 @@
     return m?parseInt(m[1],10):null;
   }
 
-  function fetchPage(page, since){
+  function fetchPage(page, since, noEtag){
     var q='/issues/'+ISSUE+'/comments?per_page='+PAGE_SIZE+'&page='+page+(since?('&since='+encodeURIComponent(since)):'');
-    return apiReq(q).then(function(x){
+    return apiReq(q, noEtag?{noEtag:true}:null).then(function(x){
+      if(x.notModified) return {items:[], last:null, notModified:true};
       var items=Array.isArray(x.data)?x.data:[];
       return {items:items, last:since?null:parseLastPage(x.headers.get('link'))};
     });
@@ -563,8 +596,8 @@
     return {fresh:fresh, changed:changed};
   }
 
-  function loadMeta(){
-    return api('/issues/'+ISSUE).then(function(meta){
+  function loadMeta(noEtag){
+    return api('/issues/'+ISSUE, noEtag?{noEtag:true}:null).then(function(meta){
       if(meta && typeof meta.comments==='number') totalComments=meta.comments;
       lastPageNum=Math.max(1,Math.ceil((totalComments||0)/PAGE_SIZE));
       return totalComments;
@@ -572,11 +605,11 @@
   }
 
   /* 최신 n페이지(=최신 n*100개)를 병렬로 받아 합친다. */
-  function loadNewestWindow(n){
+  function loadNewestWindow(n, noEtag){
     var start=Math.max(1,lastPageNum-n+1);
     var pages=[];
     for(var p=start;p<=lastPageNum;p++) pages.push(p);
-    return Promise.all(pages.map(function(p){ return fetchPage(p); })).then(function(res){
+    return Promise.all(pages.map(function(p){ return fetchPage(p, null, noEtag); })).then(function(res){
       var items=[], ids={};
       res.forEach(function(r){
         if(r.last && r.last>lastPageNum) lastPageNum=r.last;
@@ -588,8 +621,9 @@
   }
 
   function loadInitial(){
-    return loadMeta().then(function(){
-      return loadNewestWindow(BOOT_PAGES);
+    return loadMeta(true).then(function(){
+      /* 첫 화면은 ETag 없이 새로 받는다(304로 빈 화면이 뜨는 것 방지). 폴링부터 ETag 사용. */
+      return loadNewestWindow(BOOT_PAGES, true);
     }).then(function(win){
       if(loadedOldestPage===null) loadedOldestPage=win.start;
       return {changed:true, fresh:win.items.length, hard:true};
@@ -675,10 +709,10 @@
       setStatus('err','토큰 확인 필요');
       openToken('토큰이 만료됐거나 잘못됐어요. 다시 넣어 주세요.');
     } else if(err && err.code===429){
-      setStatus('err','요청 한도 초과');
-      toast('GitHub 요청 한도를 넘었어요. 잠시 뒤 다시 시도해요.');
+      setStatus('err','한도초과(리셋 '+resetLabel(err.reset)+')');
+      toast('GitHub 요청 한도를 넘었어요. '+resetLabel(err.reset)+' 리셋 뒤 자동으로 다시 연결해요.');
     } else if(err && err.code===403){
-      setStatus('err','권한 없음');
+      setStatus('err','한도초과(리셋 '+resetLabel(err.reset)+')');
     } else if(!navigator.onLine){
       setStatus('err','오프라인');
     } else {
