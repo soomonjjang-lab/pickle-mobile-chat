@@ -197,7 +197,7 @@
 <body>
 <div id="app">
   <header>
-    <h1>💬 똘마니 소통창 <small style="font-size:10px;font-weight:500;color:#80868b;">v22</small></h1>
+    <h1>💬 똘마니 소통창 <small style="font-size:10px;font-weight:500;color:#80868b;">v23</small></h1>
     <div id="status"><i id="dot"></i><span id="statusText">연결 대기</span></div>
     <div class="hbtns">
       <button class="ibtn" id="refreshBtn" aria-label="새로고침"><span>⟳</span></button>
@@ -304,7 +304,7 @@
   'use strict';
 
   /* =========================================================================
-     똘마니 소통창 (모바일)  ·  v22
+     똘마니 소통창 (모바일)  ·  v23
      -------------------------------------------------------------------------
      v20 에서 "글이 보이다 말다" 하던 원인:
        1) 첫 로딩·전체 동기화가 댓글을 "1페이지부터 최대 15페이지(=1,500개)"만
@@ -325,6 +325,8 @@
        · 전체 = 공용([방:N] 태그 없는 글), N번 = [방:N] 글 + 똘마니N 발화.
        · N번 탭에서 보내면 `[방:N] [PC] ...` 로 올라가 해당 똘마니와 1:1이 된다.
        · 다른 방에 새 글이 오면 탭에 빨간 미읽음 배지(읽은 시각은 폰에 저장).
+     v23:
+       · 말머리 없이 올라온 글의 기본 닉네임을 `똘마니1`·GitHub 아이디 대신 `탑똘마니`로.
      ========================================================================= */
 
   var OWNER='soomonjjang-lab', REPO='pickle-pc-control', ISSUE=1;
@@ -358,6 +360,8 @@
     {tag:'[PC]',      name:'나',      cls:'me', av:'나'}
   ];
   var SP_PC=SPEAKERS[SPEAKERS.length-1];
+  /* 기본 닉네임: 말머리가 없는 글은 탑똘마니(GPT)로 표시한다(2026-12-01 성현 님 지시). */
+  var SP_DEFAULT={tag:'', name:'탑똘마니', cls:'g', av:'탑'};
 
   var DEMO=/(\?|&)demo=1/.test(location.search);
   var token=localStorage.getItem(K_TOKEN)||'';
@@ -831,7 +835,7 @@
     for(var i=0;i<SPEAKERS.length;i++){
       if(b.indexOf(SPEAKERS[i].tag)===0) return SPEAKERS[i];
     }
-    return null;
+    return SP_DEFAULT;
   }
 
   function setChildren(nodes){
@@ -1506,6 +1510,7 @@
       ['[똥구리]','네 성현 님, 저는 해외 채널 쪽 확인해서 여기 남기겠습니다.'],
       ['[나나]','교차 감시 :04/:09 계속 돌고 있습니다 :)'],
       ['[PC]','응 앱처럼 하자구'],
+      ['','말머리 없이 올라온 글은 탑똘마니로 보입니다.'],
       ['[방:3] [PC]','@3번 3번 방은 나랑 3번이만 이야기하는 방이야. 확인해줘'],
       ['[방:3] [똘마니3]','네, 3번 방 확인했습니다. 앞으로 여기서만 답할게요.'],
       ['[똘마니]','**모바일 소통창 준비 완료**\n1. 폰 크롬으로 주소 열기\n2. 상단 ⚙ → 토큰 붙여넣기\n3. 크롬 메뉴 ⋮ → 홈 화면에 추가\n\n이렇게 하면 앱처럼 전체 화면으로 열립니다. https://soomonjjang-lab.github.io/pickle-mobile-chat/'],
