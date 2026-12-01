@@ -80,6 +80,10 @@
     font-size:12.5px;color:#4a4a52;line-height:1.6;text-align:left}
   #queuebox{border-color:#dcd1fb;background:#f5f1ff;color:#3b3b45}
   #queuebox b{color:var(--kb)}
+  .stepbox{margin:16px 0 0;background:#f5f1ff;border:1px solid #ddd2fb;border-radius:14px;padding:14px 16px;text-align:left}
+  .stepmsg{font-size:15.5px;font-weight:800;color:var(--kb);line-height:1.5;letter-spacing:-.01em}
+  .steptime{margin-top:7px;font-size:13px;font-weight:700;color:#4a4a52;font-variant-numeric:tabular-nums}
+  .stepnote{margin-top:7px;font-size:12.5px;color:#6b6b70;line-height:1.55}
 </style>
 </head>
 <body>
@@ -193,6 +197,11 @@
       <h2 id="waith">보장분석을 만들고 있습니다</h2>
       <p id="waitmsg">KB손해보험 전산에서 가입내역을 조회하는 중입니다.<br>보통 1~2분 걸립니다. 이 화면을 닫지 마세요.</p>
     </div>
+    <div id="stepbox" class="stepbox hide">
+      <div id="stepmsg" class="stepmsg"></div>
+      <div id="steptime" class="steptime">진행 시간 0초</div>
+      <div class="stepnote">멈춘 게 아니라 순서대로 처리 중이에요. 창을 닫지 마세요.</div>
+    </div>
     <div id="queuebox" class="now hide"></div>
   </div>
 
@@ -210,8 +219,11 @@
         <li>2. 보험사 등록 반영을 확인하고 있습니다. (보통 수 시간)</li>
         <li>3. 준비가 끝나면 이 링크에서 비밀번호 입력 후 내려받습니다.</li>
       </ul>
-      <div class="now" id="waitgnow"></div>
-      <div class="meta">이 링크는 준비가 끝난 뒤에도 계속 사용할 수 있습니다.<br>PDF는 준비된 뒤 24시간 동안 받을 수 있습니다.</div>
+      <div id="waitgstepbox" class="stepbox hide">
+        <div id="waitgstepmsg" class="stepmsg"></div>
+        <div id="waitgsteptime" class="steptime">진행 시간 0초</div>
+      </div>
+      <div class="now" id="waitgnow"></div>      <div class="meta">이 링크는 준비가 끝난 뒤에도 계속 사용할 수 있습니다.<br>PDF는 준비된 뒤 24시간 동안 받을 수 있습니다.</div>
     </div>
   </div>
 
@@ -450,13 +462,46 @@
     return endpoint + '/pdf?t=' + encodeURIComponent(token) + (ticket ? '&d=' + encodeURIComponent(ticket) : '');
   }
 
+  // ---- 진행 단계 + 경과 시간 -------------------------------------------------
+  // 서버 /status 의 step_msg·since_start_sec 를 받아 크게 보여주고, 1초마다 숫자를 올린다.
+  var tickTimer = null, timers = {};
+  function fmtDur(sec){
+    sec = Math.max(0, Math.floor(sec || 0));
+    var m = Math.floor(sec / 60), s = sec % 60;
+    if(m <= 0){ return s + '초'; }
+    return m + '분 ' + (s < 10 ? '0' + s : s) + '초';
+  }
+  function paintTimer(id){
+    var el = $(id), t = timers[id];
+    if(!el || !t) return;
+    el.textContent = '진행 시간 ' + fmtDur(t.base + (Date.now() - t.stamp) / 1000);
+  }
+  function paintAllTimers(){ for(var k in timers){ paintTimer(k); } }
+  function setTimer(id, sec){
+    timers[id] = { base: Math.max(0, Math.floor(sec || 0)), stamp: Date.now() };
+    paintTimer(id);
+    if(!tickTimer){ tickTimer = setInterval(paintAllTimers, 1000); }
+  }
+  function renderStep(prefix, j){
+    var box = $(prefix + 'box'), msgEl = $(prefix + 'msg');
+    if(!box || !msgEl) return;
+    var msg = (j && j.step_msg) ? j.step_msg : '';
+    if(!msg){ box.classList.add('hide'); return; }
+    msgEl.textContent = msg;
+    var sec = 0;
+    if(j && typeof j.since_start_sec === 'number'){ sec = j.since_start_sec; }
+    else if(j && typeof j.elapsed_sec === 'number'){ sec = j.elapsed_sec; }
+    setTimer(prefix + 'time', sec);
+    box.classList.remove('hide');
+  }
+
   // 상태 → 화면
   function route(j){
     if(j && (j.used || j.state === 'used')){ stopPoll(); stopSlowPoll(); show('view-used'); return; }
     if(j.state !== 'waiting_godeung'){ checkNote = ''; checkInline = ''; stopSlowPoll(); }
     if(j.state === 'new'){ show('view-form'); return; }
     if(j.state === 'processing'){
-      var hasGodeungDone = !!(j.godeung && j.godeung.fax === 'sent');
+      var hasGodeungDone = !!j.godeung;
       // 1번(고등만 신청) 모드도 서버가 'godeung_only'로 되돌려주므로 고등 접수 중 문구를 쓴다
       var isGodeungMode = (j.mode === 'new' || j.mode === 'godeung' || j.mode === 'godeung_only');
       var m = isGodeungMode && (j.mode !== 'new' || !hasGodeungDone);
@@ -477,6 +522,7 @@
       }
       $('waith').textContent = wh;
       $('waitmsg').innerHTML = wm;
+      renderStep('step', j);
       show('view-wait');
       startPoll();
       return;
@@ -484,10 +530,13 @@
     if(j.state === 'waiting_godeung'){
       stopPoll();
       var g = j.godeung || {};
-      var pending = (g.fax === 'pending');
-      var failed = (g.fax === 'failed' || g.fax === 'partial');
-      var fax = pending ? '서류 준비 완료 · 팩스 발송 대기'
-              : (failed ? '팩스 발송 확인 필요' : '서류 접수 완료(팩스 전송 성공)');
+      var fxs = String(g.fax || '');
+      var pending = (fxs === 'pending');
+      var failed = (fxs === 'failed' || fxs === 'partial' || fxs === 'error' || fxs === 'not_sent');
+      // 팩스 상태 표시: 실제 발송이 끝난(sent) 경우를 '미발송'으로 보여주던 오류를 바로잡았다.
+      var fax = (fxs === 'sent') ? '팩스 전송 완료'
+              : (pending ? '서류 준비 완료 · 담당 설계사 팩스 접수'
+              : (failed ? '팩스 발송 확인 필요' : '팩스 상태 확인 중'));
       var hd = $('waitgh');
       if(hd && hd.textContent !== (pending ? '고등 서류가 준비되었습니다' : '고등 접수가 완료되었습니다')){
         hd.textContent = pending ? '고등 서류가 준비되었습니다' : '고등 접수가 완료되었습니다';
@@ -499,12 +548,13 @@
             '<li>2. 팩스 접수 뒤 보험사 등록 반영을 확인합니다. (보통 수 시간)</li>' +
             '<li>3. 준비가 끝나면 이 링크에서 비밀번호 입력 후 내려받습니다.</li>'
           : '<li>1. 가입설계동의 서류가 팩스로 접수되었습니다.</li>' +
-            '<li>2. 보험사 등록 반영을 확인하고 있습니다. (보통 수 시간)</li>' +
+            '<li>2. 보험사 등록 반영을 확인하고 있습니다. (보통 5~15분)</li>' +
             '<li>3. 준비가 끝나면 이 링크에서 비밀번호 입력 후 내려받습니다.</li>';
       }
       var note = checkNote || j.poll_note || '보험사 등록 반영을 확인하고 있습니다.';
-      var mins = (typeof j.next_check_in === 'number') ? Math.max(1, Math.round(j.next_check_in/60)) : 10;
+      var mins = (typeof j.next_check_in === 'number') ? Math.max(1, Math.round(j.next_check_in/60)) : 1;
       var busy = !!j.checking;
+      renderStep('waitgstep', j);
       $('waitgnow').innerHTML = '<b>현재 상태</b><br>' + fax + '<br>' + note +
         '<br><span style="color:#6b6b70">다음 자동 확인: 약 ' + mins + '분 뒤 · 확인 ' + (j.poll_count||0) + '회</span>' +
         '<div class="row"><button id="recheck" class="ghost" type="button"' + (busy ? ' disabled' : '') + '>' +
@@ -541,6 +591,12 @@
     if(j.state === 'error'){
       stopPoll();
       $('errmsg').textContent = errText(j.code, j.msg);
+      show('view-err');
+      return;
+    }
+    if(j.state === 'canceled'){
+      stopPoll(); stopSlowPoll();
+      $('errmsg').textContent = j.msg || '담당 설계사가 이 신청을 보류했습니다. 새 링크를 요청해 주세요.';
       show('view-err');
       return;
     }
