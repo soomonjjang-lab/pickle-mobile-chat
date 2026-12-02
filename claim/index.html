@@ -502,7 +502,13 @@
     var local = "carriers.json?v=20261202b";   // 서비스워커·브라우저 캐시에 옛 표가 남지 않게 버전을 붙인다
     fetch(apiUrl("/claim/api/carriers"), {cache:"no-store"})
       .then(function(r){ if(!r.ok) throw 0; return r.json(); })
-      .then(function(d){ state.apiOk = true; if (d.fax_mode) state.faxMode = d.fax_mode; setCarriers(d.items || []); })
+      .then(function(d){
+        state.apiOk = true; if (d.fax_mode) state.faxMode = d.fax_mode;
+        var items = d.items || [];
+        // 서버가 옛 판이면(virtualFaxRequired 없음) 로컬 표로 넘어가 가상팩스 안내가 빠지지 않게 한다
+        if (items.length && items[0].virtualFaxRequired === undefined) throw 0;
+        setCarriers(items);
+      })
       .catch(function(){
         return fetch(local, {cache:"no-store"}).then(function(r){ if(!r.ok) throw 0; return r.json(); })
           .then(function(d){ setCarriers(d.items || []); }).catch(function(){ setCarriers(defaultCarriers); });
