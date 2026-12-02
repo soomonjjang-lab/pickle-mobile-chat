@@ -140,9 +140,9 @@
   .locked .ic{font-size:40px;line-height:1}
   .locked h2{font-size:17.5px;margin:14px 0 10px;line-height:1.4}
   .locked p{font-size:13px;color:var(--sub);line-height:1.65;margin:0}
-  body.locked .tabs, body.locked .actions, body.locked .step{display:none !important}
-  body.locked .locked{display:block}
-  body.locked .chip{background:#fdeceb;color:#7f1d18}
+  body.is-locked .tabs, body.is-locked .actions, body.is-locked .step{display:none !important}
+  body.is-locked .locked{display:block}
+  body.is-locked .chip{background:#fdeceb;color:#7f1d18}
 </style>
 </head>
 <body>
@@ -1123,7 +1123,7 @@
   // 이미 접수가 끝난(만료된) 링크 — 작성 화면을 감추고 안내만 보여 준다.
   function showLocked(d){
     state.locked = true;
-    try { document.body.classList.add("locked"); } catch(e){}
+    try { document.body.classList.add("is-locked"); } catch(e){}
     var msg = (d && d.message) || "이미 접수가 완료되어 만료된 청구 링크입니다.";
     $("lockedMsg").innerHTML = esc(msg) + "<br>새 청구는 담당 설계사에게 새 링크를 요청해 주세요.";
     var at = d && (d.completedAt || d.completed_at);
