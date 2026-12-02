@@ -208,14 +208,11 @@
         </div>
       </div>
 
-      <div class="card">
-        <h2><i class="dot"></i>계약 정보</h2>
-        <div class="grid two">
-          <label class="f"><span>증권번호</span><input type="text" id="co_policy" inputmode="numeric"></label>
-          <label class="f"><span>상품명</span><input type="text" id="co_product"></label>
-          <label class="f"><span>계약자 성명</span><input type="text" id="ph_name"></label>
-          <label class="f"><span>계약자 연락처</span><input type="tel" id="ph_phone"></label>
-        </div>
+      <div class="card" id="idCard" style="display:none">
+        <h2><i class="dot"></i>신분 확인 <small>보험사 요구</small></h2>
+        <div class="hint" id="idHint" style="margin:0 2px 10px"></div>
+        <div class="seg" id="idTypes"></div>
+        <div class="grid two" id="idFields" style="margin-top:10px"></div>
       </div>
 
       <div class="card">
@@ -432,6 +429,7 @@
     $("prevBtn").style.flex = n === 5 ? "1" : "";
     if (n === 4) refreshSummary();
     if (n === 5) refreshFax();
+    if (n === 3) requestAnimationFrame(function(){ pad.resize(); });
     window.scrollTo({top:0, behavior:"smooth"});
   }
   document.querySelectorAll("#tabs button").forEach(function(b){
@@ -505,11 +503,75 @@
     $("faxToHint").textContent = num
       ? "보험사 대표 청구 팩스번호를 자동으로 채웠습니다. 필요하면 직접 수정하세요."
       : "이 보험사는 대표 팩스가 없습니다. 고객센터에서 번호를 안내받아 입력해 주세요.";
+    renderIdCheck(c);
   }
   $("carrier").addEventListener("change", onCarrier);
   $("faxCarrier").addEventListener("change", function(){
     $("carrier").value = this.value; onCarrier();
   });
+
+  // ── 신분 확인 (생보사 요구)
+  var ID_LABEL = {idcard:"주민등록증",license:"운전면허증",passport:"여권",alien:"외국인등록증",residentReport:"국내거소신고증"};
+  var ID_FIELD = {issueDate:"발급일자",licenseNo:"운전면허번호",passportNo:"여권번호",issuer:"발급기관",serialNo:"신분증 번호"};
+  var idSpec = null, idVals = {};
+  function cacheIdFields(){
+    document.querySelectorAll("#idFields input").forEach(function(el){ idVals[el.id] = el.value; });
+  }
+  function renderIdCheck(c){
+    var spec = c && c.idCheck;
+    if (!spec || !spec.required){ $("idCard").style.display = "none"; idSpec = null; return; }
+    idSpec = spec;
+    $("idCard").style.display = "";
+    $("idHint").textContent = spec.note || "이 보험사는 청구서에 신분증 정보를 요구합니다.";
+    var types = spec.types || ["idcard","license"];
+    var box = $("idTypes"); box.innerHTML = "";
+    types.forEach(function(t, i){
+      var l = document.createElement("label");
+      l.innerHTML = '<input type="radio" name="idtype" value="'+t+'"'+(i===0?' checked':'')+'><span>'+esc(ID_LABEL[t]||t)+'</span>';
+      box.appendChild(l);
+      l.querySelector("input").addEventListener("change", function(){ cacheIdFields(); renderIdFields(); });
+    });
+    renderIdFields();
+  }
+  function renderIdFields(){
+    if (!idSpec) return;
+    var picked = document.querySelector('input[name=idtype]:checked');
+    var t = picked ? picked.value : "";
+    var fields = (idSpec.fields || {})[t] || [];
+    var box = $("idFields"); box.innerHTML = "";
+    fields.forEach(function(f){
+      var lab = document.createElement("label"); lab.className = "f";
+      var id = "id_" + f;
+      lab.innerHTML = '<span>'+esc(ID_FIELD[f]||f)+' <b>*</b></span>' +
+        (f === "issueDate" ? '<input type="date" id="'+id+'">' : '<input type="text" id="'+id+'" autocomplete="off">');
+      box.appendChild(lab);
+      if (idVals[id]) box.lastChild.querySelector("input").value = idVals[id];
+    });
+    if (!fields.length){
+      box.innerHTML = '<div class="hint" style="grid-column:1/-1">이 보험사는 신분증 종류만 확인합니다.</div>';
+    }
+  }
+  function validateIdentity(){
+    if (!idSpec) return true;
+    var picked = document.querySelector('input[name=idtype]:checked');
+    if (!picked) { toast("신분증 종류를 선택해 주세요."); return false; }
+    var fields = (idSpec.fields || {})[picked.value] || [];
+    for (var i = 0; i < fields.length; i++){
+      var f = fields[i];
+      if (!val("id_" + f)) { toast((ID_FIELD[f]||f) + "를 입력해 주세요."); return false; }
+    }
+    return true;
+  }
+  function identityPayload(){
+    if (!idSpec) return null;
+    var picked = document.querySelector('input[name=idtype]:checked');
+    if (!picked) return null;
+    var o = {type:picked.value};
+    ["issueDate","licenseNo","passportNo","issuer","serialNo"].forEach(function(f){
+      var el = $("id_" + f); if (el) o[f] = (el.value || "").trim();
+    });
+    return o;
+  }
 
   // ── 입력 자동 포맷
   function fmtRRN(el){
@@ -527,7 +589,7 @@
     });
   }
   ["cl_rrn","in_rrn"].forEach(function(id){ fmtRRN($(id)); });
-  ["cl_phone","in_phone","ph_phone","faxFromNumber","faxTo"].forEach(function(id){ fmtPhone($(id)); });
+  ["cl_phone","in_phone","faxFromNumber","faxTo"].forEach(function(id){ fmtPhone($(id)); });
 
   $("ins_same").addEventListener("change", function(){
     $("insFields").style.display = this.checked ? "none" : "";
@@ -543,6 +605,7 @@
     if (!/^\d{4}-\d{2}-\d{2}$/.test($("inc_date").value)) { toast("사고일자를 달력에서 선택해 주세요."); return false; }
     if (!$("inc_diagnosis").value.trim() && !$("inc_desc").value.trim()) { toast("진단명 또는 청구사유를 입력해 주세요."); return false; }
     if (!$("cs_collect").checked) { toast("개인정보 수집·이용 동의가 필요합니다."); return false; }
+    if (!validateIdentity()) return false;
     return true;
   }
 
@@ -614,31 +677,46 @@
 
   // ── 서명 패드
   function SignaturePad(canvas){
-    var ctx = canvas.getContext("2d"), dpr = Math.max(1, window.devicePixelRatio || 1);
+    var ctx = canvas.getContext("2d"), dpr = 1, W = 0, H = 0, ready = false;
     var strokes = [], cur = null, drawing = false;
-    function resize(){
+    function resize(force){
       var r = canvas.getBoundingClientRect();
-      canvas.width = Math.round(r.width * dpr);
-      canvas.height = Math.round(r.height * dpr);
-      ctx.setTransform(dpr,0,0,dpr,0,0);
+      var w = Math.round(r.width), h = Math.round(r.height);
+      // 숨겨진 탭(display:none)에서는 0×0 이므로 건너뛰고, 보이는 순간 다시 잡는다.
+      if (w < 10 || h < 10) return false;
+      dpr = Math.max(1, window.devicePixelRatio || 1);
+      if (!force && ready && w === W && h === H && canvas.width === Math.round(w * dpr)) return true;
+      W = w; H = h;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.lineCap = "round"; ctx.lineJoin = "round";
+      ready = true;
       redraw();
+      return true;
     }
-    function pt(e){
+    function evPoint(e){
+      if (e.touches && e.touches.length) e = e.touches[0];
+      else if (e.changedTouches && e.changedTouches.length) e = e.changedTouches[0];
       var r = canvas.getBoundingClientRect();
       var x = (e.clientX != null ? e.clientX : 0) - r.left;
       var y = (e.clientY != null ? e.clientY : 0) - r.top;
+      x = Math.max(0, Math.min(W || r.width, x));
+      y = Math.max(0, Math.min(H || r.height, y));
       var p = e.pressure && e.pressure > 0 ? e.pressure : 0.5;
       return {x:x, y:y, p:p};
     }
+    function pt(e){ return evPoint(e); }
     function widthFor(p){ return 1.1 + p * 2.4; }
     function redraw(){
-      ctx.clearRect(0,0,canvas.width,canvas.height);
+      if (!ready) return;
+      ctx.clearRect(0, 0, W, H);
       strokes.forEach(function(st){ drawStroke(st); });
       if (cur) drawStroke(cur);
     }
     function drawStroke(st){
       var pts = st.pts;
+      if (!pts.length) return;
       if (pts.length < 2){
         ctx.beginPath(); ctx.fillStyle = "#12202f";
         ctx.arc(pts[0].x, pts[0].y, widthFor(pts[0].p)/2, 0, Math.PI*2); ctx.fill(); return;
@@ -656,13 +734,14 @@
     }
     function start(e){
       if (e.button != null && e.button !== 0) return;
-      e.preventDefault(); canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId);
+      resize(false);
+      if (e.cancelable) e.preventDefault();
       drawing = true; cur = {pts:[pt(e)]}; $("padPh").style.display = "none";
       redraw();
     }
     function move(e){
       if (!drawing) return;
-      e.preventDefault();
+      if (e.cancelable) e.preventDefault();
       var p = pt(e), last = cur.pts[cur.pts.length-1];
       if (Math.abs(p.x-last.x) + Math.abs(p.y-last.y) < 1.2) return;
       cur.pts.push(p);
@@ -674,14 +753,34 @@
       if (cur && cur.pts.length) strokes.push(cur);
       cur = null; redraw();
     }
-    canvas.addEventListener("pointerdown", start);
-    canvas.addEventListener("pointermove", move);
-    canvas.addEventListener("pointerup", end);
-    canvas.addEventListener("pointercancel", end);
-    canvas.addEventListener("pointerleave", function(e){ if (drawing && e.pointerType === "mouse") end(e); });
-    window.addEventListener("resize", function(){ setTimeout(resize, 120); });
-    resize();
+    var hasPointer = !!window.PointerEvent;
+    if (hasPointer){
+      canvas.addEventListener("pointerdown", start);
+      canvas.addEventListener("pointermove", move);
+      canvas.addEventListener("pointerup", end);
+      canvas.addEventListener("pointercancel", end);
+      canvas.addEventListener("pointerleave", function(e){ if (drawing && e.pointerType === "mouse") end(e); });
+    } else {
+      // PointerEvent 가 없는 예전 브라우저(안드로이드 5 이하·일부 WebView)
+      canvas.addEventListener("touchstart", function(e){ start(e); }, {passive:false});
+      canvas.addEventListener("touchmove", function(e){ move(e); }, {passive:false});
+      canvas.addEventListener("touchend", end);
+      canvas.addEventListener("touchcancel", end);
+      canvas.addEventListener("mousedown", start);
+      canvas.addEventListener("mousemove", move);
+      canvas.addEventListener("mouseup", end);
+    }
+    window.addEventListener("resize", function(){ setTimeout(function(){ resize(false); }, 120); });
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", end);
+    window.addEventListener("mouseup", end);
+    if (window.ResizeObserver){
+      try { new ResizeObserver(function(){ resize(false); }).observe(canvas); } catch(e){}
+    }
+    resize(true);
     return {
+      resize: function(){ return resize(true); },
+      ready: function(){ return ready; },
       isEmpty: function(){ return strokes.length === 0; },
       undo: function(){ strokes.pop(); redraw(); if (!strokes.length) $("padPh").style.display = ""; },
       clear: function(){ strokes = []; cur = null; redraw(); $("padPh").style.display = ""; },
@@ -737,9 +836,10 @@
         rrn: same ? val("cl_rrn") : val("in_rrn"), phone: same ? val("cl_phone") : val("in_phone"),
         address: same ? val("cl_addr") : val("in_addr"), job: val("in_job")
       },
-      policyholder: {name: val("ph_name") || val("cl_name"), phone: val("ph_phone") || val("cl_phone")},
+      policyholder: {},
       beneficiary: {name:val("bn_name"), relation:val("bn_relation"), rrn:val("bn_rrn")},
-      contract: {policyNo:val("co_policy"), product:val("co_product")},
+      contract: {},
+      identity: identityPayload(),
       incident: {type:val("inc_type"), date:val("inc_date"), time:val("inc_time"), hospital:val("inc_hospital"),
                  diagnosis:val("inc_diagnosis"), description:val("inc_desc")},
       account: {bank:val("ac_bank"), number:val("ac_number"), holder:val("ac_holder"), relation:val("ac_relation")},
