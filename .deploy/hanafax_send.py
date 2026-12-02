@@ -110,7 +110,18 @@ def main():
                 body = page.inner_text("body", timeout=8000)
             except Exception:
                 pass
-            login_page = (LOGIN_MARK in (page.url or "")) or bool(page.query_selector("input[name=strpwd]"))
+            # 2026-12-02 실측: 로그아웃 상태에서도 '전송 내용 입력' 화면은 열리지만
+            #   수신번호·제목 칸이 disabled 라 입력이 안 된다 → 그걸로 로그인 여부를 판정한다.
+            login_page = LOGIN_MARK in (page.url or "")
+            if not login_page:
+                try:
+                    el = page.query_selector("input[name=inputfaxnumber]")
+                    if el is None:
+                        login_page = False          # 화면 구조가 다르면 아래 단계에서 판단
+                    elif el.get_attribute("disabled") is not None:
+                        login_page = True
+                except Exception:
+                    pass
             if login_page:
                 page.screenshot(path=shot, full_page=True)
                 out({"ok": False, "status": "login_required",
@@ -131,22 +142,40 @@ def main():
                     except Exception:
                         continue
             if not inputs:
-                page.screenshot(path=shot, full_page=True)
-                out({"ok": False, "status": "no_file_input",
-                     "message": "파일 첨부 입력란을 찾지 못했습니다. 화면을 확인해 주세요.", "shot": shot})
-            inputs[0].set_input_files(a.file)
+                # 2026-12-02 실측: 이 화면은 input[type=file] 이 없고 'PC에서 불러오기' 가 파일창을 연다
+                picked = False
+                for label in ("PC에서 불러오기", "불러오기"):
+                    try:
+                        with page.expect_file_chooser(timeout=5000) as fcinfo:
+                            page.get_by_text(label, exact=False).first.click(timeout=4000)
+                        fcinfo.value.set_files(a.file)
+                        picked = True
+                        break
+                    except Exception:
+                        continue
+                if not picked:
+                    page.screenshot(path=shot, full_page=True)
+                    out({"ok": False, "status": "no_file_input",
+                         "message": "파일 첨부 입력란을 찾지 못했습니다(PC에서 불러오기 버튼도 실패). 화면을 확인해 주세요.",
+                         "shot": shot, "url": page.url})
+            else:
+                inputs[0].set_input_files(a.file)
             page.wait_for_timeout(2500)
 
-            # 수신번호: 숫자만 입력하는 칸들 중 비어 있는 첫 칸에
+            # 수신번호 — 하나팩스 실제 칸(name=inputfaxnumber / sendfaxnum) 우선, 없으면 일반 규칙
             filled = False
-            for sel in ("input[name*=receive]", "input[name*=recv]", "input[id*=receive]", "input[id*=recv]",
+            for sel in ("input[name=inputfaxnumber]", "input[name=sendfaxnum]",
+                        "input[name*=receive]", "input[name*=recv]", "input[id*=receive]", "input[id*=recv]",
                         "input[name*=faxnum]", "input[id*=faxnum]"):
                 for el in page.query_selector_all(sel):
                     try:
-                        if el.is_visible() and not (el.input_value() or "").strip():
-                            el.fill(to)
-                            filled = True
-                            break
+                        if el.is_visible() and el.is_enabled():
+                            el.click()
+                            el.fill("")
+                            el.type(to, delay=25)
+                            if (el.input_value() or "").replace("-", "") == to:
+                                filled = True
+                                break
                     except Exception:
                         continue
                 if filled:
@@ -161,6 +190,14 @@ def main():
                         break
                     except Exception:
                         continue
+            # 관리제목
+            if a.memo:
+                try:
+                    t = page.query_selector("input[name=fax_title]")
+                    if t and t.is_enabled():
+                        t.fill(a.memo[:40])
+                except Exception:
+                    pass
             if a.from_name:
                 for label in ("보내는사람", "보내는 사람", "발신자", "이름"):
                     try:
