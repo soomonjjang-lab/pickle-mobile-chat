@@ -417,7 +417,8 @@
       <div id="faxResult"></div>
       <div class="note info" id="publicModeNote" style="display:none">공개 테스트 링크입니다 — 실제 팩스는 전송되지 않고 연습 모드로만 처리됩니다.</div>
       <div class="note info" id="faxModeNote">전송은 보낸 뒤 보험사 고객센터에서 접수 여부를 확인해 주세요. 팩스는 도달 확인이 되지 않습니다.</div>
-      <div style="margin-top:6px"><button class="btn" id="faxBtn" type="button" style="width:100%">팩스 전송</button></div>
+      <div style="margin-top:6px"><button class="btn" id="faxBtn" type="button" style="width:100%">팩스 전송하기</button></div>
+      <div class="note info" id="faxCloseNote" style="display:none">전송이 시작되면 이 창을 닫으셔도 됩니다. 결과는 담당 설계사 톡방으로 알려드립니다.</div>
     </section>
 
     <div class="foot">뚜둔랩스 · 청구서 링크<br>본 화면에서 입력한 정보는 PDF 생성과 팩스 전송 목적으로만 사용됩니다.</div>
@@ -1234,10 +1235,11 @@
                 fromName:val("faxFromName"), fromNumber:val("faxFromNumber"), memo:val("faxMemo")};
     var btn = this;
     state.busy = true;
-    btn.disabled = true; btn.innerHTML = '<span class="spin"></span>순서대로 처리 중…';
+    btn.disabled = true; btn.innerHTML = '<span class="spin"></span>접수 중…';
+    $("faxCloseNote").style.display = "none";
     ensureApi(function(ok){
       if (!ok){
-        state.busy = false; btn.disabled = false; btn.textContent = "팩스 전송";
+        state.busy = false; btn.disabled = false; btn.textContent = "팩스 전송하기";
         $("faxResult").innerHTML = '<div class="note bad">서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.</div>';
         return;
       }
@@ -1251,6 +1253,41 @@
             });
         })
         .then(function(d){
+          // 접수만 되면 바로 안내 + 창 닫기 (전송은 서버가 백그라운드로 계속한다)
+          var accepted = (d.status === "queued") || d.accepted === true;
+          if (accepted){
+            var dry = d.mode === "dry_run" || d.publicTest === true;
+            var msg = d.message || (dry
+              ? "팩스 전송을 시작했습니다(연습 모드). 창을 닫으셔도 됩니다."
+              : "팩스 전송을 시작했습니다. 창을 닫으셔도 완료되면 단톡방으로 결과를 알려드립니다.");
+            $("faxResult").innerHTML = '<div class="card"><h2><i class="dot"></i>팩스 전송 접수 완료</h2>' +
+              '<div class="note ok"><b>'+(dry ? "전송을 시작했습니다(연습 모드)" : "전송을 시작했습니다")+'</b><br>' + esc(msg) + '</div>' +
+              '<div class="note info" style="margin:10px 0 0">창을 닫으셔도 완료되면 단톡방으로 결과를 알려드립니다.<br>이 화면이 닫히지 않으면 그냥 뒤로 가셔도 됩니다.</div>' +
+              '<div class="kv"><span>수신</span><b>'+esc(d.to)+"</b></div>" +
+              '<div class="kv"><span>보낸 PDF</span><b>'+esc(String(d.pages))+'쪽 · '+esc(d.kind)+'</b></div>' +
+              '<div class="kv"><span>예상 요금</span><b>'+Number(d.estimate||0).toLocaleString()+'원</b></div>' +
+              (d.warning ? '<div class="note info" style="margin:10px 0 0">'+esc(d.warning)+'</div>' : '') +
+              '<div style="margin-top:12px"><button class="btn" id="closeWinBtn" type="button" style="width:100%">창 닫기</button></div>' +
+              '</div>';
+            $("faxCloseNote").style.display = "block";
+            var cb = $("closeWinBtn");
+            if (cb) cb.addEventListener("click", function(){
+              $("faxResult").innerHTML = '<div class="note ok" style="margin:14px"><b>창을 닫으셔도 됩니다.</b><br>결과는 담당 설계사 톡방으로 알려드립니다.</div>';
+              try { window.close(); } catch (e) {}
+              setTimeout(function(){ try { history.length > 1 ? history.back() : null; } catch(e){} }, 120);
+            });
+            // 1회용 링크는 접수로 끝났으니 다시 못 쓰게 막고, 공개 테스트 링크는 계속 연습할 수 있게 둔다
+            if (TOKEN){
+              state.locked = true;
+              btn.textContent = "전송 접수 완료";
+              btn.disabled = true;
+            } else {
+              btn.textContent = "다시 연습하기";
+              btn.disabled = false;
+            }
+            try { $("faxResult").scrollIntoView({behavior:"smooth", block:"center"}); } catch (e) {}
+            return;
+          }
           var cls = d.status === "sent" ? "ok" : (d.status === "failed" ? "bad" : "info");
           var title = d.status === "dry_run" ? "연습 모드 결과" : (d.status === "queued" ? "전송 대기열 등록" : (d.status === "sent" ? "전송 완료" : "전송 실패"));
           $("faxResult").innerHTML = '<div class="card"><h2><i class="dot"></i>팩스 전송 결과</h2>' +
@@ -1259,17 +1296,8 @@
             '<div class="kv"><span>보낸 PDF</span><b>'+esc(String(d.pages))+'쪽 · '+esc(d.kind)+'</b></div>' +
             '<div class="kv"><span>예상 요금</span><b>'+Number(d.estimate||0).toLocaleString()+'원</b></div>' +
             '<div class="kv"><span>접수 시각</span><b>'+esc(d.sentAt||"")+'</b></div>' +
-            (d.waited ? '<div class="kv"><span>순서 대기</span><b>'+d.waited+'초</b></div>' : '') +
             (d.warning ? '<div class="note warn" style="margin:10px 0 0">'+esc(d.warning)+'</div>' : '') +
-            (d.linkExpired ? '<div class="note warn" style="margin:10px 0 0"><b>이 링크는 접수가 완료되어 만료되었습니다.</b><br>추가 수정·재전송은 링크를 새로 받아 진행해 주세요.</div>' : '') +
             '</div>';
-          // 접수가 끝난 토큰(링크)만 다시 쓰지 못하게 막는다 — 토큰 없는 공개 테스트 모드는 계속 쓸 수 있다
-          if (d.linkExpired){
-            state.locked = true;
-            btn.textContent = "이 링크는 만료되었습니다";
-            btn.disabled = true;
-            return;
-          }
         })
         .catch(function(err){
           if (err.message === "__locked__") return;
@@ -1277,7 +1305,7 @@
         })
         .then(function(){
           state.busy = false;
-          if (!state.locked){ btn.disabled = false; btn.textContent = "팩스 전송"; }
+          if (!state.locked){ btn.disabled = false; btn.textContent = "팩스 전송하기"; }
         });
     });
   });
