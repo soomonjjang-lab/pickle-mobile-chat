@@ -1124,10 +1124,17 @@
   function showLocked(d){
     state.locked = true;
     try { document.body.classList.add("is-locked"); } catch(e){}
-    var msg = (d && d.message) || "이미 접수가 완료되어 만료된 청구 링크입니다.";
-    $("lockedMsg").innerHTML = esc(msg) + "<br>새 청구는 담당 설계사에게 새 링크를 요청해 주세요.";
+    var msg = (d && d.message) || "";
+    // 제목과 같은 문장은 본문에서 반복하지 않는다
+    if (!msg || msg.indexOf("이미 접수") === 0){
+      msg = "이 링크로는 다시 작성하거나 전송할 수 없습니다.<br>새 청구는 담당 설계사에게 새 링크를 요청해 주세요.";
+    } else {
+      msg = esc(msg) + "<br>새 청구는 담당 설계사에게 새 링크를 요청해 주세요.";
+    }
+    $("lockedMsg").innerHTML = msg;
     var at = d && (d.completedAt || d.completed_at);
     $("lockedMeta").textContent = at ? ("접수 완료 " + at) : "";
+    $("chip").textContent = "만료된 링크";
     toast("이 링크는 만료되었습니다.");
   }
   $("buildBtn").addEventListener("click", function(){
