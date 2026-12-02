@@ -473,7 +473,7 @@
     $("nextBtn").textContent = n === 3 ? "서명 확인" : (n === 4 ? "팩스로 보내기" : "다음");
     $("prevBtn").style.flex = n === 5 ? "1" : "";
     if (n === 4) refreshSummary();
-    if (n === 5) refreshFax();
+    if (n === 5) { fillFaxFromCarrier(); refreshFax(); }
     if (n === 3) requestAnimationFrame(function(){ pad.resize(); });
     window.scrollTo({top:0, behavior:"smooth"});
   }
@@ -1089,8 +1089,11 @@
   }
 
   // ── 팩스
-  function refreshFax(){
+  // 대표번호 자동 입력은 '탭에 들어올 때'만. 입력 이벤트에서 채우면 빈 칸에 직접 타이핑이 안 된다.
+  function fillFaxFromCarrier(){
     if (state.carrier && !state.carrier.virtualFaxRequired && state.carrier.fax && !$("faxTo").value) $("faxTo").value = state.carrier.fax;
+  }
+  function refreshFax(){
     var kind = document.querySelector('input[name=kind]:checked').value;
     var f = state.built && state.built.files ? state.built.files[kind] : null;
     $("faxPages").textContent = f ? f.pages + "쪽" : "-";
