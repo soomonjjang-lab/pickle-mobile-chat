@@ -427,7 +427,9 @@
       b.classList.toggle("done", k < n);
     });
     $("prevBtn").style.display = n === 1 ? "none" : "";
+    $("nextBtn").style.display = n === 5 ? "none" : "";
     $("nextBtn").textContent = n === 3 ? "서명 확인" : (n === 4 ? "팩스로 보내기" : "다음");
+    $("prevBtn").style.flex = n === 5 ? "1" : "";
     if (n === 4) refreshSummary();
     if (n === 5) refreshFax();
     window.scrollTo({top:0, behavior:"smooth"});
@@ -538,7 +540,7 @@
     if (!$("cl_phone").value.replace(/\D/g,"")) { toast("청구인 연락처를 입력해 주세요."); return false; }
     if ($("ins_same").checked) { $("in_name").value = $("cl_name").value; }
     if (!$("in_name").value.trim()) { toast("피보험자 성명을 입력해 주세요."); return false; }
-    if (!$("inc_date").value) { toast("사고일자를 입력해 주세요."); return false; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test($("inc_date").value)) { toast("사고일자를 달력에서 선택해 주세요."); return false; }
     if (!$("inc_diagnosis").value.trim() && !$("inc_desc").value.trim()) { toast("진단명 또는 청구사유를 입력해 주세요."); return false; }
     if (!$("cs_collect").checked) { toast("개인정보 수집·이용 동의가 필요합니다."); return false; }
     return true;
