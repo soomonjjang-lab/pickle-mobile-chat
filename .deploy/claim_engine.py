@@ -1158,7 +1158,10 @@ def fax_execute(prepared, confirm_live=None):
     if not os.path.exists(sender):
         raise ClaimError("live_not_ready", "실전송 모듈(hanafax_send.py)이 없습니다.", 503)
     cmd = [os.environ.get("PYTHON", "python"), sender, "--file", path, "--to", to_d,
-           "--from-name", _s(out.get("fromName")), "--from-number", only_digits(out.get("fromNumber"))]
+           "--from-name", _s(out.get("fromName")), "--from-number", only_digits(out.get("fromNumber")),
+           "--memo", _s(out.get("memo"))[:40]]
+    if confirm_live:
+        cmd.append("--confirm")
     try:
         r = subprocess.run(cmd, capture_output=True, timeout=180)
     except subprocess.TimeoutExpired:
@@ -1168,9 +1171,19 @@ def fax_execute(prepared, confirm_live=None):
         res = json.loads(raw.strip().splitlines()[-1])
     except Exception:
         res = {"ok": r.returncode == 0, "raw": raw[-400:]}
-    out["status"] = "sent" if res.get("ok") else "failed"
+    # 전송기 결과를 그대로 믿지 않는다 — 'preview'(전송 버튼 안 누름)·'unknown'(결과 못 읽음)은 실패로 둔다
+    rs = str(res.get("status") or "")
+    if res.get("ok") and rs == "sent":
+        out["status"] = "sent"
+    elif rs == "preview":
+        out["status"] = "failed"
+        res["message"] = "전송 버튼까지 누르지 못했습니다(미리보기 상태)."
+    elif rs == "unknown":
+        out["status"] = "failed"
+    else:
+        out["status"] = "failed"
     out["result"] = res
-    out["message"] = res.get("message") or ("전송 요청 완료" if res.get("ok") else "전송 실패")
+    out["message"] = res.get("message") or ("전송 요청 완료" if out["status"] == "sent" else "전송 실패")
     return out
 
 

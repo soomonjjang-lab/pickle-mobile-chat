@@ -45,6 +45,7 @@ def main():
     ap.add_argument("--to", required=True)
     ap.add_argument("--from-name", default="")
     ap.add_argument("--from-number", default="")
+    ap.add_argument("--memo", default="", help="관리제목(선택)")
     ap.add_argument("--confirm", action="store_true", help="실제 전송 버튼까지 누른다(과금)")
     ap.add_argument("--shot", default="")
     ap.add_argument("--headed-wait", type=int, default=18)
