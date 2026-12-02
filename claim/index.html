@@ -162,6 +162,15 @@
     <!-- 1. 작성 -->
     <section class="step on" id="step1">
       <div class="card">
+        <h2><i class="dot"></i>누가 청구하나요?</h2>
+        <div class="seg" id="cmodeSeg">
+          <label><input type="radio" name="cmode" value="self" checked><span>본인 청구</span></label>
+          <label><input type="radio" name="cmode" value="minor"><span>미성년자 자녀 청구</span></label>
+        </div>
+        <div class="hint" id="cmodeHint" style="margin:8px 2px 0">피보험자 본인이 직접 청구합니다. 청구인과 피보험자가 같으면 아래 ‘청구인과 동일합니다’를 그대로 두세요.</div>
+      </div>
+
+      <div class="card">
         <h2><i class="dot"></i>보험사 선택 <small>청구 팩스번호 자동 입력</small></h2>
         <label class="f"><span>보험회사 <b>*</b></span>
           <select id="carrier"><option value="">선택해 주세요</option></select>
@@ -181,8 +190,36 @@
         </div>
       </div>
 
-      <div class="card">
-        <h2><i class="dot"></i>청구인</h2>
+      <div class="card" id="guardianCard" style="display:none">
+        <h2><i class="dot"></i>친권자(법정대리인) 정보 <small>미성년 자녀 청구</small></h2>
+        <div class="grid two">
+          <label class="f"><span>친권자 성명 <b>*</b></span><input type="text" id="gd_name" autocomplete="name"></label>
+          <label class="f"><span>관계 <b>*</b></span>
+            <select id="gd_relation">
+              <option value="부">부</option><option value="모">모</option><option value="기타 법정대리인">기타 법정대리인</option>
+            </select>
+          </label>
+          <label class="f"><span>친권자 연락처 <b>*</b></span><input type="tel" id="gd_phone" inputmode="tel" placeholder="010-0000-0000"></label>
+          <label class="f"><span>주민등록번호 입력 방식</span>
+            <select id="gd_rrnmode">
+              <option value="full">주민등록번호 13자리</option><option value="birth">생년월일 6자리 + 성별</option>
+            </select>
+          </label>
+          <label class="f" id="gdRrnWrap" style="grid-column:1/-1"><span>친권자 주민등록번호</span><input type="tel" id="gd_rrn" inputmode="numeric" placeholder="000000-0000000" maxlength="14"></label>
+          <label class="f" id="gdBirthWrap" style="display:none"><span>생년월일 6자리</span><input type="tel" id="gd_birth" inputmode="numeric" maxlength="6" placeholder="870311"></label>
+          <label class="f" id="gdGenderWrap" style="display:none"><span>성별(주민번호 뒷자리 첫 숫자)</span>
+            <select id="gd_gender">
+              <option value="1">1 · 남(1900년대생)</option><option value="2">2 · 여(1900년대생)</option>
+              <option value="3">3 · 남(2000년대생)</option><option value="4">4 · 여(2000년대생)</option>
+            </select>
+          </label>
+        </div>
+        <div class="hint" style="margin-top:8px">미성년 자녀 청구는 친권자가 법정대리인으로 청구·서명합니다. 청구인 정보는 친권자 정보로 자동 입력됩니다.</div>
+      </div>
+
+      <div class="card" id="claimantCard">
+        <h2><i class="dot"></i><span id="claimantTitle">청구인</span></h2>
+        <div class="hint" id="claimantHint" style="display:none;margin:-2px 2px 10px">친권자(법정대리인) 정보가 자동으로 들어갑니다. 바꾸려면 위 친권자 정보를 고쳐 주세요.</div>
         <div class="grid two">
           <label class="f"><span>청구인 성명 <b>*</b></span><input type="text" id="cl_name" autocomplete="name"></label>
           <label class="f"><span>피보험자와의 관계</span>
@@ -197,8 +234,9 @@
       </div>
 
       <div class="card">
-        <h2><i class="dot"></i>피보험자</h2>
-        <label class="row-same"><input type="checkbox" id="ins_same" checked>청구인과 동일합니다</label>
+        <h2><i class="dot"></i><span id="insuredTitle">피보험자</span></h2>
+        <div class="hint" id="insuredHint" style="display:none;margin:-2px 2px 10px">자녀(피보험자) 정보를 적어 주세요. 자녀 연락처는 비워 두면 친권자 연락처로 대신합니다.</div>
+        <label class="row-same" id="insSameRow"><input type="checkbox" id="ins_same" checked>청구인과 동일합니다</label>
         <div class="grid two" id="insFields">
           <label class="f"><span>피보험자 성명 <b>*</b></span><input type="text" id="in_name"></label>
           <label class="f"><span>생년월일 / 주민번호</span><input type="tel" id="in_rrn" inputmode="numeric" placeholder="000000-0000000" maxlength="14"></label>
@@ -236,6 +274,7 @@
 
       <div class="card">
         <h2><i class="dot"></i>보험금 수령 계좌</h2>
+        <div class="hint" id="acHint" style="display:none;margin:-2px 2px 10px">자녀 또는 친권자 계좌 입력 가능 — 예금주 관계를 ‘자녀’ 또는 ‘친권자’로 적어 주세요.</div>
         <div class="grid two">
           <label class="f"><span>은행</span><input type="text" id="ac_bank" placeholder="예: 국민은행"></label>
           <label class="f"><span>계좌번호</span><input type="text" id="ac_number" inputmode="numeric"></label>
@@ -270,6 +309,9 @@
 
     <!-- 2. 서류 -->
     <section class="step" id="step2">
+      <div class="note info" id="minorDocs" style="display:none">
+        <b>가족관계증명서 또는 주민등록등본(상세)</b> 첨부 권장 — 부모·자녀(피보험자) 관계 확인용입니다. 미성년 자녀 청구는 친권 확인 서류가 빠지면 보험사에서 보완 요청을 합니다.
+      </div>
       <div class="card">
         <h2><i class="dot"></i>청구서 외 서류 <small>여러 개 선택 가능</small></h2>
         <div class="drop" id="drop">
@@ -289,7 +331,7 @@
     <!-- 3. 서명 -->
     <section class="step" id="step3">
       <div class="card">
-        <h2><i class="dot"></i>자필서명 <small>손가락 또는 마우스</small></h2>
+        <h2><i class="dot"></i><span id="signTitle">자필서명</span> <small>손가락 또는 마우스</small></h2>
         <div class="padwrap">
           <canvas id="pad"></canvas>
           <div class="ph" id="padPh">여기에 서명해 주세요</div>
@@ -298,9 +340,9 @@
           <button class="btn light" id="undoBtn" type="button">↶ 되돌리기</button>
           <button class="btn light" id="clearBtn" type="button">지우기</button>
         </div>
-        <div class="hint">청구인 본인이 직접 서명해야 합니다. 서명은 청구서 서명란에 그대로 들어갑니다.</div>
+        <div class="hint" id="signHint">청구인 본인이 직접 서명해야 합니다. 서명은 청구서 서명란에 그대로 들어갑니다.</div>
       </div>
-      <div class="note warn">대리 서명은 보험금 지급 거절 사유가 될 수 있습니다. 법정대리인의 경우 관계를 확인할 수 있는 서류를 함께 첨부해 주세요.</div>
+      <div class="note warn" id="signWarn">대리 서명은 보험금 지급 거절 사유가 될 수 있습니다. 법정대리인의 경우 관계를 확인할 수 있는 서류를 함께 첨부해 주세요.</div>
     </section>
 
     <!-- 4. PDF -->
@@ -309,6 +351,8 @@
         <h2><i class="dot"></i>PDF 만들기 <small>3종 자동 생성</small></h2>
         <div class="kv"><span>보험사</span><b id="sumCarrier">-</b></div>
         <div class="kv"><span>청구인</span><b id="sumClaimant">-</b></div>
+        <div class="kv" id="sumModeRow" style="display:none"><span>청구 구분</span><b>미성년자 자녀 청구</b></div>
+        <div class="kv" id="sumGuardianRow" style="display:none"><span>친권자(법정대리인)</span><b id="sumGuardian">-</b></div>
         <div class="kv"><span>첨부 서류</span><b id="sumFiles">0개</b></div>
         <div class="kv"><span>서명</span><b id="sumSign">미완료</b></div>
         <div style="margin-top:14px"><button class="btn" id="buildBtn" type="button" style="width:100%">PDF 3종 만들기</button></div>
@@ -390,7 +434,7 @@
   if (API) localStorage.setItem("claim_api", API);
 
   var $ = function(id){ return document.getElementById(id); };
-  var state = { step:1, carrier:null, carriers:[], files:[], built:null, apiOk:false, faxMode:"dry_run" };
+  var state = { step:1, carrier:null, carriers:[], files:[], built:null, apiOk:false, faxMode:"dry_run", minor:false };
 
   function toast(msg){
     var t = $("toast"); t.textContent = msg; t.classList.add("on");
@@ -607,15 +651,88 @@
     });
   }
   ["cl_rrn","in_rrn"].forEach(function(id){ fmtRRN($(id)); });
-  ["cl_phone","in_phone","faxFromNumber","faxTo"].forEach(function(id){ fmtPhone($(id)); });
+  ["cl_phone","in_phone","faxFromNumber","faxTo","gd_phone"].forEach(function(id){ fmtPhone($(id)); });
+  ["gd_rrn"].forEach(function(id){ fmtRRN($(id)); });
 
   $("ins_same").addEventListener("change", function(){
     $("insFields").style.display = this.checked ? "none" : "";
   });
 
+  // ── 청구 구분: 본인 / 미성년자 자녀(친권자·법정대리인)
+  function guardianRrn(){
+    if ($("gd_rrnmode").value === "birth"){
+      var b = val("gd_birth").replace(/\D/g,"").slice(0,6);
+      return b ? (b + "-" + $("gd_gender").value) : "";
+    }
+    return val("gd_rrn");
+  }
+  function guardianPayload(){
+    if (!state.minor) return null;
+    return {name:val("gd_name"), relation:$("gd_relation").value, phone:val("gd_phone"), rrn:guardianRrn()};
+  }
+  function syncClaimantFromGuardian(){
+    if (!state.minor) return;
+    $("cl_name").value = val("gd_name");
+    $("cl_rrn").value = guardianRrn();
+    $("cl_phone").value = val("gd_phone");
+  }
+  function applyMode(){
+    var picked = document.querySelector('input[name=cmode]:checked');
+    var minor = state.minor = !!(picked && picked.value === "minor");
+    $("guardianCard").style.display = minor ? "" : "none";
+    $("claimantTitle").textContent = minor ? "청구인 (친권자·법정대리인)" : "청구인";
+    $("claimantHint").style.display = minor ? "" : "none";
+    $("insuredTitle").textContent = minor ? "피보험자(자녀) 정보" : "피보험자";
+    $("insuredHint").style.display = minor ? "" : "none";
+    $("insSameRow").style.display = minor ? "none" : "";
+    $("acHint").style.display = minor ? "" : "none";
+    $("minorDocs").style.display = minor ? "" : "none";
+    $("signTitle").textContent = minor ? "친권자(법정대리인) 자필서명" : "자필서명";
+    $("signHint").textContent = minor
+      ? "미성년 자녀(피보험자)를 대리해 친권자(법정대리인)가 직접 서명합니다. 서명은 청구서 법정대리인 서명란에 들어갑니다."
+      : "청구인 본인이 직접 서명해야 합니다. 서명은 청구서 서명란에 그대로 들어갑니다.";
+    $("signWarn").innerHTML = minor
+      ? "친권자(법정대리인)가 아닌 사람의 서명은 보험금 지급 거절 사유가 될 수 있습니다. 가족관계증명서 또는 주민등록등본(상세)을 함께 첨부해 주세요."
+      : "대리 서명은 보험금 지급 거절 사유가 될 수 있습니다. 법정대리인의 경우 관계를 확인할 수 있는 서류를 함께 첨부해 주세요.";
+    $("cmodeHint").textContent = minor
+      ? "미성년 자녀의 보험금을 친권자(법정대리인)가 대신 청구합니다. 청구인·서명은 친권자 기준입니다."
+      : "피보험자 본인이 직접 청구합니다. 청구인과 피보험자가 같으면 아래 ‘청구인과 동일합니다’를 그대로 두세요.";
+    var clName = $("cl_name"), clRrn = $("cl_rrn"), clPhone = $("cl_phone"), relSel = $("relationship");
+    clName.readOnly = clRrn.readOnly = clPhone.readOnly = minor;
+    relSel.disabled = minor;
+    if (minor){
+      relSel.value = "legal";
+      $("ins_same").checked = false;
+      $("insFields").style.display = "";
+      $("in_phone").placeholder = "선택 (비우면 친권자 연락처)";
+      syncClaimantFromGuardian();
+    } else {
+      relSel.disabled = false;
+      $("in_phone").placeholder = "";
+    }
+    if (state.step === 4) refreshSummary();
+  }
+  document.querySelectorAll("input[name=cmode]").forEach(function(r){ r.addEventListener("change", applyMode); });
+  ["gd_name","gd_rrn","gd_phone","gd_birth"].forEach(function(id){
+    $(id).addEventListener("input", syncClaimantFromGuardian);
+  });
+  $("gd_gender").addEventListener("change", syncClaimantFromGuardian);
+  $("gd_rrnmode").addEventListener("change", function(){
+    var birth = this.value === "birth";
+    $("gdRrnWrap").style.display = birth ? "none" : "";
+    $("gdBirthWrap").style.display = birth ? "" : "none";
+    $("gdGenderWrap").style.display = birth ? "" : "none";
+    syncClaimantFromGuardian();
+  });
+
   function validateStep1(){
     if (!$("carrier").value) { toast("보험사를 선택해 주세요."); go(1); return false; }
     if ($("carrier").value === "__custom" && !$("carrierName").value.trim()) { toast("보험회사명을 입력해 주세요."); return false; }
+    if (state.minor){
+      if (!val("gd_name")) { toast("친권자(법정대리인) 성명을 입력해 주세요."); return false; }
+      if (!val("gd_phone").replace(/\D/g,"")) { toast("친권자(법정대리인) 연락처를 입력해 주세요."); return false; }
+      syncClaimantFromGuardian();
+    }
     if (!$("cl_name").value.trim()) { toast("청구인 성명을 입력해 주세요."); return false; }
     if (!$("cl_phone").value.replace(/\D/g,"")) { toast("청구인 연락처를 입력해 주세요."); return false; }
     if ($("ins_same").checked) { $("in_name").value = $("cl_name").value; }
@@ -848,6 +965,8 @@
       carrier: id === "__custom" ? "" : id,
       carrierName: id === "__custom" ? val("carrierName") : "",
       relationship: val("relationship"),
+      minorClaim: !!state.minor,
+      guardian: guardianPayload() || {},
       claimant: {name:val("cl_name"), rrn:val("cl_rrn"), phone:val("cl_phone"), address:val("cl_addr")},
       insured: {
         sameAsClaimant: same, name: same ? val("cl_name") : val("in_name"),
@@ -875,6 +994,12 @@
     var signed = state.signature || (!pad.isEmpty());
     $("sumSign").textContent = signed ? "완료" : "미완료";
     $("sumSign").style.color = signed ? "var(--ok)" : "var(--bad)";
+    $("sumModeRow").style.display = state.minor ? "" : "none";
+    $("sumGuardianRow").style.display = state.minor ? "" : "none";
+    if (state.minor){
+      var g = guardianPayload() || {};
+      $("sumGuardian").textContent = [g.name, g.relation, g.phone].filter(Boolean).join(" · ") || "-";
+    }
     if (state.built) renderPdfResult(state.built);
   }
   function buildMsg(html, cls){
@@ -980,6 +1105,7 @@
 
   // ── 시작
   loadCarriers();
+  applyMode();
   if (TOKEN){
     fetch(apiUrl("/claim/api/session?t=" + encodeURIComponent(TOKEN)), {cache:"no-store"})
       .then(function(r){ return r.json(); })
