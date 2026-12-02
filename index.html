@@ -101,6 +101,30 @@
   .row.me .bubble a{color:#0a3d91}
   .bubble code{background:rgba(0,0,0,.06);padding:1px 4px;border-radius:4px;font-size:13px}
   .bubble strong{font-weight:800}
+  /* v25: 본문 블록(제목·목록·표·인용·구분선) — 띄어쓰기·줄간격 정리 */
+  .md{line-height:1.5}
+  .md-p{margin:0 0 6px}
+  .md-p:last-child{margin-bottom:0}
+  .md-h{font-weight:800;font-size:14.5px;line-height:1.42;margin:1px 0 6px;letter-spacing:-.2px}
+  .md-h.big{font-size:15.5px}
+  .md-h:first-child{margin-top:0}
+  .md-li{display:flex;gap:6px;margin:0 0 3px;line-height:1.46}
+  .md-li.lv1{padding-left:12px} .md-li.lv2{padding-left:24px}
+  .md-mk{flex:0 0 auto;min-width:10px;color:#8A9199;font-weight:700}
+  .md-tx{flex:1 1 auto;min-width:0}
+  .md-twrap{overflow-x:auto;margin:3px 0 7px;-webkit-overflow-scrolling:touch}
+  .md-t{border-collapse:collapse;font-size:12.5px;line-height:1.42;min-width:100%}
+  .md-t th{background:#F1F3F6;font-weight:800;text-align:left;padding:5px 7px;border:1px solid #E3E7EC;white-space:nowrap}
+  .md-t td{padding:5px 7px;border:1px solid #E9EDF1;vertical-align:top;word-break:break-word;overflow-wrap:anywhere}
+  .md-t tr:nth-child(even) td{background:#FAFBFC}
+  .row.me .bubble .md-t th{background:#FFF4BE;border-color:#EFDC7C}
+  .row.me .bubble .md-t td{border-color:#F2E4A0}
+  .row.me .bubble .md-t tr:nth-child(even) td{background:#FFF6CC}
+  .md-hr{border:0;border-top:1px solid #E3E7EC;margin:9px 0}
+  .row.me .bubble .md-hr{border-top-color:#E7CF62}
+  .md-quote{margin:2px 0 6px;padding:2px 0 2px 9px;border-left:3px solid #D5DBE2;color:#5F6368}
+  .row.me .bubble .md-quote{border-left-color:#E0C64E;color:#5A4B00}
+  .md-code{margin:3px 0 7px;padding:8px 10px;background:rgba(0,0,0,.05);border-radius:8px;font-size:12px;line-height:1.5;overflow-x:auto;white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,Menlo,Consolas,monospace}
   .more{display:inline-block;margin-top:4px;font-size:12.5px;font-weight:700;color:#0B57D0;cursor:pointer}
   .time{font-size:10.5px;color:var(--meta);margin:3px 4px 0;font-variant-numeric:tabular-nums}
   .pending{opacity:.55}
@@ -197,7 +221,7 @@
 <body>
 <div id="app">
   <header>
-    <h1>💬 똘마니 소통창 <small style="font-size:10px;font-weight:500;color:#80868b;">v24</small></h1>
+    <h1>💬 똘마니 소통창 <small style="font-size:10px;font-weight:500;color:#80868b;">v25</small></h1>
     <div id="status"><i id="dot"></i><span id="statusText">연결 대기</span></div>
     <div class="hbtns">
       <button class="ibtn" id="refreshBtn" aria-label="새로고침"><span>⟳</span></button>
@@ -304,7 +328,7 @@
   'use strict';
 
   /* =========================================================================
-     똘마니 소통창 (모바일)  ·  v24
+     똘마니 소통창 (모바일)  ·  v25
      -------------------------------------------------------------------------
      v20 에서 "글이 보이다 말다" 하던 원인:
        1) 첫 로딩·전체 동기화가 댓글을 "1페이지부터 최대 15페이지(=1,500개)"만
@@ -330,6 +354,11 @@
      v24:
        · ETag(If-None-Match) 조건부 요청 — 변경이 없으면 304 라 Rate Limit 을 0건 쓴다.
        · 403 이 오면 '한도초과(리셋 HH:MM)' 으로 표시(권한 없음과 구분).
+     v25:
+       · `### [방:1] [똘마니1] ...` 처럼 제목·굵게 장식을 앞에 붙인 글도 방·닉네임을
+         정확히 알아본다(예전엔 전부 탑똘마니로 뭉개졌다).
+       · 본문을 제목·문단·목록·표·인용 블록으로 나누어 그린다(###·**·| 기호 노출 제거,
+         문단 간격·불릿 들여쓰기·표 칸 정렬).
      ========================================================================= */
 
   var OWNER='soomonjjang-lab', REPO='pickle-pc-control', ISSUE=1;
@@ -383,13 +412,48 @@
 
   function saveRoomSeen(){ try{ localStorage.setItem(K_ROOM_SEEN,JSON.stringify(roomSeen)); }catch(_){} }
   function splitRoom(body){
-    var b=String(body||'');
-    var m=b.match(ROOM_TAG);
-    if(m) return {room:parseInt(m[1],10), rest:b.slice(m[0].length)};
-    return {room:null, rest:b};
+    var p=peelLead(body);
+    if(p.room===null) return {room:null, rest:String(body||'')};
+    var rest=p.text;
+    if(p.heading && rest.split('\n')[0].trim()) rest='### '+rest;
+    return {room:p.room, rest:rest};
+  }
+  /* v25: `### [방:1] [똘마니1] ...` 처럼 제목(#)·굵게(**)·인용(>)·불릿(-)을 앞에 붙인 글도
+     방·닉네임을 알아보게 장식을 걷어낸 뒤 태그를 본다. */
+  var PEEL_HEAD=/^(#{1,6})\s*/;
+  var PEEL_ALLROOM=/^\[\s*(?:전체|전원|공용)\s*\]\s*/;
+  var PEEL_DECOR=/^(?:\*\*|__|>\s*|[-*+•·]\s+)/;
+  function peelLead(body){
+    var s=String(body||'').replace(/^\s+/,''), heading=false, room=null, m;
+    for(var i=0;i<10;i++){
+      if((m=PEEL_HEAD.exec(s))){ heading=true; s=s.slice(m[0].length); continue; }
+      if((m=ROOM_TAG.exec(s))){ if(room===null) room=parseInt(m[1],10); s=s.slice(m[0].length); continue; }
+      if((m=PEEL_ALLROOM.exec(s))){ s=s.slice(m[0].length); continue; }
+      if((m=PEEL_DECOR.exec(s))){ s=s.slice(m[0].length); continue; }
+      break;
+    }
+    return {text:s, heading:heading, room:room};
+  }
+  /* 말풍선에 그릴 본문: 앞 장식과 말머리를 걷어내고, 첫 줄이 제목이면 `###` 표시를 남긴다. */
+  function stripSpeaker(body, sp){
+    var p=peelLead(body);
+    var s=p.text;
+    if(sp && sp.tag && s.indexOf(sp.tag)===0){
+      var parts=s.slice(sp.tag.length).split('\n');
+      var first=parts[0].replace(/^\s+|\s+$/g,'');
+      /* 말머리를 감싸던 별표(**똘마니1**)는 한 쌍이 깨졌을 때만 걷어낸다. */
+      if(first.indexOf('**')===0 && (first.split('**').length-1)%2===1) first=first.slice(2).replace(/^\s+/,'');
+      if(/\*\*$/.test(first) && (first.split('**').length-1)%2===1) first=first.slice(0,-2).replace(/\s+$/,'');
+      parts[0]=first;
+      var rest=parts.join('\n').replace(/^\s+/,'');
+      if(p.heading && first) rest='### '+rest;
+      return rest;
+    }
+    if(p.heading && s.split('\n')[0].trim()) s='### '+s;
+    return s;
   }
   function speakerNum(rest){
-    var b=String(rest||'');
+    var b=peelLead(rest).text;
     for(var i=0;i<SPEAKERS.length;i++){
       if(b.indexOf(SPEAKERS[i].tag)===0){
         var m=/^똘마니([1-5])$/.exec(SPEAKERS[i].name);
@@ -776,7 +840,7 @@
     return p;
   }
 
-  /* ---------- body rendering ---------- */
+  /* ---------- body rendering (v25: 제목·목록·표·인용 블록으로 나누어 그림) ---------- */
   function inlineMd(s){
     s=esc(s);
     s=s.replace(/`([^`\n]+)`/g,'<code>$1</code>');
@@ -786,26 +850,133 @@
     return s.replace(/\n/g,'<br>');
   }
 
-  var IMG_RE=/(captures\/[^\s)\]"'<>]+\.(?:png|jpe?g|gif|webp))/i;
-  var REMOTE_IMG_RE=/!\[\]\((https:\/\/[^)\s]+\.(?:png|jpe?g|gif|webp)[^)\s]*)\)/i;
+  var IMG_RE=/(captures\/[^\s)\]"'<>]+\.(?:png|jpe?g|gif|webp))/gi;
+  var REMOTE_IMG_RE=/!\[\]\((https:\/\/[^)\s]+\.(?:png|jpe?g|gif|webp)[^)\s]*)\)/gi;
+
+  var MD_HEAD=/^\s*(#{1,6})\s+(.*)$/;
+  var MD_HR=/^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/;
+  var MD_BUL=/^(\s*)[-*+•·]\s+(.*)$/;
+  var MD_ORD=/^(\s*)(\d{1,2})[.)]\s+(.*)$/;
+  var MD_QUOTE=/^\s*>\s?(.*)$/;
+  var MD_ROW=/^\s*\|(.+)\|\s*$/;
+  var MD_SEP=/^\s*\|?[\s:\-|]{3,}\|?\s*$/;
+  var MD_FENCE=/^\s*(```|~~~)/;
+
+  function parseBlocks(text){
+    var lines=String(text||'').replace(/\r\n?/g,'\n').replace(/\t/g,'    ').split('\n');
+    var blocks=[], para=[], i=0, n=lines.length, m;
+    function flush(){ if(para.length){ blocks.push({k:'p',text:para.join('\n')}); para=[]; } }
+    while(i<n){
+      var line=lines[i], t=line.trim();
+      if((m=MD_FENCE.exec(line))){
+        flush();
+        var mark=m[1]; i++; var buf=[];
+        while(i<n && lines[i].trim().indexOf(mark)!==0){ buf.push(lines[i].replace(/\s+$/,'')); i++; }
+        i++; blocks.push({k:'code',text:buf.join('\n')}); continue;
+      }
+      if(MD_ROW.test(line) && i+1<n && MD_SEP.test(lines[i+1]) && lines[i+1].indexOf('-')>=0){
+        flush();
+        var head=MD_ROW.exec(line)[1].split('|').map(function(x){ return x.trim(); });
+        i+=2; var rows=[];
+        while(i<n && MD_ROW.test(lines[i])){
+          rows.push(MD_ROW.exec(lines[i])[1].split('|').map(function(x){ return x.trim(); }));
+          i++;
+        }
+        blocks.push({k:'table',head:head,rows:rows}); continue;
+      }
+      if(!t){ flush(); i++; continue; }
+      if(MD_HR.test(line)){ flush(); blocks.push({k:'hr'}); i++; continue; }
+      if((m=MD_HEAD.exec(line))){ flush(); blocks.push({k:'h',level:m[1].length,text:m[2].trim()}); i++; continue; }
+      if((m=MD_BUL.exec(line))){
+        flush();
+        var it={lv:Math.min(Math.floor(m[1].length/2),2),text:m[2].trim()};
+        if(blocks.length && blocks[blocks.length-1].k==='ul') blocks[blocks.length-1].items.push(it);
+        else blocks.push({k:'ul',items:[it]});
+        i++; continue;
+      }
+      if((m=MD_ORD.exec(line))){
+        flush();
+        var it2={num:m[2],text:m[3].trim()};
+        if(blocks.length && blocks[blocks.length-1].k==='ol') blocks[blocks.length-1].items.push(it2);
+        else blocks.push({k:'ol',items:[it2]});
+        i++; continue;
+      }
+      if((m=MD_QUOTE.exec(line))){ flush(); blocks.push({k:'quote',text:m[1].trim()}); i++; continue; }
+      para.push(line.replace(/\s+$/,'')); i++;
+    }
+    flush();
+    return blocks;
+  }
+
+  function mdNode(cls, tag){
+    var d=document.createElement(tag||'div');
+    d.className=cls;
+    return d;
+  }
+
+  function renderBlocks(wrap, blocks, limit){
+    var shown = (limit && blocks.length>limit) ? blocks.slice(0,limit) : blocks;
+    shown.forEach(function(b){
+      if(b.k==='h'){
+        var h=mdNode('md-h'+(b.level<=2?' big':''));
+        h.innerHTML=inlineMd(b.text); wrap.appendChild(h);
+      } else if(b.k==='p'){
+        var p=mdNode('md-p'); p.innerHTML=inlineMd(b.text); wrap.appendChild(p);
+      } else if(b.k==='ul' || b.k==='ol'){
+        b.items.forEach(function(it){
+          var row=mdNode('md-li lv'+(it.lv||0));
+          var mk=mdNode('md-mk','span'); mk.textContent=(b.k==='ol' ? it.num+'.' : (it.lv?'◦':'•'));
+          var tx=mdNode('md-tx','span'); tx.innerHTML=inlineMd(it.text);
+          row.appendChild(mk); row.appendChild(tx); wrap.appendChild(row);
+        });
+      } else if(b.k==='table'){
+        var tw=mdNode('md-twrap');
+        var t=document.createElement('table'); t.className='md-t';
+        var thead=document.createElement('thead'), tr=document.createElement('tr');
+        b.head.forEach(function(c){ var th=document.createElement('th'); th.innerHTML=inlineMd(c); tr.appendChild(th); });
+        thead.appendChild(tr); t.appendChild(thead);
+        var tb=document.createElement('tbody');
+        b.rows.forEach(function(r){
+          var tr2=document.createElement('tr');
+          for(var i=0;i<b.head.length;i++){
+            var td=document.createElement('td');
+            td.innerHTML=inlineMd(r[i]==null?'':r[i]);
+            tr2.appendChild(td);
+          }
+          tb.appendChild(tr2);
+        });
+        t.appendChild(tb); tw.appendChild(t); wrap.appendChild(tw);
+      } else if(b.k==='hr'){
+        wrap.appendChild(mdNode('md-hr','hr'));
+      } else if(b.k==='quote'){
+        var q=mdNode('md-quote'); q.innerHTML=inlineMd(b.text); wrap.appendChild(q);
+      } else if(b.k==='code'){
+        var pre=document.createElement('pre'); pre.className='md-code'; pre.textContent=b.text; wrap.appendChild(pre);
+      }
+    });
+    return blocks.length-shown.length;
+  }
 
   function buildBubble(text){
     var wrap=document.createElement('div');
-    var lines=String(text).replace(/\r/g,'').split('\n');
-    var shown=lines.length>14?lines.slice(0,14):lines;
-    var hidden=lines.length-shown.length;
-    var html='';
-    var imgs=[];
-    var remote=[];
-    shown.forEach(function(line){
-      var rm=line.match(REMOTE_IMG_RE);
-      if(rm){ remote.push(rm[1]); line=line.replace(rm[0],'').trim(); }
-      var m=line.match(IMG_RE);
-      if(m){ imgs.push(m[1]); line=line.replace(m[1],'').replace(/\!\[\]\([^)]*\)/g,'').trim(); }
-      if(line) html+= inlineMd(line)+'<br>';
+    wrap.className='md';
+    var imgs=[], remote=[];
+    var raw=String(text||'').replace(/\r/g,'');
+    raw=raw.replace(REMOTE_IMG_RE,function(m,u){ remote.push(u); return ''; });
+    var kept=[];
+    raw.split('\n').forEach(function(line){
+      var mm=line.match(IMG_RE);
+      if(mm){ imgs.push(mm[1]); line=line.replace(mm[1],'').replace(/!\[\]\([^)]*\)/g,'').trim(); }
+      kept.push(line);
     });
-    html=html.replace(/(<br>)+$/,'');
-    wrap.innerHTML=html;
+    var blocks=parseBlocks(kept.join('\n'));
+    var hidden=renderBlocks(wrap, blocks, 20);
+    if(hidden>0){
+      var btn=document.createElement('div');
+      btn.className='more'; btn.textContent='더 보기 ('+hidden+'줄)'; 
+      btn.onclick=function(){ btn.remove(); renderBlocks(wrap, blocks, 0); };
+      wrap.appendChild(btn);
+    }
     remote.forEach(function(u){
       var ri=document.createElement('img');
       ri.src=u; ri.loading='lazy'; ri.style.maxHeight='320px'; ri.style.objectFit='contain';
@@ -821,23 +992,7 @@
       wrap.appendChild(img);
       loadImage(path).then(function(u){ if(u) img.src=u; else { if(img.parentNode) img.remove(); } });
     });
-    if(hidden>0){
-      var btn=document.createElement('div');
-      btn.className='more'; btn.textContent='더 보기 ('+hidden+'줄)';
-      btn.onclick=function(){
-        btn.remove();
-        wrap.innerHTML='';
-        var h2='';
-        lines.forEach(function(line){
-          var m=line.match(IMG_RE);
-          if(m) line=line.replace(m[1],'').replace(/\!\[\]\([^)]*\)/g,'').trim();
-          if(line) h2+=inlineMd(line)+'<br>';
-        });
-        wrap.innerHTML=h2;
-      };
-      wrap.appendChild(btn);
-    }
-    if(!wrap.innerHTML.trim() && imgs.length===0){ wrap.innerHTML='<span style="color:#9aa0a6">(내용 없음)</span>'; }
+    if(!wrap.innerHTML.trim() && imgs.length===0 && remote.length===0){ wrap.innerHTML='<span style="color:#9aa0a6">(내용 없음)</span>'; }
     return wrap;
   }
 
@@ -853,7 +1008,7 @@
   function computeSeenAt(arr){
     var seenAt={};
     arr.forEach(function(c){
-      var b=splitRoom(c.body).rest;
+      var b=peelLead(c.body).text;
       if(b.indexOf('[똘마니]')===0 || b.indexOf('[똘마니1]')===0) seenAt.ttol=c.created_at;
       else if(b.indexOf('[똥구리]')===0 || b.indexOf('[똘마니2]')===0) seenAt.ttong=c.created_at;
       else if(b.indexOf('[나나]')===0 || b.indexOf('[개구기]')===0 || b.indexOf('[똘마니3]')===0) seenAt.nana=c.created_at;
@@ -865,9 +1020,14 @@
   }
 
   function speakerFor(body){
-    var b=splitRoom(body).rest;
+    var b=peelLead(body).text;
     for(var i=0;i<SPEAKERS.length;i++){
       if(b.indexOf(SPEAKERS[i].tag)===0) return SPEAKERS[i];
+    }
+    var m=/똘마니\s*([1-5])/.exec(b.slice(0,80));
+    if(m){
+      var want='똘마니'+m[1];
+      for(var j=0;j<SPEAKERS.length;j++){ if(SPEAKERS[j].name===want) return SPEAKERS[j]; }
     }
     return SP_DEFAULT;
   }
@@ -1003,7 +1163,7 @@
 
   function applyChecks(el, c, seenAt){
     if(!el._checks) return;
-    var ownBase=splitRoom(c.body).rest;
+    var ownBase=peelLead(c.body).text;
     for(var i=0;i<el._checks.length;i++){
       var w=el._checks[i];
       if(ownBase.indexOf(w.tag)===0){ w.el.style.display='none'; continue; }
@@ -1016,8 +1176,7 @@
   function buildRow(c, sp, isPending, seenAt){
     var rawBody=String(c.body||'');
     var rs=splitRoom(rawBody);
-    var body=rs.rest;
-    if(sp) body=body.slice(sp.tag.length).trim();
+    var body=stripSpeaker(rs.rest, sp);
     if(curRoom!==null) body=body.replace(ROOM_MENTION,'');
     var cls=sp?sp.cls:'x';
     var name=sp?sp.name:(c.user&&c.user.login?c.user.login:'기타');
@@ -1083,9 +1242,10 @@
       var sdiv=document.createElement('div');
       sdiv.style.cssText='font-size:9.5px;line-height:1.2;margin:1px 4px 0;display:flex;gap:5px;flex-wrap:wrap;';
       row._checks=[];
+      var ownText=peelLead(c.body).text;
       watchers.forEach(function(w){
         var spn=document.createElement('span');
-        var own = (rs.rest.indexOf(w.tag)===0);
+        var own = (ownText.indexOf(w.tag)===0);
         spn.textContent=w.lbl;
         sdiv.appendChild(spn);
         row._checks.push({k:w.k,tag:w.tag,lbl:w.lbl,el:spn,own:own});
@@ -1548,7 +1708,10 @@
       ['[방:3] [PC]','@3번 3번 방은 나랑 3번이만 이야기하는 방이야. 확인해줘'],
       ['[방:3] [똘마니3]','네, 3번 방 확인했습니다. 앞으로 여기서만 답할게요.'],
       ['[똘마니]','**모바일 소통창 준비 완료**\n1. 폰 크롬으로 주소 열기\n2. 상단 ⚙ → 토큰 붙여넣기\n3. 크롬 메뉴 ⋮ → 홈 화면에 추가\n\n이렇게 하면 앱처럼 전체 화면으로 열립니다. https://soomonjjang-lab.github.io/pickle-mobile-chat/'],
-      ['[PC]','오케이 바로 해볼게']
+      ['[PC]','오케이 바로 해볼게'],
+      ['### [방:1] [똘마니1]','12월 KB라이프·KB손보 시책 보리 지식서버 반영 완료\n\n- **KB라이프**: 갱신형 암진단비 각주 정정\n- **KB손보**: 12월 시책 한도 반영\n- 반영 뒤 재검증 3건 통과'],
+      ['### [방:2] [똘마니2]','청구서 링크 웹앱 완료 — 작성·서명·첨부·PDF 3종\n\n| # | 기능 | 상태 | 비고 |\n|---|---|---|---|\n| 1 | 자필서명 패드 | 완료 | 모바일 |\n| 2 | 서류 첨부 | 완료 | 드래그 |\n| 3 | PDF 3종 | 완료 | — |\n\n1. 고객 링크 배포 완료 (HTTP 200)\n2. 팩스 탭은 2번이 이어서 작업'],
+      ['### [똘마니1]','어제(12/1) 청구서 자동작성 작업 마지막 기록 기준입니다.\n\n- **마지막 작업자**: **4번 (`똘마니4`)** 22:33\n- 2번 검수 8건 수정·재검증 완료']
     ];
     rows.forEach(function(r,i){
       msgs.set('demo'+i,{id:'demo'+i,body:r[0]+' '+r[1],created_at:new Date(base+i*240000).toISOString(),user:{login:'demo'}});
