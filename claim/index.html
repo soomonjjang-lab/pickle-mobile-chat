@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12325c">
+<meta name="robots" content="noindex, nofollow">
+<title>보험금 청구서 작성 · 뚜둔랩스</title>
+<style>
+  :root{
+    --ink:#12202f; --sub:#5b6b7d; --line:#dfe6ee; --bg:#eef2f7; --card:#fff;
+    --brand:#12325c; --brand2:#1f4e8c; --accent:#0f62d6; --soft:#f5f8fc;
+    --ok:#0a7f4b; --warn:#a35a00; --bad:#b3261e;
+    --r:14px; --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+       font-size:15px;line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:760px;margin:0 auto;padding-bottom:calc(88px + var(--safe-b))}
+  header{position:sticky;top:0;z-index:20;background:var(--brand);color:#fff;padding-top:var(--safe-t);
+         box-shadow:0 2px 10px rgba(10,25,45,.18)}
+  .hd{display:flex;align-items:center;gap:10px;padding:12px 16px 10px}
+  .logo{width:30px;height:30px;border-radius:9px;background:#fff;color:var(--brand);display:grid;place-items:center;
+        font-weight:800;font-size:14px;letter-spacing:-.5px}
+  .hd h1{font-size:16px;margin:0;font-weight:700;letter-spacing:-.2px}
+  .hd .sub{font-size:11.5px;opacity:.75;margin-top:1px}
+  .chip{margin-left:auto;font-size:11.5px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.25);
+        padding:4px 9px;border-radius:999px;max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  nav.tabs{display:flex;gap:2px;padding:0 6px 6px;overflow-x:auto;scrollbar-width:none}
+  nav.tabs::-webkit-scrollbar{display:none}
+  nav.tabs button{flex:1 0 auto;border:0;background:transparent;color:rgba(255,255,255,.72);font:inherit;font-size:12.5px;
+        padding:8px 10px;border-radius:10px;display:flex;align-items:center;gap:6px;white-space:nowrap}
+  nav.tabs button .n{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;
+        background:rgba(255,255,255,.18);font-size:10.5px;font-weight:700}
+  nav.tabs button.on{background:#fff;color:var(--brand);font-weight:700}
+  nav.tabs button.on .n{background:var(--brand);color:#fff}
+  nav.tabs button.done .n{background:#3ecf8e;color:#08301f}
+  main{padding:14px 14px 6px}
+  .step{display:none}
+  .step.on{display:block}
+  .card{background:var(--card);border-radius:var(--r);padding:16px;margin-bottom:12px;
+        box-shadow:0 1px 2px rgba(16,35,60,.05),0 6px 18px rgba(16,35,60,.04)}
+  .card h2{font-size:14.5px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+  .card h2 .dot{width:6px;height:16px;border-radius:3px;background:var(--accent)}
+  .card h2 small{font-weight:500;color:var(--sub);font-size:11.5px;margin-left:auto}
+  .grid{display:grid;grid-template-columns:1fr;gap:10px}
+  @media(min-width:600px){ .grid.two{grid-template-columns:1fr 1fr} .grid.three{grid-template-columns:1fr 1fr 1fr} }
+  label.f{display:block}
+  label.f > span{display:block;font-size:12px;color:var(--sub);margin:0 0 4px 2px}
+  label.f > span b{color:var(--bad);font-weight:700}
+  input[type=text],input[type=tel],input[type=date],input[type=time],input[type=number],select,textarea{
+    width:100%;border:1.4px solid var(--line);background:#fff;border-radius:11px;padding:11px 12px;font:inherit;
+    color:var(--ink);outline:none;transition:border-color .15s,box-shadow .15s;appearance:none}
+  input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(15,98,214,.12)}
+  textarea{resize:vertical;min-height:84px;line-height:1.55}
+  select{background-image:linear-gradient(45deg,transparent 50%,#8fa1b5 50%),linear-gradient(135deg,#8fa1b5 50%,transparent 50%);
+    background-position:calc(100% - 18px) 19px,calc(100% - 13px) 19px;background-size:5px 5px,5px 5px;background-repeat:no-repeat;
+    padding-right:34px}
+  .hint{font-size:11.5px;color:var(--sub);margin:6px 2px 0;line-height:1.5}
+  .flag{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:2px 7px;border-radius:999px;
+        background:#eaf1fb;color:var(--brand2);margin-left:6px}
+  .flag.ok{background:#e7f7ef;color:var(--ok)}
+  .flag.warn{background:#fdf1e0;color:var(--warn)}
+  .check{display:flex;align-items:flex-start;gap:9px;padding:9px 0;font-size:13.5px}
+  .check input{width:19px;height:19px;margin:1px 0 0;accent-color:var(--accent);flex:0 0 auto}
+  .check span small{display:block;color:var(--sub);font-size:11.5px;margin-top:2px}
+  .row-same{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--brand2);margin:-2px 0 10px 2px}
+  .row-same input{width:17px;height:17px;accent-color:var(--accent)}
+  .actions{position:fixed;left:0;right:0;bottom:0;z-index:25;background:rgba(255,255,255,.94);
+    backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:10px 14px calc(10px + var(--safe-b));
+    display:flex;gap:10px;max-width:760px;margin:0 auto}
+  .btn{flex:1;border:0;border-radius:13px;padding:14px 16px;font:inherit;font-weight:700;font-size:15px;
+    background:var(--brand);color:#fff;box-shadow:0 4px 14px rgba(18,50,92,.25)}
+  .btn.ghost{background:#fff;color:var(--brand);border:1.4px solid var(--line);box-shadow:none;flex:0 0 34%}
+  .btn:disabled{opacity:.45;box-shadow:none}
+  .btn.small{flex:0 0 auto;padding:9px 13px;font-size:13px;border-radius:10px;box-shadow:none}
+  .btn.light{background:var(--soft);color:var(--brand);border:1px solid var(--line)}
+  .btn.danger{background:#fff;color:var(--bad);border:1px solid #f0c9c6;box-shadow:none}
+  .drop{border:2px dashed #c3d2e3;border-radius:var(--r);background:var(--soft);padding:26px 16px;text-align:center;
+        color:var(--sub);transition:.15s}
+  .drop.over{border-color:var(--accent);background:#eaf2ff;color:var(--brand2)}
+  .drop b{display:block;color:var(--ink);font-size:14px;margin-bottom:4px}
+  .drop .ico{font-size:26px;line-height:1;margin-bottom:8px}
+  .files{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:8px}
+  .files li{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:11px;padding:8px;background:#fff}
+  .files .th{width:46px;height:46px;border-radius:8px;background:var(--soft);display:grid;place-items:center;
+        overflow:hidden;flex:0 0 auto;font-size:18px;color:var(--brand2)}
+  .files .th img{width:100%;height:100%;object-fit:cover}
+  .files .meta{min-width:0;flex:1}
+  .files .meta b{display:block;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .files .meta small{color:var(--sub);font-size:11px}
+  .files .ops{display:flex;gap:4px;flex:0 0 auto}
+  .files .ops button{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--brand);
+        font-size:13px;display:grid;place-items:center}
+  .files .ops button.del{color:var(--bad)}
+  .padwrap{position:relative;border:1.6px solid var(--line);border-radius:12px;background:#fff;overflow:hidden}
+  .padwrap .ph{position:absolute;inset:0;display:grid;place-items:center;color:#b7c4d3;font-size:13px;pointer-events:none}
+  canvas#pad{display:block;width:100%;height:230px;touch-action:none;cursor:crosshair}
+  .padbar{display:flex;gap:8px;margin-top:10px}
+  .padbar .btn{flex:1}
+  .empty{text-align:center;color:var(--sub);padding:26px 10px;font-size:13px}
+  .pdfcard{border:1px solid var(--line);border-radius:12px;padding:13px 14px;margin-bottom:10px;background:#fff}
+  .pdfcard .top{display:flex;align-items:center;gap:10px}
+  .pdfcard .ic{width:38px;height:44px;border-radius:6px;background:#fdecec;color:#c0392b;display:grid;place-items:center;
+        font-size:10.5px;font-weight:800;letter-spacing:.5px;flex:0 0 auto}
+  .pdfcard b{font-size:13.8px}
+  .pdfcard .s{font-size:11.5px;color:var(--sub)}
+  .pdfcard .btns{display:flex;gap:8px;margin-top:11px}
+  .pdfcard .btns a{flex:1;text-align:center;text-decoration:none;border-radius:10px;padding:10px;font-size:12.8px;font-weight:600;
+        border:1px solid var(--line);color:var(--brand);background:#fff}
+  .pdfcard .btns a.pri{background:var(--brand);color:#fff;border-color:var(--brand)}
+  .note{border-radius:11px;padding:11px 13px;font-size:12.5px;line-height:1.55;margin-bottom:10px}
+  .note.info{background:#eef4fd;color:#1c3f6e}
+  .note.warn{background:#fdf3e6;color:#7a4400;border:1px solid #f4ddbd}
+  .note.bad{background:#fdeceb;color:#7f1d18;border:1px solid #f3c9c6}
+  .note.ok{background:#eaf8f0;color:#0a613c;border:1px solid #c6ecd8}
+  .faxnum{font-size:20px;font-weight:800;letter-spacing:.5px;color:var(--brand)}
+  .seg{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 4px}
+  .seg label{flex:1 1 auto;position:relative}
+  .seg input{position:absolute;opacity:0;pointer-events:none}
+  .seg span{display:block;text-align:center;border:1.4px solid var(--line);border-radius:11px;padding:11px 8px;font-size:12.6px;
+        background:#fff;color:var(--sub)}
+  .seg input:checked + span{border-color:var(--accent);background:#eef4fd;color:var(--brand2);font-weight:700}
+  .kv{display:flex;justify-content:space-between;gap:12px;font-size:13px;padding:6px 0;border-bottom:1px dashed var(--line)}
+  .kv:last-child{border:0}
+  .kv span{color:var(--sub)}
+  .kv b{text-align:right;word-break:break-all}
+  .spin{width:16px;height:16px;border:2.4px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;
+        display:inline-block;animation:sp .8s linear infinite;vertical-align:-3px;margin-right:7px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .foot{color:var(--sub);font-size:11px;text-align:center;padding:6px 10px 2px;line-height:1.6}
+  .srv{margin-top:10px;font-size:11.5px;color:var(--sub)}
+  .srv summary{cursor:pointer}
+  .srv input{margin-top:8px;font-size:12.5px;padding:8px 10px}
+  .toast{position:fixed;left:50%;bottom:calc(96px + var(--safe-b));transform:translateX(-50%);background:#12202f;color:#fff;
+    font-size:12.8px;padding:10px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:88%}
+  .toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="hd">
+      <div class="logo">뚜</div>
+      <div>
+        <h1>보험금 청구서</h1>
+        <div class="sub">뚜둔랩스 · 청구서 링크</div>
+      </div>
+      <div class="chip" id="chip">보험사 선택</div>
+    </div>
+    <nav class="tabs" id="tabs">
+      <button data-step="1" class="on"><span class="n">1</span>작성</button>
+      <button data-step="2"><span class="n">2</span>서류 첨부</button>
+      <button data-step="3"><span class="n">3</span>자필서명</button>
+      <button data-step="4"><span class="n">4</span>PDF</button>
+      <button data-step="5"><span class="n">5</span>팩스전송</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- 1. 작성 -->
+    <section class="step on" id="step1">
+      <div class="card">
+        <h2><i class="dot"></i>보험사 선택 <small>청구 팩스번호 자동 입력</small></h2>
+        <label class="f"><span>보험회사 <b>*</b></span>
+          <select id="carrier"><option value="">선택해 주세요</option></select>
+        </label>
+        <div id="carrierBox" style="display:none;margin-top:10px">
+          <label class="f" id="customWrap" style="display:none"><span>보험회사명 직접 입력</span>
+            <input type="text" id="carrierName" placeholder="예: ○○손해보험" autocomplete="organization">
+          </label>
+          <div class="note info" style="margin:10px 0 0">
+            <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap">
+              <span style="font-size:12px">청구 팩스</span>
+              <span class="faxnum" id="faxShow">-</span>
+              <span id="faxFlag"></span>
+            </div>
+            <div id="faxNote" style="margin-top:4px"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2><i class="dot"></i>청구인</h2>
+        <div class="grid two">
+          <label class="f"><span>청구인 성명 <b>*</b></span><input type="text" id="cl_name" autocomplete="name"></label>
+          <label class="f"><span>피보험자와의 관계</span>
+            <select id="relationship">
+              <option value="self">본인</option><option value="agent">대리인</option><option value="legal">법정대리인</option>
+            </select>
+          </label>
+          <label class="f"><span>주민등록번호</span><input type="tel" id="cl_rrn" inputmode="numeric" placeholder="000000-0000000" maxlength="14"></label>
+          <label class="f"><span>연락처 <b>*</b></span><input type="tel" id="cl_phone" inputmode="tel" placeholder="010-0000-0000"></label>
+          <label class="f" style="grid-column:1/-1"><span>주소</span><input type="text" id="cl_addr" autocomplete="street-address"></label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2><i class="dot"></i>피보험자</h2>
+        <label class="row-same"><input type="checkbox" id="ins_same" checked>청구인과 동일합니다</label>
+        <div class="grid two" id="insFields">
+          <label class="f"><span>피보험자 성명 <b>*</b></span><input type="text" id="in_name"></label>
+          <label class="f"><span>생년월일 / 주민번호</span><input type="tel" id="in_rrn" inputmode="numeric" placeholder="000000-0000000" maxlength="14"></label>
+          <label class="f"><span>연락처</span><input type="tel" id="in_phone" inputmode="tel"></label>
+          <label class="f"><span>직업 / 근무처</span><input type="text" id="in_job"></label>
+          <label class="f" style="grid-column:1/-1"><span>주소</span><input type="text" id="in_addr"></label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2><i class="dot"></i>계약 정보</h2>
+        <div class="grid two">
+          <label class="f"><span>증권번호</span><input type="text" id="co_policy" inputmode="numeric"></label>
+          <label class="f"><span>상품명</span><input type="text" id="co_product"></label>
+          <label class="f"><span>계약자 성명</span><input type="text" id="ph_name"></label>
+          <label class="f"><span>계약자 연락처</span><input type="tel" id="ph_phone"></label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2><i class="dot"></i>사고 · 청구 내용</h2>
+        <div class="grid two">
+          <label class="f"><span>사고유형 <b>*</b></span>
+            <select id="inc_type">
+              <option value="disease">질병</option><option value="injury">상해</option>
+              <option value="traffic">교통사고</option><option value="other">기타</option>
+            </select>
+          </label>
+          <label class="f"><span>사고일자 <b>*</b></span><input type="date" id="inc_date"></label>
+          <label class="f"><span>사고 시각</span><input type="time" id="inc_time"></label>
+          <label class="f"><span>병원 / 의료기관</span><input type="text" id="inc_hospital"></label>
+          <label class="f" style="grid-column:1/-1"><span>진단명 (청구사유) <b>*</b></span>
+            <input type="text" id="inc_diagnosis" placeholder="예: 상세불명의 급성 기관지염 (J20.9)"></label>
+          <label class="f" style="grid-column:1/-1"><span>사고 경위 · 청구 내용</span>
+            <textarea id="inc_desc" placeholder="언제, 어떤 증상으로 어느 병원에서 진료·입원했는지 적어 주세요."></textarea></label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2><i class="dot"></i>보험금 수령 계좌</h2>
+        <div class="grid two">
+          <label class="f"><span>은행</span><input type="text" id="ac_bank" placeholder="예: 국민은행"></label>
+          <label class="f"><span>계좌번호</span><input type="text" id="ac_number" inputmode="numeric"></label>
+          <label class="f"><span>예금주</span><input type="text" id="ac_holder"></label>
+          <label class="f"><span>예금주 관계</span><input type="text" id="ac_relation" placeholder="본인"></label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2><i class="dot"></i>수익자 <small>해당하는 경우만</small></h2>
+        <div class="grid three">
+          <label class="f"><span>수익자 성명</span><input type="text" id="bn_name"></label>
+          <label class="f"><span>관계</span><input type="text" id="bn_relation"></label>
+          <label class="f"><span>생년월일</span><input type="tel" id="bn_rrn" inputmode="numeric" placeholder="000000"></label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2><i class="dot"></i>개인정보 동의</h2>
+        <label class="check"><input type="checkbox" id="cs_collect" checked>
+          <span>개인(신용)정보 수집·이용 동의 <b style="color:var(--bad)">(필수)</b>
+            <small>보험금 지급 심사·보험사고 조사를 위해 청구인·피보험자 정보를 처리합니다.</small></span></label>
+        <label class="check"><input type="checkbox" id="cs_provide" checked>
+          <span>개인(신용)정보 제3자 제공 동의 <b style="color:var(--bad)">(필수)</b>
+            <small>보험사·손해사정사·의료기관 등에 청구 심사에 필요한 범위에서 제공합니다.</small></span></label>
+        <label class="check"><input type="checkbox" id="cs_sensitive" checked>
+          <span>민감정보(진료·건강) 처리 동의 <b style="color:var(--bad)">(필수)</b></span></label>
+        <label class="check"><input type="checkbox" id="cs_unique" checked>
+          <span>고유식별정보(주민등록번호) 처리 동의 <b style="color:var(--bad)">(필수)</b></span></label>
+      </div>
+    </section>
+
+    <!-- 2. 서류 -->
+    <section class="step" id="step2">
+      <div class="card">
+        <h2><i class="dot"></i>청구서 외 서류 <small>여러 개 선택 가능</small></h2>
+        <div class="drop" id="drop">
+          <div class="ico">📎</div>
+          <b>파일을 끌어다 놓거나 눌러서 선택</b>
+          진단서 · 입퇴원확인서 · 진료비영수증 · 신분증 · 통장사본<br>
+          <span style="font-size:11.5px">JPG · PNG · WEBP · PDF (개당 20MB, 최대 20개)</span>
+          <div style="margin-top:12px"><button class="btn small light" id="pickBtn" type="button">파일 열기</button></div>
+          <input type="file" id="fileInput" multiple accept="image/*,application/pdf" hidden>
+        </div>
+        <ul class="files" id="files"></ul>
+        <div class="hint" id="filesHint">첨부한 순서대로 청구서류 PDF에 합쳐집니다. 위·아래 버튼으로 순서를 바꿀 수 있습니다.</div>
+      </div>
+      <div class="note info">개인정보가 담긴 서류는 이 링크의 담당 설계사에게만 전달됩니다. PDF는 생성 후 24시간이 지나면 서버에서 자동 삭제됩니다.</div>
+    </section>
+
+    <!-- 3. 서명 -->
+    <section class="step" id="step3">
+      <div class="card">
+        <h2><i class="dot"></i>자필서명 <small>손가락 또는 마우스</small></h2>
+        <div class="padwrap">
+          <canvas id="pad"></canvas>
+          <div class="ph" id="padPh">여기에 서명해 주세요</div>
+        </div>
+        <div class="padbar">
+          <button class="btn light" id="undoBtn" type="button">↶ 되돌리기</button>
+          <button class="btn light" id="clearBtn" type="button">지우기</button>
+        </div>
+        <div class="hint">청구인 본인이 직접 서명해야 합니다. 서명은 청구서 서명란에 그대로 들어갑니다.</div>
+      </div>
+      <div class="note warn">대리 서명은 보험금 지급 거절 사유가 될 수 있습니다. 법정대리인의 경우 관계를 확인할 수 있는 서류를 함께 첨부해 주세요.</div>
+    </section>
+
+    <!-- 4. PDF -->
+    <section class="step" id="step4">
+      <div class="card">
+        <h2><i class="dot"></i>PDF 만들기 <small>3종 자동 생성</small></h2>
+        <div class="kv"><span>보험사</span><b id="sumCarrier">-</b></div>
+        <div class="kv"><span>청구인</span><b id="sumClaimant">-</b></div>
+        <div class="kv"><span>첨부 서류</span><b id="sumFiles">0개</b></div>
+        <div class="kv"><span>서명</span><b id="sumSign">미완료</b></div>
+        <div style="margin-top:14px"><button class="btn" id="buildBtn" type="button" style="width:100%">PDF 3종 만들기</button></div>
+        <div id="buildMsg" style="margin-top:10px"></div>
+      </div>
+      <div id="pdfResult"></div>
+      <details class="srv"><summary>서버 연결 설정 (담당자용)</summary>
+        <div class="hint">링크에 서버 주소가 없을 때만 입력하세요.</div>
+        <input type="text" id="apiInput" placeholder="https://xxxx.trycloudflare.com">
+      </details>
+    </section>
+
+    <!-- 5. 팩스 -->
+    <section class="step" id="step5">
+      <div class="card">
+        <h2><i class="dot"></i>받는 곳 <small>보험사 청구 팩스</small></h2>
+        <label class="f"><span>보험회사</span>
+          <select id="faxCarrier"><option value="">선택해 주세요</option></select>
+        </label>
+        <label class="f" style="margin-top:10px"><span>수신 팩스번호 <b>*</b></span>
+          <input type="tel" id="faxTo" inputmode="tel" placeholder="0505-000-0000">
+        </label>
+        <div class="hint" id="faxToHint">보험사를 선택하면 대표 청구 팩스번호가 자동으로 채워집니다. 필요하면 직접 수정할 수 있습니다.</div>
+      </div>
+
+      <div class="card">
+        <h2><i class="dot"></i>보낼 PDF</h2>
+        <div class="seg" id="kindSeg">
+          <label><input type="radio" name="kind" value="combined" checked><span>합본 (권장)</span></label>
+          <label><input type="radio" name="kind" value="claim"><span>청구서만</span></label>
+          <label><input type="radio" name="kind" value="docs"><span>청구서류만</span></label>
+        </div>
+        <div class="kv" style="margin-top:6px"><span>쪽수</span><b id="faxPages">-</b></div>
+        <div class="kv"><span>예상 요금</span><b id="faxCost">-</b></div>
+      </div>
+
+      <div class="card">
+        <h2><i class="dot"></i>보내는 사람</h2>
+        <div class="grid two">
+          <label class="f"><span>발신자 이름</span><input type="text" id="faxFromName" placeholder="예: 프라임에셋 박성현"></label>
+          <label class="f"><span>발신자 연락처</span><input type="tel" id="faxFromNumber" inputmode="tel"></label>
+          <label class="f" style="grid-column:1/-1"><span>메모 (선택)</span><input type="text" id="faxMemo" placeholder="예: 2026-11-20 본한방병원 외래"></label>
+        </div>
+      </div>
+
+      <div id="faxResult"></div>
+      <div class="note info" id="faxModeNote">전송은 보낸 뒤 보험사 고객센터에서 접수 여부를 확인해 주세요. 팩스는 도달 확인이 되지 않습니다.</div>
+      <div style="margin-top:6px"><button class="btn" id="faxBtn" type="button" style="width:100%">팩스 전송</button></div>
+    </section>
+
+    <div class="foot">뚜둔랩스 · 청구서 링크<br>본 화면에서 입력한 정보는 PDF 생성과 팩스 전송 목적으로만 사용됩니다.</div>
+  </main>
+
+  <div class="actions">
+    <button class="btn ghost" id="prevBtn" type="button">이전</button>
+    <button class="btn" id="nextBtn" type="button">다음</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ── 링크 파라미터: ?t=토큰&api=서버  또는  #t=토큰&api=서버
+  function params(){
+    var p = new URLSearchParams(location.search);
+    if (!p.get("t") && location.hash){
+      var h = location.hash.replace(/^#/, "");
+      var hp = new URLSearchParams(h);
+      hp.forEach(function(v,k){ if(!p.get(k)) p.set(k,v); });
+    }
+    return p;
+  }
+  var P = params();
+  var TOKEN = P.get("t") || "";
+  var API = (P.get("api") || "").replace(/\/+$/,"");
+  if (!API && TOKEN) API = localStorage.getItem("claim_api") || "";
+  if (API) localStorage.setItem("claim_api", API);
+
+  var $ = function(id){ return document.getElementById(id); };
+  var state = { step:1, carrier:null, carriers:[], files:[], built:null, apiOk:false, faxMode:"dry_run" };
+
+  function toast(msg){
+    var t = $("toast"); t.textContent = msg; t.classList.add("on");
+    clearTimeout(t._tm); t._tm = setTimeout(function(){ t.classList.remove("on"); }, 2400);
+  }
+  function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+  function bytes(n){
+    if (n < 1024) return n + "B";
+    if (n < 1024*1024) return (n/1024).toFixed(0) + "KB";
+    return (n/1024/1024).toFixed(1) + "MB";
+  }
+  function apiBase(){
+    if (API) return API;
+    if (/github\.io$/.test(location.hostname)) return "";
+    return "";   // 같은 출처(릴레이가 페이지를 서빙하는 경우) — 상대경로 사용
+  }
+  function apiUrl(path){
+    var b = apiBase();
+    return (b ? b : "") + path;
+  }
+
+  // ── 단계 이동
+  function go(n){
+    n = Math.max(1, Math.min(5, n));
+    state.step = n;
+    document.querySelectorAll(".step").forEach(function(s){ s.classList.toggle("on", s.id === "step"+n); });
+    document.querySelectorAll("#tabs button").forEach(function(b){
+      var k = +b.dataset.step;
+      b.classList.toggle("on", k === n);
+      b.classList.toggle("done", k < n);
+    });
+    $("prevBtn").style.display = n === 1 ? "none" : "";
+    $("nextBtn").textContent = n === 3 ? "서명 확인" : (n === 4 ? "팩스로 보내기" : "다음");
+    if (n === 4) refreshSummary();
+    if (n === 5) refreshFax();
+    window.scrollTo({top:0, behavior:"smooth"});
+  }
+  document.querySelectorAll("#tabs button").forEach(function(b){
+    b.addEventListener("click", function(){ go(+b.dataset.step); });
+  });
+  $("prevBtn").addEventListener("click", function(){ go(state.step-1); });
+  $("nextBtn").addEventListener("click", function(){
+    if (state.step === 1){ if (!validateStep1()) return; }
+    if (state.step === 3){ if (!pad.isEmpty()) state.signature = pad.toDataURL(); if (!state.signature){ toast("자필서명을 해 주세요."); return; } }
+    go(state.step+1);
+  });
+
+  // ── 보험사 목록
+  function fillCarrierSelect(sel, items){
+    items.forEach(function(it){
+      var o = document.createElement("option");
+      o.value = it.id; o.textContent = it.name + (it.fax ? "" : " (팩스 없음)");
+      sel.appendChild(o);
+    });
+    var etc = document.createElement("option"); etc.value = "__custom"; etc.textContent = "기타 (직접 입력)";
+    sel.appendChild(etc);
+  }
+  function loadCarriers(){
+    var local = "carriers.json";
+    fetch(apiUrl("/claim/api/carriers"), {cache:"no-store"})
+      .then(function(r){ if(!r.ok) throw 0; return r.json(); })
+      .then(function(d){ state.apiOk = true; if (d.fax_mode) state.faxMode = d.fax_mode; setCarriers(d.items || []); })
+      .catch(function(){
+        return fetch(local, {cache:"no-store"}).then(function(r){ if(!r.ok) throw 0; return r.json(); })
+          .then(function(d){ setCarriers(d.items || []); }).catch(function(){ setCarriers(defaultCarriers); });
+      });
+  }
+  function setCarriers(items){
+    state.carriers = items;
+    fillCarrierSelect($("carrier"), items);
+    fillCarrierSelect($("faxCarrier"), items);
+    if (P.get("carrier")) { $("carrier").value = P.get("carrier"); onCarrier(); }
+    if (P.get("claimant")) { $("cl_name").value = P.get("claimant"); }
+  }
+  var defaultCarriers = [
+    {id:"samsung_nonlife",name:"삼성화재",fax:"0505-162-0872"},
+    {id:"kb_nonlife",name:"KB손해보험",fax:"0505-136-6500"},
+    {id:"db_nonlife",name:"DB손해보험",fax:"0505-181-4862"},
+    {id:"hyundai_nonlife",name:"현대해상",fax:"0507-774-6060"},
+    {id:"meritz_nonlife",name:"메리츠화재",fax:"0505-021-3400"},
+    {id:"life-kyobo",name:"교보생명",fax:""}
+  ];
+
+  function onCarrier(){
+    var id = $("carrier").value;
+    var c = state.carriers.filter(function(x){ return x.id === id; })[0] || null;
+    state.carrier = c;
+    $("carrierBox").style.display = c ? "" : "none";
+    $("customWrap").style.display = (id === "__custom") ? "" : "none";
+    $("chip").textContent = c ? c.name : (id === "__custom" ? "기타" : "보험사 선택");
+    if (!c) return;
+    var num = c.fax || "";
+    $("faxShow").textContent = num || "고객센터 문의";
+    var flag = $("faxFlag");
+    if (c.faxKind === "fixed") { flag.className = "flag ok"; flag.textContent = "대표 청구팩스"; }
+    else if (c.faxKind === "virtual") { flag.className = "flag warn"; flag.textContent = "가상팩스 발급"; }
+    else if (c.faxKind === "app_only") { flag.className = "flag warn"; flag.textContent = "모바일 청구 전용"; }
+    else { flag.className = "flag warn"; flag.textContent = "고객센터 문의"; }
+    var notes = [];
+    if (c.faxNote) notes.push(c.faxNote);
+    if (c.limit) notes.push("팩스 접수 한도 " + c.limit);
+    if (c.cs) notes.push("고객센터 " + c.cs);
+    $("faxNote").innerHTML = notes.map(esc).join(" · ");
+    var fs = $("faxCarrier"); if (fs.value !== id) fs.value = id;
+    if (num) { $("faxTo").value = num; }
+    $("faxToHint").textContent = num
+      ? "보험사 대표 청구 팩스번호를 자동으로 채웠습니다. 필요하면 직접 수정하세요."
+      : "이 보험사는 대표 팩스가 없습니다. 고객센터에서 번호를 안내받아 입력해 주세요.";
+  }
+  $("carrier").addEventListener("change", onCarrier);
+  $("faxCarrier").addEventListener("change", function(){
+    $("carrier").value = this.value; onCarrier();
+  });
+
+  // ── 입력 자동 포맷
+  function fmtRRN(el){
+    el.addEventListener("input", function(){
+      var d = this.value.replace(/\D/g,"").slice(0,13);
+      this.value = d.length > 6 ? d.slice(0,6) + "-" + d.slice(6) : d;
+    });
+  }
+  function fmtPhone(el){
+    el.addEventListener("input", function(){
+      var d = this.value.replace(/\D/g,"").slice(0,11);
+      if (d.length > 7) this.value = d.slice(0,3) + "-" + d.slice(3, d.length-4) + "-" + d.slice(-4);
+      else if (d.length > 3) this.value = d.slice(0,3) + "-" + d.slice(3);
+      else this.value = d;
+    });
+  }
+  ["cl_rrn","in_rrn"].forEach(function(id){ fmtRRN($(id)); });
+  ["cl_phone","in_phone","ph_phone","faxFromNumber","faxTo"].forEach(function(id){ fmtPhone($(id)); });
+
+  $("ins_same").addEventListener("change", function(){
+    $("insFields").style.display = this.checked ? "none" : "";
+  });
+
+  function validateStep1(){
+    if (!$("carrier").value) { toast("보험사를 선택해 주세요."); go(1); return false; }
+    if ($("carrier").value === "__custom" && !$("carrierName").value.trim()) { toast("보험회사명을 입력해 주세요."); return false; }
+    if (!$("cl_name").value.trim()) { toast("청구인 성명을 입력해 주세요."); return false; }
+    if (!$("cl_phone").value.replace(/\D/g,"")) { toast("청구인 연락처를 입력해 주세요."); return false; }
+    if ($("ins_same").checked) { $("in_name").value = $("cl_name").value; }
+    if (!$("in_name").value.trim()) { toast("피보험자 성명을 입력해 주세요."); return false; }
+    if (!$("inc_date").value) { toast("사고일자를 입력해 주세요."); return false; }
+    if (!$("inc_diagnosis").value.trim() && !$("inc_desc").value.trim()) { toast("진단명 또는 청구사유를 입력해 주세요."); return false; }
+    if (!$("cs_collect").checked) { toast("개인정보 수집·이용 동의가 필요합니다."); return false; }
+    return true;
+  }
+
+  // ── 파일 첨부
+  var drop = $("drop"), input = $("fileInput");
+  $("pickBtn").addEventListener("click", function(e){ e.stopPropagation(); input.click(); });
+  drop.addEventListener("click", function(){ input.click(); });
+  ["dragenter","dragover"].forEach(function(ev){
+    drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.add("over"); });
+  });
+  ["dragleave","drop"].forEach(function(ev){
+    drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.remove("over"); });
+  });
+  drop.addEventListener("drop", function(e){
+    if (e.dataTransfer && e.dataTransfer.files) addFiles(e.dataTransfer.files);
+  });
+  input.addEventListener("change", function(){ addFiles(this.files); this.value = ""; });
+
+  var MAX_ONE = 20*1024*1024, MAX_N = 20;
+  function addFiles(list){
+    var arr = Array.prototype.slice.call(list);
+    if (state.files.length + arr.length > MAX_N) { toast("첨부는 최대 " + MAX_N + "개까지 가능합니다."); arr = arr.slice(0, MAX_N - state.files.length); }
+    var pending = 0;
+    arr.forEach(function(f){
+      var okType = /^image\//.test(f.type) || f.type === "application/pdf" || /\.(jpe?g|png|webp|pdf|heic|heif)$/i.test(f.name);
+      if (!okType) { toast(f.name + " — 이미지/PDF만 첨부할 수 있습니다."); return; }
+      if (f.size > MAX_ONE) { toast(f.name + " — 20MB를 넘습니다."); return; }
+      pending++;
+      var reader = new FileReader();
+      reader.onload = function(){
+        state.files.push({name:f.name, mime:f.type || guessMime(f.name), size:f.size,
+                          data:reader.result, url:(/^image\//.test(f.type) ? reader.result : "")});
+        pending--;
+        if (pending === 0) { renderFiles(); }
+      };
+      reader.onerror = function(){ pending--; toast(f.name + " 읽기 실패"); };
+      reader.readAsDataURL(f);
+    });
+  }
+  function guessMime(n){ return /\.pdf$/i.test(n) ? "application/pdf" : "image/jpeg"; }
+
+  function renderFiles(){
+    var ul = $("files"); ul.innerHTML = "";
+    state.files.forEach(function(f, i){
+      var li = document.createElement("li");
+      li.innerHTML =
+        '<div class="th">' + (f.url ? '<img src="'+f.url+'" alt="">' : 'PDF') + '</div>' +
+        '<div class="meta"><b>'+esc(f.name)+'</b><small>'+bytes(f.size)+' · '+(i+1)+'번째</small></div>' +
+        '<div class="ops">' +
+          '<button type="button" data-op="up" data-i="'+i+'" title="위로">↑</button>' +
+          '<button type="button" data-op="down" data-i="'+i+'" title="아래로">↓</button>' +
+          '<button type="button" class="del" data-op="del" data-i="'+i+'" title="삭제">✕</button>' +
+        '</div>';
+      ul.appendChild(li);
+    });
+    ul.querySelectorAll("button").forEach(function(b){
+      b.addEventListener("click", function(){
+        var i = +b.dataset.i, op = b.dataset.op;
+        if (op === "del") state.files.splice(i,1);
+        if (op === "up" && i > 0) { var t = state.files[i-1]; state.files[i-1] = state.files[i]; state.files[i] = t; }
+        if (op === "down" && i < state.files.length-1) { var t2 = state.files[i+1]; state.files[i+1] = state.files[i]; state.files[i] = t2; }
+        renderFiles();
+      });
+    });
+    $("filesHint").textContent = state.files.length
+      ? state.files.length + "개 첨부 · 위에서부터 순서대로 합쳐집니다."
+      : "첨부한 순서대로 청구서류 PDF에 합쳐집니다. 위·아래 버튼으로 순서를 바꿀 수 있습니다.";
+  }
+
+  // ── 서명 패드
+  function SignaturePad(canvas){
+    var ctx = canvas.getContext("2d"), dpr = Math.max(1, window.devicePixelRatio || 1);
+    var strokes = [], cur = null, drawing = false;
+    function resize(){
+      var r = canvas.getBoundingClientRect();
+      canvas.width = Math.round(r.width * dpr);
+      canvas.height = Math.round(r.height * dpr);
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+      ctx.lineCap = "round"; ctx.lineJoin = "round";
+      redraw();
+    }
+    function pt(e){
+      var r = canvas.getBoundingClientRect();
+      var x = (e.clientX != null ? e.clientX : 0) - r.left;
+      var y = (e.clientY != null ? e.clientY : 0) - r.top;
+      var p = e.pressure && e.pressure > 0 ? e.pressure : 0.5;
+      return {x:x, y:y, p:p};
+    }
+    function widthFor(p){ return 1.1 + p * 2.4; }
+    function redraw(){
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      strokes.forEach(function(st){ drawStroke(st); });
+      if (cur) drawStroke(cur);
+    }
+    function drawStroke(st){
+      var pts = st.pts;
+      if (pts.length < 2){
+        ctx.beginPath(); ctx.fillStyle = "#12202f";
+        ctx.arc(pts[0].x, pts[0].y, widthFor(pts[0].p)/2, 0, Math.PI*2); ctx.fill(); return;
+      }
+      for (var i=1;i<pts.length;i++){
+        var mid = {x:(pts[i-1].x+pts[i].x)/2, y:(pts[i-1].y+pts[i].y)/2};
+        ctx.beginPath();
+        ctx.strokeStyle = "#12202f";
+        ctx.lineWidth = widthFor(pts[i].p);
+        ctx.moveTo(i===1 ? pts[0].x : mid.x, i===1 ? pts[0].y : mid.y);
+        if (i===1) ctx.lineTo(mid.x, mid.y);
+        else ctx.quadraticCurveTo(pts[i-1].x, pts[i-1].y, mid.x, mid.y);
+        ctx.stroke();
+      }
+    }
+    function start(e){
+      if (e.button != null && e.button !== 0) return;
+      e.preventDefault(); canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId);
+      drawing = true; cur = {pts:[pt(e)]}; $("padPh").style.display = "none";
+      redraw();
+    }
+    function move(e){
+      if (!drawing) return;
+      e.preventDefault();
+      var p = pt(e), last = cur.pts[cur.pts.length-1];
+      if (Math.abs(p.x-last.x) + Math.abs(p.y-last.y) < 1.2) return;
+      cur.pts.push(p);
+      redraw();
+    }
+    function end(e){
+      if (!drawing) return;
+      drawing = false;
+      if (cur && cur.pts.length) strokes.push(cur);
+      cur = null; redraw();
+    }
+    canvas.addEventListener("pointerdown", start);
+    canvas.addEventListener("pointermove", move);
+    canvas.addEventListener("pointerup", end);
+    canvas.addEventListener("pointercancel", end);
+    canvas.addEventListener("pointerleave", function(e){ if (drawing && e.pointerType === "mouse") end(e); });
+    window.addEventListener("resize", function(){ setTimeout(resize, 120); });
+    resize();
+    return {
+      isEmpty: function(){ return strokes.length === 0; },
+      undo: function(){ strokes.pop(); redraw(); if (!strokes.length) $("padPh").style.display = ""; },
+      clear: function(){ strokes = []; cur = null; redraw(); $("padPh").style.display = ""; },
+      toDataURL: function(){
+        if (!strokes.length) return "";
+        // 여백 자르기
+        var minX=1e9,minY=1e9,maxX=-1e9,maxY=-1e9;
+        strokes.forEach(function(st){ st.pts.forEach(function(p){
+          if (p.x<minX) minX=p.x; if (p.y<minY) minY=p.y;
+          if (p.x>maxX) maxX=p.x; if (p.y>maxY) maxY=p.y; }); });
+        var pad = 12, w = Math.max(60, maxX-minX+pad*2), h = Math.max(40, maxY-minY+pad*2);
+        var out = document.createElement("canvas");
+        var scale = Math.min(3, Math.max(2, 900 / Math.max(w,1)));
+        out.width = Math.round(w*scale); out.height = Math.round(h*scale);
+        var c2 = out.getContext("2d");
+        c2.setTransform(scale,0,0,scale,-minX*scale+pad*scale,-minY*scale+pad*scale);
+        c2.lineCap="round"; c2.lineJoin="round";
+        strokes.forEach(function(st){
+          var pts = st.pts;
+          if (pts.length === 1){ c2.beginPath(); c2.fillStyle="#12202f"; c2.arc(pts[0].x,pts[0].y,widthFor(pts[0].p)/2,0,Math.PI*2); c2.fill(); return; }
+          for (var i=1;i<pts.length;i++){
+            var mid = {x:(pts[i-1].x+pts[i].x)/2, y:(pts[i-1].y+pts[i].y)/2};
+            c2.beginPath(); c2.strokeStyle="#12202f"; c2.lineWidth=widthFor(pts[i].p);
+            c2.moveTo(i===1?pts[0].x:mid.x, i===1?pts[0].y:mid.y);
+            if (i===1) c2.lineTo(mid.x, mid.y); else c2.quadraticCurveTo(pts[i-1].x, pts[i-1].y, mid.x, mid.y);
+            c2.stroke();
+          }
+        });
+        return out.toDataURL("image/png");
+      }
+    };
+  }
+  var pad = SignaturePad($("pad"));
+  $("undoBtn").addEventListener("click", function(){ pad.undo(); state.signature = pad.isEmpty() ? "" : pad.toDataURL(); });
+  $("clearBtn").addEventListener("click", function(){ pad.clear(); state.signature = ""; });
+
+  // ── 요약 / PDF 생성
+  function val(id){ return ($(id).value || "").trim(); }
+  function collect(){
+    if (!validateStep1()) throw new Error("입력값을 확인해 주세요.");
+    if (!state.signature){ var s = pad.isEmpty() ? "" : pad.toDataURL(); state.signature = s; }
+    if (!state.signature) throw new Error("자필서명이 없습니다. 3단계에서 서명해 주세요.");
+    var id = $("carrier").value;
+    var same = $("ins_same").checked;
+    return {
+      t: TOKEN,
+      carrier: id === "__custom" ? "" : id,
+      carrierName: id === "__custom" ? val("carrierName") : "",
+      relationship: val("relationship"),
+      claimant: {name:val("cl_name"), rrn:val("cl_rrn"), phone:val("cl_phone"), address:val("cl_addr")},
+      insured: {
+        sameAsClaimant: same, name: same ? val("cl_name") : val("in_name"),
+        rrn: same ? val("cl_rrn") : val("in_rrn"), phone: same ? val("cl_phone") : val("in_phone"),
+        address: same ? val("cl_addr") : val("in_addr"), job: val("in_job")
+      },
+      policyholder: {name: val("ph_name") || val("cl_name"), phone: val("ph_phone") || val("cl_phone")},
+      beneficiary: {name:val("bn_name"), relation:val("bn_relation"), rrn:val("bn_rrn")},
+      contract: {policyNo:val("co_policy"), product:val("co_product")},
+      incident: {type:val("inc_type"), date:val("inc_date"), time:val("inc_time"), hospital:val("inc_hospital"),
+                 diagnosis:val("inc_diagnosis"), description:val("inc_desc")},
+      account: {bank:val("ac_bank"), number:val("ac_number"), holder:val("ac_holder"), relation:val("ac_relation")},
+      consent: {collect:$("cs_collect").checked, provide:$("cs_provide").checked,
+                sensitive:$("cs_sensitive").checked, unique:$("cs_unique").checked},
+      signature: state.signature,
+      attachments: state.files.map(function(f){ return {name:f.name, mime:f.mime, data:f.data}; })
+    };
+  }
+  function refreshSummary(){
+    var c = state.carrier;
+    $("sumCarrier").textContent = c ? c.name : ($("carrier").value === "__custom" ? val("carrierName") : "-");
+    $("sumClaimant").textContent = val("cl_name") || "-";
+    $("sumFiles").textContent = state.files.length + "개";
+    var signed = state.signature || (!pad.isEmpty());
+    $("sumSign").textContent = signed ? "완료" : "미완료";
+    $("sumSign").style.color = signed ? "var(--ok)" : "var(--bad)";
+    if (state.built) renderPdfResult(state.built);
+  }
+  function buildMsg(html, cls){
+    $("buildMsg").innerHTML = html ? '<div class="note '+(cls||"info")+'">'+html+'</div>' : "";
+  }
+  $("buildBtn").addEventListener("click", function(){
+    var body;
+    try { body = collect(); } catch(e){ toast(e.message); return; }
+    var btn = this;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spin"></span>PDF 만드는 중…';
+    buildMsg("");
+    fetch(apiUrl("/claim/api/build"), {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify(body)
+    }).then(function(r){
+      return r.json().catch(function(){ throw new Error("서버 응답을 읽지 못했습니다."); })
+        .then(function(d){ if (!r.ok || d.ok === false) throw new Error(d.message || ("오류 " + r.status)); return d; });
+    }).then(function(d){
+      state.built = d;
+      buildMsg("PDF 3종을 만들었습니다. 미리보기로 확인한 뒤 팩스로 보내세요.", "ok");
+      renderPdfResult(d);
+      go(4);
+    }).catch(function(err){
+      var hint = "";
+      if (!apiBase()) hint = " 링크에 서버 주소가 없습니다. 담당 설계사에게 새 링크를 요청해 주세요.";
+      buildMsg(esc(err.message) + esc(hint), "bad");
+    }).then(function(){
+      btn.disabled = false; btn.textContent = "PDF 3종 만들기";
+    });
+  });
+
+  function renderPdfResult(d){
+    var box = $("pdfResult");
+    var names = {claim:"① 청구서 PDF", docs:"② 청구서류 PDF", combined:"③ 청구서 + 청구서류 합본"};
+    var keys = ["claim","docs","combined"];
+    var html = '<div class="card"><h2><i class="dot"></i>생성된 PDF <small>'+esc(d.created||"")+'</small></h2>';
+    if (d.mode === "standard") {
+      html += '<div class="note warn">표준 청구서 양식으로 만들었습니다. 보험사 공식 양식이 준비된 보험사는 자동으로 공식 양식에 작성됩니다.</div>';
+    } else {
+      html += '<div class="note ok">보험사 공식 양식에 자동으로 작성했습니다. 접수 전 담당 설계사가 한 번 더 확인합니다.</div>';
+    }
+    if (d.warnings && d.warnings.length){
+      html += '<div class="note warn">' + d.warnings.map(esc).join("<br>") + '</div>';
+    }
+    keys.forEach(function(k){
+      var f = d.files[k]; if (!f) return;
+      html += '<div class="pdfcard"><div class="top"><div class="ic">PDF</div><div>' +
+        '<b>'+names[k]+'</b><div class="s">'+f.pages+'쪽 · '+bytes(f.bytes)+'</div></div></div>' +
+        '<div class="btns"><a href="'+esc(f.view)+'" target="_blank" rel="noopener">미리보기</a>' +
+        '<a class="pri" href="'+esc(f.download)+'">다운로드</a></div></div>';
+    });
+    html += '</div>';
+    box.innerHTML = html;
+  }
+
+  // ── 팩스
+  function refreshFax(){
+    if (state.carrier && state.carrier.fax && !$("faxTo").value) $("faxTo").value = state.carrier.fax;
+    var kind = document.querySelector('input[name=kind]:checked').value;
+    var f = state.built && state.built.files ? state.built.files[kind] : null;
+    $("faxPages").textContent = f ? f.pages + "쪽" : "-";
+    $("faxCost").textContent = f ? (f.pages * 76).toLocaleString() + "원 (장당 76원 기준)" : "-";
+  }
+  document.querySelectorAll('input[name=kind]').forEach(function(r){ r.addEventListener("change", refreshFax); });
+  $("faxTo").addEventListener("input", refreshFax);
+
+  $("faxBtn").addEventListener("click", function(){
+    if (!state.built){ toast("먼저 PDF를 만들어 주세요."); go(4); return; }
+    var to = $("faxTo").value.replace(/\D/g,"");
+    if (to.length < 9){ toast("수신 팩스번호를 확인해 주세요."); return; }
+    var kind = document.querySelector('input[name=kind]:checked').value;
+    var body = {t:TOKEN, job:state.built.job, kind:kind, to:to,
+                fromName:val("faxFromName"), fromNumber:val("faxFromNumber"), memo:val("faxMemo")};
+    var btn = this;
+    btn.disabled = true; btn.innerHTML = '<span class="spin"></span>전송 중…';
+    fetch(apiUrl("/claim/api/fax"), {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)})
+      .then(function(r){ return r.json().then(function(d){ if (!r.ok || d.ok === false) throw new Error(d.message || ("오류 "+r.status)); return d; }); })
+      .then(function(d){
+        var cls = d.status === "sent" ? "ok" : (d.status === "failed" ? "bad" : "info");
+        var title = d.status === "dry_run" ? "연습 모드 결과" : (d.status === "queued" ? "전송 대기열 등록" : (d.status === "sent" ? "전송 완료" : "전송 실패"));
+        $("faxResult").innerHTML = '<div class="card"><h2><i class="dot"></i>팩스 전송 결과</h2>' +
+          '<div class="note '+cls+'"><b>'+title+'</b><br>'+esc(d.message||"")+'</div>' +
+          '<div class="kv"><span>수신</span><b>'+esc(d.to)+'</b></div>' +
+          '<div class="kv"><span>보낸 PDF</span><b>'+d.pages+'쪽 · '+esc(d.kind)+'</b></div>' +
+          '<div class="kv"><span>예상 요금</span><b>'+Number(d.estimate||0).toLocaleString()+'원</b></div>' +
+          '<div class="kv"><span>접수 시각</span><b>'+esc(d.sentAt||"")+'</b></div></div>';
+      })
+      .catch(function(err){
+        $("faxResult").innerHTML = '<div class="note bad">'+esc(err.message)+'</div>';
+      })
+      .then(function(){ btn.disabled = false; btn.textContent = "팩스 전송"; });
+  });
+
+  // ── 서버 연결 설정
+  $("apiInput").value = API;
+  $("apiInput").addEventListener("change", function(){
+    API = this.value.trim().replace(/\/+$/,"");
+    localStorage.setItem("claim_api", API);
+    toast("서버 주소를 저장했습니다.");
+    loadCarriers();
+  });
+
+  // ── 시작
+  loadCarriers();
+  if (TOKEN){
+    fetch(apiUrl("/claim/api/session?t=" + encodeURIComponent(TOKEN)), {cache:"no-store"})
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        if (d.valid === false){
+          var n = document.createElement("div");
+          n.className = "note bad";
+          n.style.margin = "0 14px";
+          n.innerHTML = "<b>링크가 만료되었습니다.</b><br>" + esc(d.message || "") +
+            "<br>담당 설계사에게 새 링크를 요청해 주세요.";
+          document.querySelector("main").prepend(n);
+        }
+      }).catch(function(){});
+  }
+  setTimeout(function(){ if (TOKEN && !API) toast("서버 주소가 없습니다. 4단계의 서버 설정을 확인하세요."); }, 1200);
+})();
+</script>
+</body>
+</html>
