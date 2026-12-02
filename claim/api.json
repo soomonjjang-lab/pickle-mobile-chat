@@ -1,0 +1,5 @@
+{
+ "api": "https://fewer-winners-inquire-cyber.trycloudflare.com",
+ "updated": "2026-12-02T13:50:00+09:00",
+ "note": "청구서 링크가 자동으로 붙는 서버 주소. 노트북 pams_relay 터널 주소가 바뀌면 이 파일만 고치면 됩니다."
+}

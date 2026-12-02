@@ -136,6 +136,13 @@
   .toast{position:fixed;left:50%;bottom:calc(96px + var(--safe-b));transform:translateX(-50%);background:#12202f;color:#fff;
     font-size:12.8px;padding:10px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:88%}
   .toast.on{opacity:1}
+  .locked{display:none;padding:30px 18px 14px;text-align:center}
+  .locked .ic{font-size:40px;line-height:1}
+  .locked h2{font-size:17.5px;margin:14px 0 10px;line-height:1.4}
+  .locked p{font-size:13px;color:var(--sub);line-height:1.65;margin:0}
+  body.locked .tabs, body.locked .actions, body.locked .step{display:none !important}
+  body.locked .locked{display:block}
+  body.locked .chip{background:#fdeceb;color:#7f1d18}
 </style>
 </head>
 <body>
@@ -159,6 +166,14 @@
   </header>
 
   <main>
+    <!-- 접수 완료(만료) 링크 -->
+    <section class="locked" id="lockedBox">
+      <div class="ic">🔒</div>
+      <h2 id="lockedTitle">이미 접수가 완료되어 만료된 청구 링크입니다</h2>
+      <p id="lockedMsg">이 링크로는 다시 작성하거나 전송할 수 없습니다.<br>새 청구는 담당 설계사에게 새 링크를 요청해 주세요.</p>
+      <div class="foot" id="lockedMeta" style="margin-top:14px"></div>
+    </section>
+
     <!-- 1. 작성 -->
     <section class="step on" id="step1">
       <div class="card">
@@ -360,7 +375,7 @@
       </div>
       <div id="pdfResult"></div>
       <details class="srv"><summary>서버 연결 설정 (담당자용)</summary>
-        <div class="hint">링크에 서버 주소가 없을 때만 입력하세요.</div>
+        <div class="hint">보통은 자동으로 연결됩니다. 서버에 연결되지 않을 때만 주소를 넣어 주세요.</div>
         <input type="text" id="apiInput" placeholder="https://xxxx.trycloudflare.com">
       </details>
     </section>
@@ -400,6 +415,7 @@
       </div>
 
       <div id="faxResult"></div>
+      <div class="note info" id="publicModeNote" style="display:none">공개 테스트 링크입니다 — 실제 팩스는 전송되지 않고 연습 모드로만 처리됩니다.</div>
       <div class="note info" id="faxModeNote">전송은 보낸 뒤 보험사 고객센터에서 접수 여부를 확인해 주세요. 팩스는 도달 확인이 되지 않습니다.</div>
       <div style="margin-top:6px"><button class="btn" id="faxBtn" type="button" style="width:100%">팩스 전송</button></div>
     </section>
@@ -430,12 +446,57 @@
   }
   var P = params();
   var TOKEN = P.get("t") || "";
-  var API = (P.get("api") || "").replace(/\/+$/,"");
-  if (!API && TOKEN) API = localStorage.getItem("claim_api") || "";
-  if (API) localStorage.setItem("claim_api", API);
+
+  // ── 서버 주소 자동 연결
+  //  링크에 ?api= 가 없어도 ① 링크에 실린 주소 ② 사이트에 올려둔 api.json ③ 이 브라우저에서 마지막으로 정상이던 주소
+  //  ④ 기본 주소 순으로 살아 있는 서버를 찾아 붙는다. 링크에 실린 주소가 죽어 있으면 다음 후보로 넘어간다.
+  var DEFAULT_API = "https://fewer-winners-inquire-cyber.trycloudflare.com";   // 2026-12-02 확인
+  function normUrl(u){ return String(u == null ? "" : u).trim().replace(/\/+$/, ""); }
+  var API = normUrl(P.get("api"));
+  var lastGood = "";
+  try { lastGood = normUrl(localStorage.getItem("claim_api")); } catch(e){ lastGood = ""; }
+  function rememberApi(u){
+    if (!u) return;
+    try { localStorage.setItem("claim_api", u); } catch(e){}
+  }
+  function healthOk(base){
+    var opt = {cache:"no-store"}, tm = null;
+    try {
+      var ctl = new AbortController();
+      tm = setTimeout(function(){ try { ctl.abort(); } catch(e){} }, 4000);
+      opt.signal = ctl.signal;
+    } catch(e){}
+    return fetch((base || "") + "/claim/api/health", opt)
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(d){ return !!(d && (d.service === "claim-link" || d.ok === true)); })
+      .catch(function(){ return false; })
+      .then(function(v){ if (tm) clearTimeout(tm); return v; });
+  }
+  // 후보를 차례로 확인해 처음 살아 있는 주소를 쓴다. 하나도 없으면 링크 주소(없으면 기본 주소)를 두고 '연결 안 됨' 상태로 표시.
+  function resolveApi(done){
+    var cands = [];
+    function add(u){ u = normUrl(u); if (u && cands.indexOf(u) < 0) cands.push(u); }
+    add(API); add(lastGood); add(DEFAULT_API);
+    fetch("api.json?v=" + Date.now(), {cache:"no-store"})
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(d){
+        var u = d ? normUrl(d.api || d.public_api || d.endpoint) : "";
+        if (u && cands.indexOf(u) < 0) cands.splice(API ? 1 : 0, 0, u);   // 배포된 최신 주소를 두 번째로
+      })
+      .catch(function(){})
+      .then(function(){
+        if (cands.indexOf("") < 0) cands.push("");   // 같은 출처(릴레이가 페이지를 직접 서빙할 때)
+        var i = 0;
+        (function next(){
+          if (i >= cands.length){ done(API || cands[0] || "", false); return; }
+          var base = cands[i++];
+          healthOk(base).then(function(ok){ if (ok) done(base, true); else next(); });
+        })();
+      });
+  }
 
   var $ = function(id){ return document.getElementById(id); };
-  var state = { step:1, carrier:null, carriers:[], files:[], built:null, apiOk:false, faxMode:"dry_run", minor:false };
+  var state = { step:1, carrier:null, carriers:[], files:[], built:null, apiOk:false, faxMode:"dry_run", minor:false, busy:false, locked:false };
 
   function toast(msg){
     var t = $("toast"); t.textContent = msg; t.classList.add("on");
@@ -448,15 +509,8 @@
     if (n < 1024*1024) return (n/1024).toFixed(0) + "KB";
     return (n/1024/1024).toFixed(1) + "MB";
   }
-  function apiBase(){
-    if (API) return API;
-    if (/github\.io$/.test(location.hostname)) return "";
-    return "";   // 같은 출처(릴레이가 페이지를 서빙하는 경우) — 상대경로 사용
-  }
-  function apiUrl(path){
-    var b = apiBase();
-    return (b ? b : "") + path;
-  }
+  function apiBase(){ return API; }                  // "" 이면 같은 출처
+  function apiUrl(path){ return (API || "") + path; }
 
   // ── 단계 이동
   function go(n){
@@ -1043,30 +1097,77 @@
   function buildMsg(html, cls){
     $("buildMsg").innerHTML = html ? '<div class="note '+(cls||"info")+'">'+html+'</div>' : "";
   }
+
+  // JSON 을 text/plain 으로 보낸다 — GitHub Pages(다른 출처)에서 JSON POST 를 하면 브라우저가 OPTIONS 사전요청을 보내는데,
+  // 서버가 OPTIONS 를 받지 못하는 판이면 본 요청이 아예 막힌다. 서버는 본문을 그대로 JSON 으로 읽으므로 문제 없다.
+  var JSON_POST = {"Content-Type":"text/plain;charset=UTF-8"};
+  function errText(r, d){
+    if (d && d.message) return d.message;
+    if (d && d.error === "already_completed") return "이미 접수가 완료되어 만료된 청구 링크입니다.";
+    return "오류 " + r.status;
+  }
+  function waitingNote(d){
+    var s = (d && d.queue) || {};
+    var n = s.waiting || s.running || 0;
+    return n ? " (앞선 " + n + "건을 처리 중입니다)" : " (앞선 건을 처리 중입니다)";
+  }
+  // 서버에 아직 붙지 못했으면 한 번 더 찾아본다(서버가 방금 켜졌을 때).
+  function ensureApi(cb){
+    if (state.apiOk){ cb(true); return; }
+    resolveApi(function(base, ok){
+      API = base; state.apiOk = ok;
+      if (ok){ rememberApi(base); $("apiInput").value = base; }
+      cb(ok);
+    });
+  }
+  // 이미 접수가 끝난(만료된) 링크 — 작성 화면을 감추고 안내만 보여 준다.
+  function showLocked(d){
+    state.locked = true;
+    try { document.body.classList.add("locked"); } catch(e){}
+    var msg = (d && d.message) || "이미 접수가 완료되어 만료된 청구 링크입니다.";
+    $("lockedMsg").innerHTML = esc(msg) + "<br>새 청구는 담당 설계사에게 새 링크를 요청해 주세요.";
+    var at = d && (d.completedAt || d.completed_at);
+    $("lockedMeta").textContent = at ? ("접수 완료 " + at) : "";
+    toast("이 링크는 만료되었습니다.");
+  }
   $("buildBtn").addEventListener("click", function(){
+    if (state.busy || state.locked) return;
+    var btn = this;
     var body;
     try { body = collect(); } catch(e){ toast(e.message); return; }
-    var btn = this;
+    state.busy = true;
     btn.disabled = true;
     btn.innerHTML = '<span class="spin"></span>PDF 만드는 중…';
     buildMsg("");
-    fetch(apiUrl("/claim/api/build"), {
-      method:"POST", headers:{"Content-Type":"application/json"},
-      body: JSON.stringify(body)
-    }).then(function(r){
-      return r.json().catch(function(){ throw new Error("서버 응답을 읽지 못했습니다."); })
-        .then(function(d){ if (!r.ok || d.ok === false) throw new Error(d.message || ("오류 " + r.status)); return d; });
-    }).then(function(d){
-      state.built = d;
-      buildMsg("PDF 3종을 만들었습니다. 미리보기로 확인한 뒤 팩스로 보내세요.", "ok");
-      renderPdfResult(d);
-      go(4);
-    }).catch(function(err){
-      var hint = "";
-      if (!apiBase()) hint = " 링크에 서버 주소가 없습니다. 담당 설계사에게 새 링크를 요청해 주세요.";
-      buildMsg(esc(err.message) + esc(hint), "bad");
-    }).then(function(){
-      btn.disabled = false; btn.textContent = "PDF 3종 만들기";
+    ensureApi(function(ok){
+      if (!ok){
+        state.busy = false; btn.disabled = false; btn.textContent = "PDF 3종 만들기";
+        buildMsg("서버에 연결하지 못했습니다. 담당 설계사 서버가 켜져 있는지 확인한 뒤 다시 눌러 주세요.<br>4단계 <b>서버 연결 설정</b>에서 주소를 직접 넣을 수도 있습니다.", "bad");
+        return;
+      }
+      fetch(apiUrl("/claim/api/build"), { method:"POST", headers: JSON_POST, body: JSON.stringify(body) })
+        .then(function(r){
+          return r.json().catch(function(){ throw new Error("서버 응답을 읽지 못했습니다."); })
+            .then(function(d){
+              if (r.status === 410 || (d && d.error === "already_completed")){ showLocked(d); throw new Error("__locked__"); }
+              if (!r.ok || d.ok === false) throw new Error(errText(r, d) + (r.status === 503 ? waitingNote(d) : ""));
+              return d;
+            });
+        })
+        .then(function(d){
+          state.built = d;
+          buildMsg("PDF 3종을 만들었습니다. 미리보기로 확인한 뒤 팩스로 보내세요." + (d.waited ? " (순서 대기 " + d.waited + "초 후 처리)" : ""), "ok");
+          renderPdfResult(d);
+          go(4);
+        })
+        .catch(function(err){
+          if (err.message === "__locked__") return;
+          var hint = state.apiOk ? "" : " 서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.";
+          buildMsg(esc(err.message) + esc(hint), "bad");
+        })
+        .then(function(){
+          state.busy = false; btn.disabled = false; btn.textContent = "PDF 3종 만들기";
+        });
     });
   });
 
@@ -1109,6 +1210,7 @@
   $("faxTo").addEventListener("input", refreshFax);
 
   $("faxBtn").addEventListener("click", function(){
+    if (state.busy || state.locked) return;
     if (!state.built){ toast("먼저 PDF를 만들어 주세요."); go(4); return; }
     var to = $("faxTo").value.replace(/\D/g,"");
     if (state.carrier && state.carrier.virtualFaxRequired && !to){
@@ -1124,54 +1226,98 @@
                 carrier: state.carrier ? state.carrier.id : "",
                 fromName:val("faxFromName"), fromNumber:val("faxFromNumber"), memo:val("faxMemo")};
     var btn = this;
-    btn.disabled = true; btn.innerHTML = '<span class="spin"></span>전송 중…';
-    fetch(apiUrl("/claim/api/fax"), {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)})
-      .then(function(r){ return r.json().then(function(d){ if (!r.ok || d.ok === false) throw new Error(d.message || ("오류 "+r.status)); return d; }); })
-      .then(function(d){
-        var cls = d.status === "sent" ? "ok" : (d.status === "failed" ? "bad" : "info");
-        var title = d.status === "dry_run" ? "연습 모드 결과" : (d.status === "queued" ? "전송 대기열 등록" : (d.status === "sent" ? "전송 완료" : "전송 실패"));
-        $("faxResult").innerHTML = '<div class="card"><h2><i class="dot"></i>팩스 전송 결과</h2>' +
-          '<div class="note '+cls+'"><b>'+title+'</b><br>'+esc(d.message||"")+'</div>' +
-          '<div class="kv"><span>수신</span><b>'+esc(d.to)+'</b></div>' +
-          '<div class="kv"><span>보낸 PDF</span><b>'+d.pages+'쪽 · '+esc(d.kind)+'</b></div>' +
-          '<div class="kv"><span>예상 요금</span><b>'+Number(d.estimate||0).toLocaleString()+'원</b></div>' +
-          '<div class="kv"><span>접수 시각</span><b>'+esc(d.sentAt||"")+'</b></div>' +
-          (d.warning ? '<div class="note warn" style="margin:10px 0 0">'+esc(d.warning)+'</div>' : '') +
-          '</div>';
-      })
-      .catch(function(err){
-        $("faxResult").innerHTML = '<div class="note bad">'+esc(err.message)+'</div>';
-      })
-      .then(function(){ btn.disabled = false; btn.textContent = "팩스 전송"; });
+    state.busy = true;
+    btn.disabled = true; btn.innerHTML = '<span class="spin"></span>순서대로 처리 중…';
+    ensureApi(function(ok){
+      if (!ok){
+        state.busy = false; btn.disabled = false; btn.textContent = "팩스 전송";
+        $("faxResult").innerHTML = '<div class="note bad">서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.</div>';
+        return;
+      }
+      fetch(apiUrl("/claim/api/fax"), {method:"POST", headers: JSON_POST, body:JSON.stringify(body)})
+        .then(function(r){
+          return r.json().catch(function(){ throw new Error("서버 응답을 읽지 못했습니다."); })
+            .then(function(d){
+              if (r.status === 410 || (d && d.error === "already_completed")){ showLocked(d); throw new Error("__locked__"); }
+              if (!r.ok || d.ok === false) throw new Error(errText(r, d) + (r.status === 503 ? waitingNote(d) : ""));
+              return d;
+            });
+        })
+        .then(function(d){
+          var cls = d.status === "sent" ? "ok" : (d.status === "failed" ? "bad" : "info");
+          var title = d.status === "dry_run" ? "연습 모드 결과" : (d.status === "queued" ? "전송 대기열 등록" : (d.status === "sent" ? "전송 완료" : "전송 실패"));
+          $("faxResult").innerHTML = '<div class="card"><h2><i class="dot"></i>팩스 전송 결과</h2>' +
+            '<div class="note '+cls+'"><b>'+title+'</b><br>'+esc(d.message||"")+'</div>' +
+            '<div class="kv"><span>수신</span><b>'+esc(d.to)+'</b></div>' +
+            '<div class="kv"><span>보낸 PDF</span><b>'+esc(String(d.pages))+'쪽 · '+esc(d.kind)+'</b></div>' +
+            '<div class="kv"><span>예상 요금</span><b>'+Number(d.estimate||0).toLocaleString()+'원</b></div>' +
+            '<div class="kv"><span>접수 시각</span><b>'+esc(d.sentAt||"")+'</b></div>' +
+            (d.waited ? '<div class="kv"><span>순서 대기</span><b>'+d.waited+'초</b></div>' : '') +
+            (d.warning ? '<div class="note warn" style="margin:10px 0 0">'+esc(d.warning)+'</div>' : '') +
+            (d.linkExpired ? '<div class="note warn" style="margin:10px 0 0"><b>이 링크는 접수가 완료되어 만료되었습니다.</b><br>추가 수정·재전송은 링크를 새로 받아 진행해 주세요.</div>' : '') +
+            '</div>';
+          // 접수가 끝난 토큰은 다시 쓸 수 없다 — 화면에서도 다시 보내기를 막는다
+          if (d.linkExpired || d.status === "sent" || d.status === "queued" || d.status === "dry_run"){
+            state.locked = true;
+            btn.textContent = "이 링크는 만료되었습니다";
+            btn.disabled = true;
+            return;
+          }
+        })
+        .catch(function(err){
+          if (err.message === "__locked__") return;
+          $("faxResult").innerHTML = '<div class="note bad">'+esc(err.message)+'</div>';
+        })
+        .then(function(){
+          state.busy = false;
+          if (!state.locked){ btn.disabled = false; btn.textContent = "팩스 전송"; }
+        });
+    });
   });
 
-  // ── 서버 연결 설정
-  $("apiInput").value = API;
-  $("apiInput").addEventListener("change", function(){
-    API = this.value.trim().replace(/\/+$/,"");
-    localStorage.setItem("claim_api", API);
-    toast("서버 주소를 저장했습니다.");
-    loadCarriers();
-  });
-
-  // ── 시작
-  loadCarriers();
-  applyMode();
-  if (TOKEN){
+  // ── 세션(링크 상태) 확인 — 이미 접수가 끝난 링크면 만료 화면
+  function checkSession(){
+    if (!TOKEN || !state.apiOk) return;
     fetch(apiUrl("/claim/api/session?t=" + encodeURIComponent(TOKEN)), {cache:"no-store"})
       .then(function(r){ return r.json(); })
       .then(function(d){
-        if (d.valid === false){
+        if (d && (d.completed || d.expired)){ showLocked(d); return; }
+        if (d && d.valid === false){
           var n = document.createElement("div");
           n.className = "note bad";
           n.style.margin = "0 14px";
-          n.innerHTML = "<b>링크가 만료되었습니다.</b><br>" + esc(d.message || "") +
+          n.innerHTML = "<b>링크를 확인해 주세요.</b><br>" + esc(d.message || "") +
             "<br>담당 설계사에게 새 링크를 요청해 주세요.";
           document.querySelector("main").prepend(n);
         }
       }).catch(function(){});
   }
-  setTimeout(function(){ if (TOKEN && !API) toast("서버 주소가 없습니다. 4단계의 서버 설정을 확인하세요."); }, 1200);
+
+  // ── 서버 연결 설정 (담당자용)
+  $("apiInput").value = API;
+  $("apiInput").addEventListener("change", function(){
+    API = normUrl(this.value);
+    rememberApi(API);
+    state.apiOk = false; state.built = null;
+    toast(API ? "서버 주소를 저장했습니다." : "서버 주소를 비웠습니다.");
+    healthOk(API).then(function(ok){
+      state.apiOk = ok;
+      if (!ok){ toast("이 주소로는 서버에 연결되지 않았습니다."); return; }
+      loadCarriers(); checkSession();
+    });
+  });
+
+  // ── 시작: 살아 있는 서버를 찾아 붙은 뒤 목록을 불러온다
+  resolveApi(function(base, ok){
+    API = base; state.apiOk = ok;
+    if (ok) rememberApi(base);
+    $("apiInput").value = API;
+    loadCarriers();
+    applyMode();
+    checkSession();
+    if (!TOKEN) $("publicModeNote").style.display = "";
+    if (TOKEN && !ok) toast("서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+  });
 })();
 </script>
 </body>
