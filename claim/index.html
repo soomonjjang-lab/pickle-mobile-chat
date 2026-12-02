@@ -468,6 +468,24 @@
     fillCarrierSelect($("faxCarrier"), items);
     if (P.get("carrier")) { $("carrier").value = P.get("carrier"); onCarrier(); }
     if (P.get("claimant")) { $("cl_name").value = P.get("claimant"); }
+    mergeIdCheck();
+  }
+  // 서버가 예전 판이라 idCheck 를 안 내려줘도 신분확인 입력란은 뜨도록 로컬 표에서 보충
+  var idMerged = false;
+  function mergeIdCheck(){
+    if (idMerged) return;
+    idMerged = true;
+    fetch("carriers.json?v=20261202", {cache:"no-store"})
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(d){
+        if (!d || !d.items) return;
+        var map = {};
+        d.items.forEach(function(it){ if (it.idCheck) map[it.id] = it.idCheck; });
+        var hit = false;
+        state.carriers.forEach(function(c){ if (!c.idCheck && map[c.id]) { c.idCheck = map[c.id]; hit = true; } });
+        if (hit && state.carrier) renderIdCheck(state.carrier);
+      })
+      .catch(function(){});
   }
   var defaultCarriers = [
     {id:"samsung_nonlife",name:"삼성화재",fax:"0505-162-0872"},
