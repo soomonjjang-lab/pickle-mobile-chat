@@ -29,7 +29,9 @@ import time
 
 CDP_CANDIDATES = ("http://[::1]:9222", "http://127.0.0.1:9222", "http://127.0.0.1:9223")
 HANAFOX_HOME = "https://www.hanafax.com/"
-SEND_PATH = "tHanaFax_country.asp"
+# 2026-12-02 실측: 팩스보내기 메뉴 주소는 /HanaFax/tHanaFax_country.asp (앞 경로 없이 부르면 404)
+SEND_PATH = "HanaFax/tHanaFax_country.asp"
+LOGIN_MARK = "pp_member/login"
 
 
 def out(obj):
@@ -102,14 +104,32 @@ def main():
             page.bring_to_front()
             page.wait_for_timeout(1200)
 
-            # 로그인 확인
-            body = page.inner_text("body", timeout=8000)
-            if re.search(r"로그인|비밀번호", body) and not re.search(r"팩스보내기|보내는사람", body):
+            # 로그인 확인 — 로그인 화면으로 튕기면(주소 pp_member/login, 비밀번호 칸 존재) 세션 만료
+            body = ""
+            try:
+                body = page.inner_text("body", timeout=8000)
+            except Exception:
+                pass
+            login_page = (LOGIN_MARK in (page.url or "")) or bool(page.query_selector("input[name=strpwd]"))
+            if login_page:
+                page.screenshot(path=shot, full_page=True)
                 out({"ok": False, "status": "login_required",
-                     "message": "하나팩스 로그인 세션이 만료되었습니다. 노트북에서 로그인 후 다시 시도해 주세요."})
+                     "message": "하나팩스 로그인 세션이 만료되었습니다. 노트북 크롬에서 하나팩스에 로그인한 뒤 다시 시도해 주세요.",
+                     "url": page.url, "shot": shot})
 
-            # 파일 첨부
+            # 파일 첨부 — 본문에 없으면 iframe 안까지 찾는다(하나팩스는 예전 ASP 화면 구조)
             inputs = page.query_selector_all("input[type=file]")
+            if not inputs:
+                for fr in page.frames:
+                    if fr is page.main_frame:
+                        continue
+                    try:
+                        got = fr.query_selector_all("input[type=file]")
+                        if got:
+                            inputs = got
+                            break
+                    except Exception:
+                        continue
             if not inputs:
                 page.screenshot(path=shot, full_page=True)
                 out({"ok": False, "status": "no_file_input",
