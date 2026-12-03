@@ -307,9 +307,9 @@ main.flush{padding-top:10px}
 .req .top time{font-size:11px;color:var(--sub-2);font-weight:600}
 .req .why{margin:5px 0 0;font-size:12px;color:var(--ink-2);line-height:1.55}
 .replies{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
-.replies button{flex:1;min-width:30%;height:38px;border-radius:10px;border:1px solid #D7E3FF;
-  background:var(--blue-l2);color:var(--blue-d);font-size:11.5px;font-weight:800;
-  transition:background .15s}
+.replies button{flex:1;min-width:30%;min-height:44px;border-radius:10px;border:1px solid #D7E3FF;
+  background:var(--blue-l2);color:var(--blue-d);font-size:11px;font-weight:750;line-height:1.35;
+  padding:6px 5px;word-break:keep-all;transition:background .15s}
 .replies button:active{background:#E3EDFF}
 .reply-done{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--mint-d);
   background:var(--mint-l);border-radius:999px;padding:5px 10px;font-weight:750}

@@ -467,7 +467,7 @@
   function slidesBlock() {
     return '<div class="slides" id="slides">' +
       '<div class="slide a" data-act="open-quote"><span class="tag">FREE QUOTE</span>' +
-      '<div><b>자동차 + 운전자보험<br>무료 비교견적</b><span class="s">이름·연락처·차량명만 남기면 담당 설계사가 비교해 드려요.</span></div>' +
+      '<div><b>자동차 + 운전자보험<br>무료 비교견적</b><span class="s">이름·연락처만 남기면 담당 설계사가 비교해 드려요.</span></div>' +
       '<span class="go">비교 신청' + ic('arrow') + '</span></div>' +
       '<div class="slide b" data-act="open-claim"><span class="tag">24H EMERGENCY</span>' +
       '<div><b>긴급출동 · 보험금 청구<br>한 화면에서</b><span class="s">보험사 콜센터 연결과 청구서 자동작성.</span></div>' +
