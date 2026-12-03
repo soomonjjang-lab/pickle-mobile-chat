@@ -10,7 +10,7 @@
   var SITE = 'https://soomonjjang-lab.github.io/pickle-mobile-chat/park/';
   var SHORT = 'https://b.ddudun.kr';
   var CLAIM = 'https://b.ddudun.kr/claim';
-  var VERSION = '2026-12-03.2';
+  var VERSION = '2026-12-03.3';
 
   var INSURERS = [
     ['삼성화재', '1588-5114'], ['현대해상', '1588-5656'], ['KB손해보험', '1544-0114'],
@@ -260,21 +260,23 @@
     }).join('') + '</nav>';
   }
 
-  function glassMock(code, plate, status) {
+  /* 실제 차량 사진 위에 상태·번호판 칩을 얹는 공통 블록 */
+  function carShot(src, alt, plate, status, cls, eager) {
     var on = status !== 'away';
-    return '<div class="mock"><div class="glass">' +
-      '<div class="live"><i></i>' + (on ? '연락 가능' : '출차 완료') + '</div>' +
-      '<div class="sticker">' +
-      '<span class="st-label">' + (on ? '잠시 주차 중' : '출차 완료') + '</span>' +
-      '<div class="st-qr">' + qrSvg(visitorUrl(code)) + '</div>' +
-      '<span class="st-sub">카메라로 스캔</span></div>' +
-      '<div class="plate-tag">'+(plate ? esc(plate) : '')+'</div>' +
-      '</div></div>';
+    return '<div class="car-shot ' + (cls || '') + '">' +
+      '<img src="' + src + '" alt="' + esc(alt) + '" width="1200" height="800"' +
+      (eager ? ' fetchpriority="high"' : ' loading="lazy"') + '>' +
+      '<span class="live-chip"><i></i>' + (on ? '주차 중 · 연락 가능' : '출차 완료 · 연락 가능') + '</span>' +
+      (plate ? '<span class="plate-chip">' + esc(plate) + '</span>' : '') +
+      '</div>';
   }
 
   function ownCar() {
     var codes = Object.keys(DB.owner);
-    for (var i = 0; i < codes.length; i++) if (DB.cars[codes[i]]) return DB.cars[codes[i]];
+    for (var i = 0; i < codes.length; i++) {
+      var c = DB.cars[codes[i]];
+      if (c && !c.demo) return c;  /* 체험용 차량은 '내 차'로 쓰지 않는다 */
+    }
     return null;
   }
   function isOwner(code) { return !!DB.owner[code]; }
@@ -296,11 +298,10 @@
     var myReq = reqOf(c.code, 'visitor')[0];
     return topbar('안심주차', '방문자 · 번호 노출 없이 연락') +
       '<main>' +
-      '<section class="card navy" style="padding:16px 16px 18px">' +
-      '<div class="row between mb-8"><span class="chip on-glass"><span class="dot-live"></span>' +
-      (parked ? '주차 중 · 연락 가능' : '출차 완료 · 연락 가능') + '</span>' +
+      '<section class="card navy vcard" style="padding:16px 16px 18px">' +
+      '<div class="row between mb-8"><span class="vlabel">안심주차 QR</span>' +
       '<span class="tiny" style="color:rgba(255,255,255,.5)">NO. ' + esc(c.code) + '</span></div>' +
-      glassMock(c.code, plateFmt(c.plate), c.status) +
+      carShot('img/visitor-car.jpg', '아파트 주차장에 주차된 실제 차량', plateFmt(c.plate), c.status, 'wide') +
       '<h2 class="h-card mt-14" style="font-size:17px">이 차주에게<br>바로 알림을 보낼 수 있어요</h2>' +
       '<p class="cap-sm mt-6" style="color:rgba(255,255,255,.66)">내 번호는 차주에게 표시되지 않고, 정형 메시지로만 전달됩니다.</p>' +
       '</section>' +
@@ -359,7 +360,8 @@
       '<div id="loginBox">' + loginBoxHtml(c.code) + '</div>' +
 
       '<section class="card">' +
-      '<div class="row between" style="margin-bottom:12px">' +
+      carShot('img/inside-car.jpg', '운전석에서 본 차량 실내', plateFmt(c.plate), c.status, 'sm') +
+      '<div class="row between" style="margin:14px 0 12px">' +
       '<b style="font-size:14.5px;letter-spacing:-.02em">내 안심주차 QR</b>' +
       '<span class="chip ' + (parked ? 'mint' : 'gray') + '">' + (parked ? '주차 중' : '출차 완료') + '</span></div>' +
       '<div class="qrbox"><div class="qr">' + qrSvg(visitorUrl(c.code)) + '</div>' +
@@ -414,24 +416,33 @@
     var mine = ownCar();
     return topbar('안심주차', '번호 노출 없이 안전하게') +
       '<main>' +
-      '<section class="card navy hero">' +
+      '<section class="card navy hero photo">' +
+      '<div class="hero-media">' +
+      '<img src="img/hero-car.jpg" alt="실내 주차장에 주차된 실제 차량" width="1200" height="800" fetchpriority="high">' +
+      '<span class="live-chip"><i></i>주차 중 · 연락 가능</span>' +
+      '<span class="plate-chip">12가 3456</span>' +
+      '</div>' +
+      '<div class="hero-body">' +
       '<span class="eyebrow"><i></i>무료 · 1분이면 끝</span>' +
       '<h1 class="h-hero">번호 노출 없이<br>주차 연락, QR로 안전하게</h1>' +
       '<p class="lead">유리 안쪽에 붙이는 55×55mm 스티커 하나로<br>이동 요청 · 24시 긴급출동 · 보험 비교까지.</p>' +
-      glassMock('DEMO01', '12가 3456', 'parked') +
       '<div class="cta">' +
       '<button class="btn white" data-act="open-register">' + ic('qr') + '무료로 내 QR 만들기</button>' +
+      '<div class="cta-two">' +
+      '<button class="btn glassbtn" data-act="demo">' + ic('camera') + '방문자 화면</button>' +
+      '<button class="btn glassbtn" data-act="demo-driver">' + ic('car') + '운전석 화면</button>' +
+      '</div>' +
       (mine ? '<button class="btn glassbtn" data-act="open-mine" data-code="' + esc(mine.code) + '">' + ic('car') + '내 QR 열기 · ' + esc(plateFmt(mine.plate)) + '</button>' : '') +
       '</div>' +
       '<div class="stats"><div><b>번호 비노출</b><span>정형 메시지만 전송</span></div>' +
       '<div><b>24시간</b><span>보험사 긴급출동</span></div>' +
       '<div><b>완전 무료</b><span>QR 발급·사용</span></div></div>' +
-      '</section>' +
+      '</div></section>' +
 
       '<section class="sec"><h3>바로 시작하기</h3></section>' +
       '<div class="qgrid">' +
-      '<button class="qmsg" data-act="demo"><span class="qi">' + ic('camera') + '</span>' +
-      '<span class="qt"><b>방문자 화면 체험</b><span>QR을 찍은 사람이 보는 화면</span></span><span class="arrow">' + ic('arrow') + '</span></button>' +
+      '<button class="qmsg" data-act="sticker-info"><span class="qi">' + ic('qr') + '</span>' +
+      '<span class="qt"><b>실물 스티커 시안 보기</b><span>55×55mm 양면 · 인쇄용 PDF</span></span><span class="arrow">' + ic('arrow') + '</span></button>' +
       '<button class="qmsg" data-act="open-quote"><span class="qi" style="background:var(--mint-l);color:var(--mint-d)">' + ic('doc') + '</span>' +
       '<span class="qt"><b>자동차·운전자보험 비교견적</b><span>이름·연락처만 남기면 상담</span></span><span class="arrow">' + ic('arrow') + '</span></button>' +
       '<button class="qmsg" data-act="open-gift"><span class="qi" style="background:var(--amber-l);color:#B54708">' + ic('gift') + '</span>' +
@@ -447,6 +458,7 @@
       '<li><span class="n">2</span><b>스캔·전송</b><p>방문자는 정형 메시지만 보냅니다.</p></li>' +
       '<li><span class="n">3</span><b>원터치 답장</b><p>“바로 이동하겠습니다”로 끝.</p></li>' +
       '</ol>' +
+
 
       '<section class="card mt-14">' +
       '<div class="feat"><span class="fi">' + ic('lock') + '</span><div><b>번호 노출 없는 연락</b>' +
@@ -511,7 +523,7 @@
       '<div class="row between mb-8"><div><div class="tiny" style="color:rgba(255,255,255,.55)">내 차량</div>' +
       '<div class="mt-6"><span class="plate sm"><span class="kr"><i>KOR</i>대한민국</span><span class="num">' + esc(plateFmt(c.plate)) + '</span></span></div></div>' +
       '<span class="chip on-glass">' + (c.status === 'away' ? '출차 완료' : '주차 중') + '</span></div>' +
-      glassMock(c.code, '', c.status) +
+      carShot('img/hero-car.jpg', '내 차량 실사 사진', '', c.status, 'wide') +
       '<div class="row between mt-12"><div class="grow"><b style="font-size:13px;color:#fff">' + esc(c.insurer || '보험사 미등록') + (tel ? ' · ' + tel : '') + '</b>' +
       '<p class="tiny" style="color:rgba(255,255,255,.5);margin-top:2px">' + esc(phoneFmt(c.phone)) + '</p></div>' +
       '<a class="btn xs white" href="tel:' + (tel || '') + '" ' + (tel ? '' : 'data-act="open-insurer" ') + 'style="width:auto">' + ic('phone') + (tel ? '전화' : '등록') + '</a></div>' +
@@ -1184,6 +1196,11 @@
         var dcode = 'DEMO01';
         DB.cars[dcode] = DB.cars[dcode] || { code: dcode, plate: '12가 3456', phone: '01000000000', insurer: '삼성화재', status: 'parked', wear: {} };
         save(); location.href = SITE + '?q=' + dcode; break;
+      case 'demo-driver':
+        var ddc = 'DEMO01';
+        DB.cars[ddc] = DB.cars[ddc] || { code: ddc, plate: '12가 3456', phone: '01000000000', insurer: '삼성화재', status: 'parked', wear: {}, demo: true };
+        if (!DB.owner[ddc]) DB.owner[ddc] = 'demo-owner';
+        save(); location.href = SITE + '?d=' + ddc; break;
     }
   });
 

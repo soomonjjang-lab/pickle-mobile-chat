@@ -108,44 +108,40 @@ main.flush{padding-top:10px}
 .hero .stats b{display:block;font-size:13px;color:#fff;font-weight:750}
 .hero .stats span{display:block;margin-top:2px;font-size:10.5px;color:rgba(255,255,255,.55);font-weight:600}
 
-/* 스티커 목업 (유리창 부착 느낌) */
-.mock{position:relative;width:100%;margin:16px 0 4px;display:flex;justify-content:center}
-.glass{
-  position:relative;width:100%;max-width:300px;aspect-ratio:16/10;border-radius:16px;
-  background:
-    linear-gradient(114deg,rgba(255,255,255,.62) 0%,rgba(255,255,255,.06) 26%,rgba(255,255,255,.55) 46%,rgba(255,255,255,.02) 66%,rgba(255,255,255,.4) 100%),
-    linear-gradient(168deg,#E3ECF9 0%,#C2D2E7 52%,#93A9C6 100%);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.95), inset 0 -26px 44px -26px rgba(11,27,51,.45),
-    0 20px 44px -26px rgba(11,27,51,.55);
-  overflow:hidden;display:grid;place-items:center;
-}
-.glass::before{content:"";position:absolute;inset:-40% -10% auto -10%;height:120%;
-  background:linear-gradient(104deg,transparent 34%,rgba(255,255,255,.55) 45%,rgba(255,255,255,.08) 55%,transparent 66%);
-  transform:rotate(-5deg)}
-.glass::after{content:"";position:absolute;left:0;right:0;bottom:0;height:34%;
-  background:linear-gradient(to top,rgba(11,27,51,.22),rgba(11,27,51,0))}
-.glass .sticker{
-  position:relative;z-index:2;width:44%;max-width:126px;aspect-ratio:1;background:#0C0E12;
-  border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;
-  gap:3px;padding:6px;box-shadow:0 12px 26px -12px rgba(0,0,0,.9), 0 0 0 1px rgba(255,255,255,.1);
-  transform:rotate(-1.2deg)
-}
-.glass .sticker .st-qr{width:90%;display:flex;justify-content:center;background:#fff;border-radius:4px;padding:3px}
-.glass .sticker svg,.glass .sticker .qrsvg{width:100%;height:auto;display:block}
-.glass .sticker .st-label{font-size:7px;font-weight:800;letter-spacing:-.03em;color:#fff;
-  line-height:1;white-space:nowrap}
-.glass .sticker .st-sub{font-size:5.5px;font-weight:700;color:#8A94A6;letter-spacing:.01em;white-space:nowrap}
-.glass .plate-tag{position:absolute;z-index:2;left:10px;bottom:9px;font-size:9.5px;font-weight:800;
-  color:#fff;background:rgba(11,27,51,.55);border:1px solid rgba(255,255,255,.32);
-  border-radius:6px;padding:3px 7px;letter-spacing:.04em;backdrop-filter:blur(4px)}
-.glass .live{position:absolute;z-index:2;right:9px;top:9px;display:flex;align-items:center;gap:4px;
-  font-size:8.5px;font-weight:800;color:#08694C;background:rgba(255,255,255,.82);
-  border:1px solid rgba(15,191,143,.45);border-radius:999px;padding:3px 7px;
-  box-shadow:0 2px 8px rgba(11,27,51,.12)}
-.glass .live i{width:4px;height:4px;border-radius:50%;background:#0FBF8F;box-shadow:0 0 0 3px rgba(15,191,143,.2)}
+/* 실차 사진 (히어로·방문자·차주) */
+.car-shot{position:relative;border-radius:16px;overflow:hidden;background:#0E1B2E;
+  box-shadow:0 18px 40px -24px rgba(0,0,0,.65);isolation:isolate}
+.car-shot img{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover}
+.car-shot.wide img{aspect-ratio:16/10}
+.car-shot.sm{border-radius:14px}
+.car-shot.sm img{aspect-ratio:16/9}
+.car-shot::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(to top,rgba(6,15,29,.5),rgba(6,15,29,0) 40%)}
+.live-chip{position:absolute;z-index:2;left:10px;top:10px;display:inline-flex;align-items:center;gap:5px;
+  font-size:10px;font-weight:800;color:#08694C;background:rgba(255,255,255,.92);
+  border:1px solid rgba(15,191,143,.45);border-radius:999px;padding:4px 9px;
+  box-shadow:0 2px 10px rgba(11,27,51,.18)}
+.live-chip i{width:5px;height:5px;border-radius:50%;background:#0FBF8F;
+  box-shadow:0 0 0 3px rgba(15,191,143,.2)}
+.plate-chip{position:absolute;z-index:2;left:10px;bottom:10px;font-size:10.5px;font-weight:800;
+  color:#fff;background:rgba(11,27,51,.55);border:1px solid rgba(255,255,255,.34);
+  border-radius:6px;padding:4px 8px;letter-spacing:.05em;backdrop-filter:blur(6px)}
+.vcard .vlabel{font-size:11px;font-weight:800;letter-spacing:.02em;color:#BBD1FF}
 
-/* 방문자 상단 큰 목업 */
-.mock-hero .glass{max-width:100%;aspect-ratio:16/11;border-radius:20px}
+/* 히어로 실사 사진 */
+.hero.photo{padding:0}
+.hero.photo::after{content:none}
+.hero-media{position:relative;height:234px;overflow:hidden;background:#0A1526}
+.hero-media img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 44%}
+.hero-media::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(to bottom,rgba(11,27,51,.22) 0%,rgba(11,27,51,0) 32%,
+    rgba(11,27,51,.72) 82%,#0B1B33 100%)}
+.hero-media .live-chip,.hero-media .plate-chip{z-index:3}
+.hero-body{padding:12px 20px 20px}
+.hero.photo .eyebrow{margin-bottom:10px}
+.cta-two{display:flex;gap:9px}
+.cta-two .btn{flex:1;height:48px;font-size:13.5px;padding:0 6px;gap:6px}
+.cta-two .btn svg{width:17px;height:17px}
 
 /* ───────── 버튼 ───────── */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;
