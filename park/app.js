@@ -145,6 +145,24 @@
       });
     }, Promise.resolve(null));
   }
+  var ENDPOINT = { quote: '/park/api/quote', inquiry: '/park/api/inquiry', gift: '/park/api/gift', register: '/park/api/register' };
+  function queueLead(lead, kind) {
+    lead.kind = lead.kind || kind;
+    lead.sent = false;
+    DB.leads = DB.leads || [];
+    DB.leads.push(lead);
+    save();
+    apiCall('POST', ENDPOINT[kind] || '/park/api/lead', lead).then(function (r) {
+      if (r.ok) { lead.sent = true; save(); }
+    });
+  }
+  function flushLeads() {
+    if (!S.api || !DB.leads) return;
+    DB.leads.filter(function (l) { return !l.sent && ENDPOINT[l.kind]; }).slice(0, 20).forEach(function (l) {
+      apiCall('POST', ENDPOINT[l.kind], l).then(function (r) { if (r.ok) { l.sent = true; save(); } });
+    });
+  }
+
   function apiCall(method, path, body, timeout) {
     return discover().then(function (base) {
       if (!base) return { ok: false, offline: true };
@@ -548,7 +566,7 @@
       : '· 수집·이용 항목: 차량번호, 휴대폰번호, 가입 보험사\n· 이용 목적: 안심주차 QR 발급·운영, 이동 요청 알림, 보험 상담 연계\n· 보유·이용 기간: QR 서비스 해지 시까지\n· 동의 거부 권리: 동의를 거부할 수 있으며, 이 경우 QR 발급이 제한됩니다.\n\n· 제3자 제공: QR 서비스 운영 대행사 및 제휴 보험대리점(보험 상담 목적)\n· 제공 항목: 차량번호, 휴대폰번호, 가입 보험사';
     return '<div class="agree"><input type="checkbox" id="agree_' + kind + '">' +
       '<p><b>[필수] 개인정보 수집·이용 및 제3자 제공 동의</b>' +
-      '비교견적·QR 서비스 제공을 위해 아래 정보를 수집·이용합니다.' +
+      (kind === 'quote' ? '비교견적 상담을 위해 아래 정보를 수집·이용합니다.' : '안심주차 QR 발급·운영을 위해 아래 정보를 수집·이용합니다.') +
       '<a class="more" data-act="terms" data-kind="' + kind + '">자세히 보기</a></p></div>' +
       '<div class="terms" id="terms_' + kind + '">' + esc(txt) + '</div>';
   }
@@ -670,7 +688,7 @@
 
   function boot() {
     parseRoute();
-    discover().then(function () { });
+    discover().then(function () { flushLeads(); });
     if (S.code) {
       getCar(S.code).then(function (c) {
         S.car = c; render();
@@ -768,8 +786,10 @@
     var code = rnd(6), token = tok();
     var car = { code: code, plate: plate, phone: phone, insurer: ins, status: 'parked', createdAt: Date.now(), wear: {} };
     DB.cars[code] = car; DB.owner[code] = token; save();
-    apiCall('POST', '/park/api/register', { code: code, token: token, plate: plate, phone: phone, insurer: ins })
-      .then(function () { });
+    DB.leads = DB.leads || [];
+    var regLead = { id: rnd(10).toLowerCase(), kind: 'register', code: code, token: token, plate: plate, phone: phone, insurer: ins, at: Date.now(), sent: false };
+    DB.leads.push(regLead); save();
+    apiCall('POST', '/park/api/register', regLead).then(function (r) { if (r.ok) { regLead.sent = true; save(); } });
     closeSheet(); S.view = 'driver'; S.code = code; S.car = car;
     history.replaceState(null, '', location.pathname + '?d=' + code);
     render();
@@ -790,13 +810,13 @@
     if (phone.length < 10) return toast('전화번호를 확인해 주세요');
     if (!car) return toast('차량명을 입력해 주세요');
     if (!ok) return toast('[필수] 동의에 체크해 주세요');
-    var lead = { id: rnd(10).toLowerCase(), kind: 'quote', name: name, phone: phone, car: car, type: type, at: Date.now() };
-    DB.leads = DB.leads || []; DB.leads.push(lead); save();
-    apiCall('POST', '/park/api/quote', lead);
+    var lead = { id: rnd(10).toLowerCase(), name: name, phone: phone, car: car, type: type, at: Date.now() };
+    queueLead(lead, 'quote');
     closeSheet();
     sheet('<h2 style="text-align:center">신청이 접수되었습니다</h2>' +
       '<p class="cap center">' + esc(name) + ' 님 · ' + esc(type) + '보험 비교<br>담당자가 확인 후 연락드립니다.</p>' +
-      '<div class="okbox">영업일 기준 1~2일 내 연락드려요. 급하시면 소통 탭에서 1:1 상담을 남겨 주세요.</div>' +
+      (S.api ? '<div class="okbox">영업일 기준 1~2일 내 연락드려요. 급하시면 소통 탭에서 1:1 상담을 남겨 주세요.</div>'
+             : '<div class="notice">지금은 서버 연결 전이라 <b>이 기기에 저장</b>되었습니다. 서버가 연결되면 자동으로 전송됩니다.</div>') +
       '<button class="btn primary" data-act="close">확인</button>');
   }
 
@@ -806,9 +826,8 @@
     if (!phone || phone.length < 10) return toast('연락처를 확인해 주세요');
     if (!q) return toast('문의 내용을 입력해 주세요');
     if (!ok) return toast('[필수] 동의에 체크해 주세요');
-    var lead = { id: rnd(10).toLowerCase(), kind: 'inquiry', name: name, phone: phone, q: q, at: Date.now() };
-    DB.leads = DB.leads || []; DB.leads.push(lead); save();
-    apiCall('POST', '/park/api/inquiry', lead);
+    var lead = { id: rnd(10).toLowerCase(), name: name, phone: phone, q: q, at: Date.now() };
+    queueLead(lead, 'inquiry');
     closeSheet();
     sheet('<h2 style="text-align:center">상담을 남겼습니다</h2><p class="cap center">확인 후 순서대로 연락드립니다.</p>' +
       '<button class="btn primary" data-act="close">확인</button>');
@@ -819,9 +838,8 @@
     if (!n) return toast('받는 분 이름을 입력해 주세요');
     if (p.length < 10) return toast('받는 분 연락처를 확인해 주세요');
     var token = rnd(6);
-    var lead = { id: rnd(10).toLowerCase(), kind: 'gift', to: n, phone: p, msg: m, token: token, at: Date.now() };
-    DB.leads = DB.leads || []; DB.leads.push(lead); save();
-    apiCall('POST', '/park/api/gift', lead);
+    var lead = { id: rnd(10).toLowerCase(), to: n, phone: p, msg: m, token: token, at: Date.now() };
+    queueLead(lead, 'gift');
     var link = SITE + '?gift=' + token;
     closeSheet();
     sheet('<h2 style="text-align:center">선물 링크를 만들었습니다 🎁</h2>' +
@@ -849,10 +867,10 @@
     render();
     apiCall('POST', '/park/api/ask', { q: text }).then(function (r) {
       var ans = (r.ok && r.data && r.data.answer) ? r.data.answer : botAnswer(text);
-      var src = (r.ok && r.data && r.data.source) ? r.data.source : '보리 KB · 기본 안내';
+      var src = (r.ok && r.data && r.data.source) ? r.data.source : '안심주차 기본 안내';
       DB.chat.push({ role: 'bot', text: ans, src: src, at: Date.now() }); save(); render();
     }).catch(function () {
-      DB.chat.push({ role: 'bot', text: botAnswer(text), src: '기본 안내', at: Date.now() }); save(); render();
+      DB.chat.push({ role: 'bot', text: botAnswer(text), src: '안심주차 기본 안내', at: Date.now() }); save(); render();
     });
   }
 

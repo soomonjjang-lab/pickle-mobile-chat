@@ -42,7 +42,7 @@ main{flex:1;padding:14px 16px calc(96px + var(--safe-b))}
 .hero>*{position:relative;z-index:1}
 .hero .halo{position:absolute;left:50%;top:8px;width:260px;height:260px;transform:translateX(-50%);
   background:radial-gradient(circle,#eef3ff 0%,#f7f9ff 55%,rgba(255,255,255,0) 72%);border-radius:50%}
-.hero .carpic{position:relative;width:190px;margin:0 auto -6px;display:block}
+.hero .carpic{position:relative;width:206px;margin:0 auto 6px;display:block}
 .plate{display:inline-flex;align-items:stretch;border:2px solid #1b2b52;border-radius:9px;overflow:hidden;
   background:#fff;box-shadow:0 3px 8px rgba(20,30,70,.12);margin:2px 0 10px}
 .plate .kr{background:#123f9e;color:#fff;font-size:9px;font-weight:800;display:flex;flex-direction:column;

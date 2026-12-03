@@ -1,5 +1,5 @@
 /* 안심주차 서비스워커 — 셸 캐시 + 웹 푸시 표시 */
-var CACHE = 'park-v2';
+var CACHE = 'park-v3';
 var SHELL = ['./', './index.html', './app.css', './app.js', './vendor/qrcode.js', './manifest.json'];
 
 self.addEventListener('install', function (e) {
