@@ -728,11 +728,11 @@
 
   /* 스티커 발주 — 미리보기·인쇄 파일을 앱 안에서 바로 열리게 */
   var STK = {
-    sheet: 'sticker/preview_sheet.png',
-    front: 'sticker/sticker_front_55x55_print.png',
-    back: 'sticker/sticker_back_55x55_print.png',
-    frontPdf: 'sticker/sticker_front_DEMO01.pdf',
-    backPdf: 'sticker/sticker_back_DEMO01.pdf'
+    sheet: 'sticker/preview_sheet.png?v=2',
+    front: 'sticker/sticker_front_55x55_print.png?v=2',
+    back: 'sticker/sticker_back_55x55_print.png?v=2',
+    frontPdf: 'sticker/sticker_front_DEMO01.pdf?v=2',
+    backPdf: 'sticker/sticker_back_DEMO01.pdf?v=2'
   };
   function sheetSticker() {
     var c = S.car || ownCar() || { code: 'DEMO01', plate: '12가 3456' };
