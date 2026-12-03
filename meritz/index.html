@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>메리츠 가입설계동의 실행</title>
+<style>
+  :root{--mz:#e4002b;--mz-d:#b80022;--ink:#1b1b1f;--sub:#6c6c74;--line:#e7e7ec;
+        --bg:#f4f4f7;--ok:#127a45;--warn:#b4451f;--skip:#8a8a93}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕",sans-serif;
+    -webkit-text-size-adjust:100%}
+  .wrap{max-width:520px;margin:0 auto;padding:18px 16px 44px}
+  .brand{display:flex;align-items:center;gap:8px;padding:4px 2px 12px;color:var(--sub);font-size:13px}
+  .brand b{color:var(--ink);font-size:15px}
+  .dot{width:10px;height:10px;border-radius:50%;background:var(--mz)}
+  .card{background:#fff;border-radius:18px;padding:20px 18px;box-shadow:0 6px 24px rgba(20,20,40,.06)}
+  h1{margin:0 0 4px;font-size:19px;letter-spacing:-.02em}
+  .lead{margin:0 0 16px;color:var(--sub);font-size:13px;line-height:1.55}
+  label.fl{display:block;font-size:12.5px;font-weight:700;color:#3a3a42;margin:0 0 6px}
+  .field{margin-bottom:13px}
+  input[type=text],input[type=tel]{
+    width:100%;height:48px;padding:0 13px;font-size:16px;color:var(--ink);background:#fbfbfd;
+    border:1px solid var(--line);border-radius:12px;outline:none}
+  input[type=text]:focus,input[type=tel]:focus{border-color:var(--mz);background:#fff;box-shadow:0 0 0 3px rgba(228,0,43,.1)}
+  input.bad{border-color:#e0a8a0;background:#fff8f6}
+  .hint{font-size:11.5px;color:var(--sub);margin-top:5px;line-height:1.5}
+  .two{display:flex;gap:10px}
+  .two > div{flex:1;min-width:0}
+  .chk{display:flex;gap:10px;align-items:flex-start;background:#fff8f5;border:1px solid #f3d9cf;
+    border-radius:12px;padding:12px;margin:6px 0 16px}
+  .chk input{width:19px;height:19px;margin:1px 0 0;accent-color:var(--mz)}
+  .chk p{margin:0;font-size:12.5px;line-height:1.6;color:#7a3d1a;font-weight:600;word-break:keep-all}
+  .chk b{color:#5c2b0f}
+  button.go{width:100%;height:54px;border:0;border-radius:14px;background:var(--mz);color:#fff;
+    font-size:16.5px;font-weight:800;letter-spacing:-.01em;cursor:pointer}
+  button.go:disabled{background:#ddbcc3}
+  button.ghost{width:100%;height:52px;margin-top:9px;background:#fff;color:#4a4a52;border:1px solid var(--line);
+    border-radius:14px;font-size:15.5px;font-weight:700;cursor:pointer}
+  .steps{margin:6px 0 0;padding:0;list-style:none}
+  .steps li{display:flex;gap:10px;align-items:flex-start;padding:9px 2px;font-size:14px}
+  .ic{flex:0 0 22px;height:22px;border-radius:50%;border:2px solid var(--line);color:#b9b9c2;
+    font-size:12px;line-height:19px;text-align:center;font-weight:800}
+  li.done .ic{background:#e8f6ee;border-color:#bfe4cf;color:var(--ok)}
+  li.run .ic{border-color:var(--mz);color:var(--mz);border-top-color:transparent;animation:sp .9s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  li.run .t{font-weight:800}
+  li.wait .t{color:var(--sub)}
+  li.skip .ic{background:#f1f1f4;border-color:#e2e2e8;color:var(--skip)}
+  li.skip .t{color:var(--skip)}
+  .t small{display:block;font-weight:500;color:var(--sub);font-size:12px;margin-top:2px;line-height:1.5}
+  .state{text-align:center;padding:6px 0 2px}
+  .spin{width:42px;height:42px;margin:6px auto 14px;border-radius:50%;
+    border:4px solid #f3dfe3;border-top-color:var(--mz);animation:sp 1s linear infinite}
+  .check{width:54px;height:54px;margin:4px auto 12px;border-radius:50%;background:#e8f6ee;color:var(--ok);
+    font-size:27px;line-height:54px;font-weight:800}
+  .state h2{margin:0 0 8px;font-size:17px}
+  .state p{margin:0;color:var(--sub);font-size:13.5px;line-height:1.6}
+  .err{background:#fdf1ee;border:1px solid #f6d9d1;border-radius:12px;padding:14px;margin:14px 0 0;
+    color:var(--warn);font-size:13.5px;line-height:1.6}
+  .meta{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:12.5px;color:var(--sub);line-height:1.8}
+  .meta b{color:var(--ink)}
+  .meta code{font-size:11.5px;word-break:break-all;color:#4a4a52}
+  .hide{display:none!important}
+  .modal{position:fixed;inset:0;background:rgba(18,18,26,.5);display:flex;align-items:center;justify-content:center;z-index:50;padding:20px}
+  .modal.hide{display:none}
+  .mbox{background:#fff;border-radius:16px;max-width:340px;width:100%;padding:22px 20px 16px;box-shadow:0 18px 50px rgba(0,0,0,.28)}
+  .mbox h3{margin:0 0 10px;font-size:16.5px}
+  .mbox p{margin:0 0 10px;font-size:13.5px;line-height:1.62;color:#3a3a42;word-break:keep-all}
+  .mrow{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+  .mrow button{width:100%;height:48px;border-radius:12px;font-size:15px;font-weight:800;cursor:pointer;border:0}
+  .mrow .yes{background:var(--mz);color:#fff}
+  .mrow .no{background:#f2f2f5;color:#4a4a52}
+  .summary{background:#fafafc;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.8}
+  .summary span{color:var(--sub);display:inline-block;min-width:74px}
+  .foot{margin:14px 2px 0;font-size:11.5px;color:#9a9aa2;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand"><span class="dot"></span><b>뚜둔랩스</b> · 메리츠 원큐 실행</div>
+
+  <div class="card hide" id="view-bad">
+    <h1>링크가 올바르지 않습니다</h1>
+    <p class="lead">담당 설계사에게 받은 링크를 다시 확인해 주세요.</p>
+  </div>
+
+  <div class="card hide" id="view-expired">
+    <h1>링크가 만료되었어요</h1>
+    <p class="lead">실행 링크는 12시간 뒤 만료됩니다. 새 링크를 받아 주세요.</p>
+  </div>
+
+  <!-- 입력 -->
+  <div class="card hide" id="view-form">
+    <h1>메리츠 가입설계동의</h1>
+    <p class="lead">값을 넣고 <b>실행</b>을 누르면 노트북 전산이 그대로 돌아갑니다.</p>
+    <form id="form" autocomplete="off">
+      <div class="field">
+        <label class="fl" for="f-name">고객명</label>
+        <input id="f-name" type="text" inputmode="text" placeholder="예: 박성현" maxlength="20" autocapitalize="off" spellcheck="false">
+      </div>
+      <div class="field">
+        <label class="fl" for="f-rrn">주민등록번호</label>
+        <input id="f-rrn" type="tel" inputmode="numeric" placeholder="######-#######" maxlength="14" autocomplete="off">
+        <div class="hint">전산 입력용입니다. 서버에 저장하지 않고 실행할 때만 넘깁니다.</div>
+      </div>
+      <div class="two">
+        <div class="field">
+          <label class="fl" for="f-code">취급자코드</label>
+          <input id="f-code" type="tel" inputmode="numeric" value="725053368" maxlength="12">
+        </div>
+        <div class="field">
+          <label class="fl" for="f-sign">서명 글자</label>
+          <input id="f-sign" type="text" placeholder="성" maxlength="1">
+          <div class="hint">비우면 고객명 성</div>
+        </div>
+      </div>
+      <div class="two">
+        <div class="field">
+          <label class="fl" for="f-route">모집경로</label>
+          <input id="f-route" type="text" value="소개" maxlength="10">
+        </div>
+        <div class="field">
+          <label class="fl" for="f-nation">국적</label>
+          <input id="f-nation" type="text" value="한국" maxlength="10">
+        </div>
+      </div>
+      <div class="field">
+        <label class="fl" for="f-fax">팩스 수신번호</label>
+        <input id="f-fax" type="tel" inputmode="numeric" value="0505-048-1000" maxlength="14">
+        <div class="hint">메리츠 접수 팩스입니다. 바꾸지 않아도 됩니다.</div>
+      </div>
+
+      <div class="chk">
+        <input type="checkbox" id="f-live">
+        <p>실제 발송 (팩스까지) — 체크하지 않으면 <b>드라이런</b>으로 PDF 생성·서명까지만 하고 <b>팩스는 보내지 않습니다.</b></p>
+      </div>
+
+      <button class="go" type="submit" id="btn-run">실행</button>
+      <button class="ghost" type="button" id="btn-close">닫기</button>
+    </form>
+  </div>
+
+  <!-- 확인 -->
+  <div class="modal hide" id="modal">
+    <div class="mbox">
+      <h3 id="m-title">이대로 실행할까요?</h3>
+      <div class="summary" id="m-sum"></div>
+      <p id="m-note" style="margin-top:10px"></p>
+      <div class="mrow">
+        <button class="yes" id="m-yes">실행합니다</button>
+        <button class="no" id="m-no">취소</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 진행 -->
+  <div class="card hide" id="view-run">
+    <div class="state">
+      <div class="spin" id="spin"></div>
+      <h2 id="run-h">실행하고 있어요</h2>
+      <p id="run-p">창을 닫지 말고 잠시만 기다려 주세요.</p>
+    </div>
+    <ul class="steps" id="steps"></ul>
+    <div class="meta" id="run-meta"></div>
+  </div>
+
+  <!-- 완료 -->
+  <div class="card hide" id="view-done">
+    <div class="state">
+      <div class="check">✓</div>
+      <h2 id="done-h">끝났어요</h2>
+      <p id="done-p"></p>
+    </div>
+    <ul class="steps" id="steps-done"></ul>
+    <div class="meta" id="done-meta"></div>
+    <button class="go hide" id="btn-live" style="margin-top:14px">실제 발송으로 다시 실행</button>
+    <button class="ghost" id="btn-close2">닫기</button>
+  </div>
+
+  <!-- 오류 -->
+  <div class="card hide" id="view-err">
+    <div class="state">
+      <h2>실행하지 못했어요</h2>
+      <p id="err-p">담당 설계사에게 알려 주세요.</p>
+    </div>
+    <div class="err" id="err-box"></div>
+    <ul class="steps" id="steps-err"></ul>
+    <button class="ghost" id="btn-close3">닫기</button>
+  </div>
+
+  <div class="foot">뚜둔랩스 · 1회용 실행 링크(12시간). 입력값은 저장되지 않고 이 화면을 새로 고치면 비워집니다.</div>
+</div>
+
+<script>
+(function(){
+  var q = new URLSearchParams(location.search);
+  var hash = new URLSearchParams(location.hash.replace(/^#/, ''));
+  var token = (q.get('t') || hash.get('t') || '').trim();
+  var endpoint = (q.get('e') || hash.get('e') || '').trim().replace(/\/+$/, '');
+  try { history.replaceState(null, '', location.pathname); } catch(e){}
+
+  var $ = function(id){ return document.getElementById(id); };
+  var VIEWS = ['view-bad','view-expired','view-form','view-run','view-done','view-err'];
+  function show(id){ VIEWS.forEach(function(v){ $(v).classList.toggle('hide', v !== id); }); window.scrollTo(0,0); }
+  if(!token || !/^[A-Za-z0-9_-]{6,64}$/.test(token) || !endpoint){ show('view-bad'); return; }
+
+  var CID = '';
+  try {
+    var ck = 'mtz_cid_' + token;
+    CID = localStorage.getItem(ck) || '';
+    if(!CID){ CID = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2,10); localStorage.setItem(ck, CID); }
+    CID = String(CID).replace(/[^A-Za-z0-9_.:-]/g,'').slice(0,64);
+  } catch(e){ CID = ''; }
+
+  var timer = null, lastForm = null, lastMode = 'dry', doneState = null;
+  function digits(v){ return (v||'').replace(/[^0-9]/g,''); }
+  function fmtRrn(v){ var d = digits(v).slice(0,13); return d.length > 6 ? d.slice(0,6)+'-'+d.slice(6) : d; }
+  function fmtFax(v){ var d = digits(v).slice(0,11); return d.replace(/^(\d{4})(\d{3})(\d{4})$/, '$1-$2-$3'); }
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+
+  // 주민번호 자동 하이픈
+  $('f-rrn').addEventListener('input', function(){ this.value = fmtRrn(this.value); });
+  $('f-fax').addEventListener('input', function(){ var d = digits(this.value).slice(0,11); this.value = d.length === 11 ? fmtFax(d) : d; });
+  // 이름 넣으면 서명 자동
+  var signTouched = false;
+  $('f-sign').addEventListener('input', function(){ signTouched = true; });
+  $('f-name').addEventListener('input', function(){
+    if(signTouched && $('f-sign').value.trim()) return;
+    var n = this.value.trim();
+    if(n){ $('f-sign').value = n.charAt(0); signTouched = false; }
+  });
+
+  function api(path){
+    return fetch(endpoint + path + (path.indexOf('?') < 0 ? '?' : '&') + 't=' + encodeURIComponent(token) +
+                 (CID ? '&c=' + encodeURIComponent(CID) : ''))
+      .then(function(r){ return r.json(); });
+  }
+  function post(path, body){
+    return fetch(endpoint + path, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) })
+      .then(function(r){ return r.json().then(function(j){ j.__code = r.status; return j; }); });
+  }
+
+  function renderSteps(el, steps){
+    el.innerHTML = (steps||[]).map(function(s){
+      var ic = s.st === 'done' ? '✓' : (s.st === 'run' ? '' : (s.st === 'skip' ? '–' : '·'));
+      var note = s.note ? '<small>' + esc(s.note) + '</small>' : '';
+      return '<li class="' + s.st + '"><span class="ic">' + ic + '</span><span class="t">' + esc(s.label) + note + '</span></li>';
+    }).join('');
+  }
+
+  function route(j){
+    if(!j || j.state === 'expired' || j.state === 'used'){ stop(); show('view-expired'); return; }
+    if(j.state === 'error'){
+      stop();
+      $('err-p').textContent = j.msg || '전산 실행에 실패했습니다.';
+      $('err-box').textContent = (j.code_err ? '[' + j.code_err + '] ' : '') + (j.msg || '');
+      renderSteps($('steps-err'), j.steps);
+      show('view-err'); return;
+    }
+    if(j.state === 'running' || j.state === 'processing' || j.state === 'queued'){
+      $('run-p').textContent = j.step_msg || '창을 닫지 말고 잠시만 기다려 주세요.';
+      $('run-h').textContent = j.elapsed_sec ? ('실행 중 · ' + Math.floor(j.elapsed_sec/60) + '분 ' + (j.elapsed_sec%60) + '초') : '실행하고 있어요';
+      renderSteps($('steps'), j.steps);
+      $('run-meta').innerHTML = j.name ? ('고객 <b>' + esc(j.name) + '</b> · 메리츠화재') : '메리츠화재 · 가입설계동의';
+      show('view-run');
+      startPoll(2500);
+      return;
+    }
+    if(j.state === 'done' || j.state === 'dry_done'){
+      stop(); doneState = j; renderResult(j); show('view-done'); return;
+    }
+    stop();
+    show('view-form');
+  }
+
+  function renderResult(j){
+    var r = j.result || {};
+    renderSteps($('steps-done'), j.steps);
+    var dry = (r.mode !== 'live') && !(r.fax && r.fax.ts);
+    var lines = [];
+    if(r.name) lines.push('고객 <b>' + esc(r.name) + '</b>' + (r.rrn_mask ? ' · ' + esc(r.rrn_mask) : ''));
+    if(r.pages) lines.push('동의서 <b>' + r.pages + '페이지</b> · ' + Math.round((r.bytes||0)/1024) + 'KB');
+    if(r.desktop) lines.push('저장 위치<br><code>' + esc(r.desktop) + '</code>');
+    else if(r.signed) lines.push('저장 파일<br><code>' + esc(r.signed) + '</code>');
+    if(dry) lines.push('<b style="color:#b4451f">팩스 미발송 (드라이런)</b> — 실제로 보내려면 아래 버튼을 누르세요.');
+    else if(r.fax && r.fax.ts) lines.push('팩스 발송 <b>' + esc(r.fax.ts) + '</b> · ' + esc(r.fax.to || ''));
+    if(r.bojang === 'manual') lines.push('보장분석은 전산 화면에서 <b>수동</b> 저장입니다.');
+    if(r.finished) lines.push('완료 ' + esc(r.finished));
+    $('done-h').textContent = dry ? '드라이런 완료' : '가입설계동의 완료';
+    $('done-p').textContent = j.msg || (dry ? 'PDF 생성·서명까지 끝났습니다.' : '팩스까지 발송했습니다.');
+    $('done-meta').innerHTML = lines.join('<br>');
+    $('btn-live').classList.toggle('hide', !dry);
+  }
+
+  function startPoll(ms){ if(timer) return; timer = setInterval(function(){ api('/m/status').then(route).catch(function(){}); }, ms); }
+  function stop(){ if(timer){ clearInterval(timer); timer = null; } }
+
+  api('/m/status').then(route).catch(function(){
+    $('err-p').textContent = '작업 서버에 연결하지 못했습니다. 잠시 뒤 다시 열어 주세요.';
+    $('err-box').textContent = endpoint;
+    show('view-err');
+  });
+
+  function collect(){
+    var f = {
+      name: $('f-name').value.trim(),
+      rrn: digits($('f-rrn').value),
+      code: digits($('f-code').value),
+      sign: $('f-sign').value.trim(),
+      route: $('f-route').value.trim() || '소개',
+      nation: $('f-nation').value.trim() || '한국',
+      fax: digits($('f-fax').value)
+    };
+    if(!f.name){ $('f-name').classList.add('bad'); $('f-name').focus(); return null; }
+    $('f-name').classList.remove('bad');
+    if(f.rrn.length !== 13){ $('f-rrn').classList.add('bad'); $('f-rrn').focus(); return null; }
+    $('f-rrn').classList.remove('bad');
+    if(!f.sign) f.sign = f.name.charAt(0);
+    return f;
+  }
+
+  $('form').addEventListener('submit', function(e){
+    e.preventDefault();
+    var f = collect(); if(!f) return;
+    lastForm = f;
+    lastMode = $('f-live').checked ? 'live' : 'dry';
+    var mask = f.rrn.slice(0,6) + '-' + f.rrn.charAt(6) + '******';
+    $('m-title').textContent = (lastMode === 'live') ? '실제 발송으로 실행할까요?' : '드라이런으로 실행할까요?';
+    $('m-sum').innerHTML =
+      '<div><span>고객명</span><b>' + esc(f.name) + '</b></div>' +
+      '<div><span>주민번호</span><b>' + esc(mask) + '</b></div>' +
+      '<div><span>취급자코드</span><b>' + esc(f.code) + '</b></div>' +
+      '<div><span>서명</span><b>' + esc(f.sign) + '</b></div>' +
+      '<div><span>모집경로</span><b>' + esc(f.route) + ' / ' + esc(f.nation) + '</b></div>' +
+      '<div><span>팩스</span><b>' + esc(fmtFax(f.fax)) + '</b></div>';
+    $('m-note').innerHTML = (lastMode === 'live')
+      ? '마지막에 <b style="color:#b80022">팩스 ' + esc(fmtFax(f.fax)) + '으로 실제 발송</b>됩니다. 되돌릴 수 없습니다.'
+      : 'PDF 생성·서명까지만 하고 <b>팩스는 보내지 않습니다.</b>';
+    $('m-yes').textContent = (lastMode === 'live') ? '확인, 실제 발송합니다' : '확인, 드라이런 실행';
+    $('modal').classList.remove('hide');
+  });
+  $('m-no').onclick = function(){ $('modal').classList.add('hide'); };
+  $('m-yes').onclick = function(){
+    $('modal').classList.add('hide');
+    submit(lastForm, lastMode);
+  };
+  $('btn-live').onclick = function(){
+    if(!lastForm){ $('btn-live').classList.add('hide'); show('view-form'); return; }
+    lastMode = 'live';
+    var mask = lastForm.rrn.slice(0,6) + '-' + lastForm.rrn.charAt(6) + '******';
+    $('m-title').textContent = '실제 발송으로 실행할까요?';
+    $('m-sum').innerHTML =
+      '<div><span>고객명</span><b>' + esc(lastForm.name) + '</b></div>' +
+      '<div><span>주민번호</span><b>' + esc(mask) + '</b></div>' +
+      '<div><span>팩스</span><b>' + esc(fmtFax(lastForm.fax)) + '</b></div>';
+    $('m-note').innerHTML = '마지막에 <b style="color:#b80022">팩스로 실제 발송</b>됩니다. 되돌릴 수 없습니다.';
+    $('m-yes').textContent = '확인, 실제 발송합니다';
+    $('modal').classList.remove('hide');
+  };
+
+  function submit(f, mode){
+    if(!f){ show('view-form'); return; }
+    $('btn-run').disabled = true;
+    post('/m/run', { token: token, client_id: CID, mode: mode, form: f }).then(function(j){
+      if(j.__code === 410 || j.state === 'expired'){ show('view-expired'); return; }
+      if(j.__code >= 400 && j.state !== 'running'){
+        $('btn-run').disabled = false;
+        $('err-p').textContent = j.error || '실행을 시작하지 못했습니다.';
+        $('err-box').textContent = j.code_err || '';
+        show('view-err'); return;
+      }
+      $('run-h').textContent = '실행하고 있어요';
+      $('run-p').textContent = '전산을 여는 중입니다.';
+      $('run-meta').innerHTML = '';
+      $('steps').innerHTML = '';
+      show('view-run');
+      startPoll(2500);
+    }).catch(function(){
+      $('btn-run').disabled = false;
+      $('err-p').textContent = '실행 요청을 보내지 못했습니다.';
+      $('err-box').textContent = '네트워크 오류 — 잠시 뒤 다시 시도해 주세요.';
+      show('view-err');
+    });
+  }
+
+  ['btn-close','btn-close2','btn-close3'].forEach(function(id){
+    $(id).onclick = function(){ try { window.close(); } catch(e){} location.href = 'about:blank'; };
+  });
+})();
+</script>
+</body>
+</html>
