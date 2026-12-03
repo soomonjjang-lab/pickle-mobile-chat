@@ -273,10 +273,7 @@
 
   function ownCar() {
     var codes = Object.keys(DB.owner);
-    for (var i = 0; i < codes.length; i++) {
-      var c = DB.cars[codes[i]];
-      if (c && !c.demo && c.code !== 'DEMO01') return c;  /* 체험용 차량은 '내 차'로 쓰지 않는다 */
-    }
+    for (var i = 0; i < codes.length; i++) if (DB.cars[codes[i]]) return DB.cars[codes[i]];
     return null;
   }
   function isOwner(code) { return !!DB.owner[code]; }
@@ -414,6 +411,7 @@
   /* ───────────── 홈(랜딩) ───────────── */
   function viewHome() {
     var mine = ownCar();
+    if (mine && mine.code === 'DEMO01') mine = null;  /* 체험용 차량은 '내 QR 열기'에 노출하지 않는다 */
     return topbar('안심주차', '번호 노출 없이 안전하게') +
       '<main>' +
       '<section class="card navy hero photo">' +
