@@ -729,7 +729,7 @@
   /* 스티커 발주 — 미리보기·인쇄 파일을 앱 안에서 바로 열리게 */
   var STK = {
     sheet: 'sticker/preview_sheet.png?v=2',
-    front: 'sticker/sticker_front_55x55_print.png?v=2',
+    front: 'sticker/sticker_front_55x55_preview.png?v=2',
     back: 'sticker/sticker_back_55x55_print.png?v=2',
     frontPdf: 'sticker/sticker_front_DEMO01.pdf?v=2',
     backPdf: 'sticker/sticker_back_DEMO01.pdf?v=2'
@@ -742,8 +742,8 @@
       '<img src="' + STK.sheet + '" alt="55×55mm 양면 QR 스티커 시안" style="border:1px solid var(--line);border-radius:16px">' +
       '<span class="tiny center" style="padding:8px 0 2px;color:var(--blue);font-weight:750">눌러서 크게 보기</span></button>' +
       '<div class="asset-row">' +
-      '<button class="asset-btn" data-act="open-img" data-src="' + STK.front + '" data-title="앞면 · 방문자(반전 인쇄)">' +
-      '<img src="' + STK.front + '" alt="앞면 인쇄본"><b>앞면 · 방문자</b><span>배면 거울 반전 인쇄</span></button>' +
+      '<button class="asset-btn" data-act="open-img" data-src="' + STK.front + '" data-title="앞면 · 방문자(보이는 모습)">' +
+      '<img src="' + STK.front + '" alt="앞면 시안"><b>앞면 · 방문자</b><span>보이는 모습 · 인쇄는 반전</span></button>' +
       '<button class="asset-btn" data-act="open-img" data-src="' + STK.back + '" data-title="뒷면 · 운전석">' +
       '<img src="' + STK.back + '" alt="뒷면 인쇄본"><b>뒷면 · 운전석</b><span>정면 인쇄</span></button>' +
       '</div>' +
