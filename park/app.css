@@ -127,13 +127,14 @@ main.flush{padding-top:10px}
 .glass .sticker{
   position:relative;z-index:2;width:41%;max-width:120px;aspect-ratio:1;background:#fff;
   border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;
-  gap:4px;padding:7px;box-shadow:0 10px 24px -10px rgba(0,0,0,.8), 0 0 0 1px rgba(0,0,0,.06);
+  gap:3px;padding:8px 7px;box-shadow:0 10px 24px -10px rgba(0,0,0,.8), 0 0 0 1px rgba(0,0,0,.06);
   transform:rotate(-1.2deg)
 }
+.glass .sticker .st-qr{width:84%;display:flex;justify-content:center}
 .glass .sticker svg,.glass .sticker .qrsvg{width:100%;height:auto;display:block}
-.glass .sticker .st-label{font-size:8.5px;font-weight:800;letter-spacing:-.02em;color:#0B1B33;
-  line-height:1;white-space:nowrap}
-.glass .sticker .st-sub{font-size:6.5px;font-weight:700;color:#7A8699;letter-spacing:.01em}
+.glass .sticker .st-label{font-size:7px;font-weight:800;letter-spacing:-.02em;color:#fff;
+  line-height:1;white-space:nowrap;background:#2F6BFF;border-radius:99px;padding:2.5px 6px}
+.glass .sticker .st-sub{font-size:6px;font-weight:700;color:#8995A8;letter-spacing:.01em;white-space:nowrap}
 .glass .plate-tag{position:absolute;z-index:2;left:10px;bottom:9px;font-size:9.5px;font-weight:800;
   color:#fff;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);
   border-radius:6px;padding:3px 7px;letter-spacing:.04em}

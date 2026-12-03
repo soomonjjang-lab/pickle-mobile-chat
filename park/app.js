@@ -264,9 +264,10 @@
     var on = status !== 'away';
     return '<div class="mock"><div class="glass">' +
       '<div class="live"><i></i>' + (on ? '연락 가능' : '출차 완료') + '</div>' +
-      '<div class="sticker">' + qrSvg(visitorUrl(code)) +
+      '<div class="sticker">' +
       '<span class="st-label">' + (on ? '잠시 주차 중' : '출차 완료') + '</span>' +
-      '<span class="st-sub">스캔해서 연락</span></div>' +
+      '<div class="st-qr">' + qrSvg(visitorUrl(code)) + '</div>' +
+      '<span class="st-sub">카메라로 스캔</span></div>' +
       '<div class="plate-tag">'+(plate ? esc(plate) : '')+'</div>' +
       '</div></div>';
   }
@@ -325,7 +326,7 @@
         '</section>' : '') +
 
       '<section class="card flat">' +
-      '<div class="row"><span class="item ico" style="margin:0;background:var(--blue-l);color:var(--blue-d);width:40px;height:40px;border-radius:13px;display:grid;place-items:center">' + ic('doc') + '</span>' +
+      '<div class="row"><span style="margin:0;background:var(--blue-l);color:var(--blue-d);width:40px;height:40px;border-radius:13px;display:grid;place-items:center;flex:0 0 auto">' + ic('doc') + '</span>' +
       '<div class="grow"><b style="font-size:13.5px;letter-spacing:-.02em">자동차·운전자보험 무료 비교</b>' +
       '<p class="cap-sm" style="margin-top:2px">만기 전 보험료 차이를 확인해 보세요.</p></div>' +
       '<button class="btn xs soft" data-act="open-quote">신청</button></div></section>' +
@@ -343,7 +344,7 @@
     var parked = c.status !== 'away';
     var inbox = reqOf(c.code, 'visitor').filter(function (r) { return !r.hidden; });
     var tel = insurerTel(c.insurer);
-    return topbar('안심주차 · 차주', plateFmt(c.plate) + ' · ' + (c.insurer || '보험사 미등록')) +
+    return topbar('안심주차 · 차주', plateFmt(c.plate) + ' · ' + (c.insurer || '보험사 미등록') + (c.demo ? ' · 체험용' : '')) +
       '<main>' +
       '<section class="card navy">' +
       '<div class="row between"><span class="chip on-glass"><span class="dot-live" style="background:#3DDC97"></span>' +
@@ -839,6 +840,8 @@
       save();
     }
     parseRoute();
+    // 체험용 코드(DEMO01)는 누구나 차주 화면까지 볼 수 있게 (데모 전용)
+    if (S.code === 'DEMO01' && !DB.owner.DEMO01) { DB.owner.DEMO01 = 'demo-owner'; save(); }
     discover().then(function () { flushLeads(); });
     if (S.code) {
       getCar(S.code).then(function (c) {
