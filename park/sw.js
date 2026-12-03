@@ -1,5 +1,5 @@
 /* 안심주차 서비스워커 — 셸 캐시 + 웹 푸시 표시 */
-var CACHE = 'park-v1';
+var CACHE = 'park-v2';
 var SHELL = ['./', './index.html', './app.css', './app.js', './vendor/qrcode.js', './manifest.json'];
 
 self.addEventListener('install', function (e) {
@@ -15,6 +15,16 @@ self.addEventListener('fetch', function (e) {
   var u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.pathname.indexOf('/park/api/') >= 0) return;
   if (u.origin !== location.origin) return;
+  // 코드(app.css/app.js)는 네트워크 우선, 나머지는 캐시 우선
+  var netFirst = /\/(app\.(css|js)|index\.html)$/.test(u.pathname) || u.pathname.slice(-1) === '/';
+  if (netFirst) {
+    e.respondWith(fetch(e.request).then(function (res) {
+      var cp = res.clone();
+      caches.open(CACHE).then(function (c) { c.put(e.request, cp); });
+      return res;
+    }).catch(function () { return caches.match(e.request).then(function (h) { return h || caches.match('./index.html'); }); }));
+    return;
+  }
   e.respondWith(caches.match(e.request).then(function (hit) {
     return hit || fetch(e.request).then(function (res) {
       var cp = res.clone();
