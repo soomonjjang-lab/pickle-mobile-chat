@@ -626,7 +626,10 @@
       '<div class="kv"><span>QR 내용</span><b>' + esc(visitorUrl(c.code)) + ' / ' + esc(driverUrl(c.code)) + '</b></div></div>' +
       '<div class="notice">주의: 앞면은 유리에 붙는 면이므로 <b>거울 반전</b>으로 인쇄해야 밖에서 바르게 보입니다. 차광층이 없으면 앞뒤 QR이 겹쳐 인식되지 않습니다.</div>' +
       '<button class="btn ghost" data-act="copy" data-text="' + esc(visitorUrl(c.code)) + '">방문자 QR 링크 복사</button>' +
-      '<p class="tiny" style="margin-top:10px">인쇄용 SVG/PNG 파일은 저장소 docs/park-sticker/ 에 있습니다.</p>');
+      '<a class="btn ghost" style="margin-top:8px" href="sticker/preview_sheet.png" target="_blank" rel="noopener">미리보기 크게 보기</a>' +
+      '<a class="btn ghost" style="margin-top:8px" href="sticker/sticker_front_55x55_print.png" target="_blank" rel="noopener">앞면 인쇄본(반전) 내려받기</a>' +
+      '<a class="btn ghost" style="margin-top:8px" href="sticker/sticker_back_55x55_print.png" target="_blank" rel="noopener">뒷면 인쇄본 내려받기</a>' +
+      '<p class="tiny" style="margin-top:10px">벡터(SVG)·PDF 원본은 저장소 <b>docs/park-sticker/</b> 에 있습니다.</p>');
   }
 
   function sheetNotify() {
