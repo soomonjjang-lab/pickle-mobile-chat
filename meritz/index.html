@@ -135,7 +135,8 @@
 
       <div class="chk">
         <input type="checkbox" id="f-live">
-        <p>실제 발송 (팩스까지) — 체크하지 않으면 <b>드라이런</b>으로 PDF 생성·서명까지만 하고 <b>팩스는 보내지 않습니다.</b></p>
+        <p>실제 발송 (팩스까지) — 기본은 꺼짐(<b>드라이런</b>)입니다. 켜 두어도 <b>드라이런을 한 번 마친 뒤 그 결과 화면에서만</b> 실제 발송이 됩니다.<br>
+        드라이런은 동의서 PDF 생성·서명·보장분석 PDF까지만 하고 <b>팩스는 보내지 않습니다.</b></p>
       </div>
 
       <button class="go" type="submit" id="btn-run">실행</button>
@@ -287,7 +288,8 @@
     else if(r.signed) lines.push('저장 파일<br><code>' + esc(r.signed) + '</code>');
     if(dry) lines.push('<b style="color:#b4451f">팩스 미발송 (드라이런)</b> — 실제로 보내려면 아래 버튼을 누르세요.');
     else if(r.fax && r.fax.ts) lines.push('팩스 발송 <b>' + esc(r.fax.ts) + '</b> · ' + esc(r.fax.to || ''));
-    if(r.bojang === 'manual') lines.push('보장분석은 전산 화면에서 <b>수동</b> 저장입니다.');
+    if(r.bojang && r.bojang.ok) lines.push('보장분석 <b>' + (r.bojang.pages||'') + '페이지</b> · ' + Math.round((r.bojang.bytes||0)/1024) + 'KB<br><code>' + esc(r.bojang.pdf||'') + '</code>');
+    else if(r.bojang === 'manual' || (r.bojang && r.bojang.ok === false)) lines.push('보장분석 — ' + esc(r.bojang_msg || '전산 화면에서 수동 저장이 필요합니다.'));
     if(r.finished) lines.push('완료 ' + esc(r.finished));
     $('done-h').textContent = dry ? '드라이런 완료' : '가입설계동의 완료';
     $('done-p').textContent = j.msg || (dry ? 'PDF 생성·서명까지 끝났습니다.' : '팩스까지 발송했습니다.');
@@ -368,6 +370,12 @@
       if(j.__code === 410 || j.state === 'expired'){ show('view-expired'); return; }
       if(j.__code >= 400 && j.state !== 'running'){
         $('btn-run').disabled = false;
+        if(j.state === 'dry_required'){
+          $('f-live').checked = false;
+          $('err-p').textContent = j.error || '먼저 드라이런으로 확인해 주세요.';
+          $('err-box').textContent = '드라이런을 한 번 마치면 결과 화면에 "실제 발송으로 다시 실행" 버튼이 생깁니다.';
+          show('view-form'); return;
+        }
         $('err-p').textContent = j.error || '실행을 시작하지 못했습니다.';
         $('err-box').textContent = j.code_err || '';
         show('view-err'); return;
