@@ -275,7 +275,7 @@
     var codes = Object.keys(DB.owner);
     for (var i = 0; i < codes.length; i++) {
       var c = DB.cars[codes[i]];
-      if (c && !c.demo) return c;  /* 체험용 차량은 '내 차'로 쓰지 않는다 */
+      if (c && !c.demo && c.code !== 'DEMO01') return c;  /* 체험용 차량은 '내 차'로 쓰지 않는다 */
     }
     return null;
   }
