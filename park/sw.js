@@ -1,6 +1,6 @@
 /* 안심주차 서비스워커 — 셸 캐시 + 웹 푸시 표시 */
-var CACHE = 'park-v6';
-var SHELL = ['./', './index.html', './app.css', './app.js', './vendor/qrcode.js', './manifest.json'];
+var CACHE = 'park-v7';
+var SHELL = ['./', './index.html', './app.css', './app.js', './vendor/qrcode.js', './manifest.json', './sticker/index.html', './sticker/preview_sheet.png'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL).catch(function () {}); })

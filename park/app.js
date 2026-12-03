@@ -1,4 +1,4 @@
-/* 안심주차 웹앱 — 똘마니2 (2026-12-03)
+/* 안심주차 웹앱 — 똘마니2 (2026-12-03 · v2 디자인 전면 개편)
    방문자(/q/) · 차주(/d/) · 소통(AI봇+1:1) · 비교견적 · 무료 QR · 선물하기
    - 차주 판별은 URL 토큰 없이 기기 세션(park.v1.owner)으로만
    - 서버는 /park/api/* (pams-relay/park_routes.py). 서버가 없으면 기기 저장 모드로 동작 */
@@ -10,7 +10,7 @@
   var SITE = 'https://soomonjjang-lab.github.io/pickle-mobile-chat/park/';
   var SHORT = 'https://b.ddudun.kr';
   var CLAIM = 'https://b.ddudun.kr/claim';
-  var VERSION = '2026-12-03.1';
+  var VERSION = '2026-12-03.2';
 
   var INSURERS = [
     ['삼성화재', '1588-5114'], ['현대해상', '1588-5656'], ['KB손해보험', '1544-0114'],
@@ -20,9 +20,9 @@
     ['AXA손해보험', '1566-1566'], ['AIG손해보험', '1544-2792'], ['기타', '']
   ];
   var QUICK = [
-    { k: 'move', t: '출차 시 이동 요청', msg: '출차 예정이시면 잠시 차량을 이동해 주세요.', ic: 'car' },
-    { k: 'double', t: '이중주차 이동 요청', msg: '이중주차로 차량이 나갈 수 없습니다. 잠시 이동해 주세요.', ic: 'cars' },
-    { k: 'note', t: '차량 특이사항 안내', msg: '차량에 특이사항이 있어 안내드립니다. 확인 부탁드립니다.', ic: 'info' }
+    { k: 'move', t: '출차 시 이동 요청', s: '나갈 때 잠시 차를 빼 달라고 알려요', msg: '출차 예정이시면 잠시 차량을 이동해 주세요.', ic: 'car' },
+    { k: 'double', t: '이중주차 이동 요청', s: '앞뒤로 막혀 있을 때', msg: '이중주차로 차량이 나갈 수 없습니다. 잠시 이동해 주세요.', ic: 'cars' },
+    { k: 'note', t: '차량 특이사항 안내', s: '접촉·파손·긴급 상황 안내', msg: '차량에 특이사항이 있어 안내드립니다. 확인 부탁드립니다.', ic: 'info' }
   ];
   var REPLIES = ['바로 이동하겠습니다', '10분 안에 이동합니다', '지금 출차 중입니다'];
 
@@ -47,24 +47,16 @@
     try { return JSON.parse(localStorage.getItem(LSKEY)) || {}; } catch (e) { return {}; }
   }
   var DB = load();
-  DB.cars = DB.cars || {};      // code → car
-  DB.owner = DB.owner || {};    // code → token
-  DB.req = DB.req || [];        // [{id,code,type,msg,at,status,reply,replyAt,by}]
-  DB.chat = DB.chat || [];      // [{role,text,at}]
-  DB.mine = DB.mine || [];      // 내가 보낸 요청 코드 목록 (알림 탭)
+  DB.cars = DB.cars || {};
+  DB.owner = DB.owner || {};
+  DB.req = DB.req || [];
+  DB.chat = DB.chat || [];
+  DB.mine = DB.mine || [];
   DB.push = DB.push || false;
   function save() { try { localStorage.setItem(LSKEY, JSON.stringify(DB)); } catch (e) {} }
 
   /* ───────────── 상태 ───────────── */
-  var S = {
-    view: 'home',      // home | visitor | driver
-    code: null,        // 차량 코드
-    tab: 'home',
-    api: null,         // 확인된 서버 주소
-    apiTried: false,
-    car: null,
-    busy: false
-  };
+  var S = { view: 'home', code: null, tab: 'home', api: null, apiTried: false, car: null, busy: false };
 
   /* ───────────── 유틸 ───────────── */
   function $(id) { return document.getElementById(id); }
@@ -110,10 +102,10 @@
     for (var i = 0; i < INSURERS.length; i++) if (INSURERS[i][0] === name) return INSURERS[i][1];
     return '';
   }
-  function qrSvg(text, size) {
+  function qrSvg(text) {
     try {
       var qr = qrcode(0, 'M'); qr.addData(text); qr.make();
-      return qr.createSvgTag({ cellSize: 3, margin: 1, scalable: true });
+      return qr.createSvgTag({ cellSize: 3, margin: 0, scalable: true });
     } catch (e) { return '<div style="font-size:9px;padding:6px">QR</div>'; }
   }
   function visitorUrl(code) { return SHORT + '/q/' + code; }
@@ -162,7 +154,6 @@
       apiCall('POST', ENDPOINT[l.kind], l).then(function (r) { if (r.ok) { l.sent = true; save(); } });
     });
   }
-
   function apiCall(method, path, body, timeout) {
     return discover().then(function (base) {
       if (!base) return { ok: false, offline: true };
@@ -192,7 +183,7 @@
     else if (m) { S.view = m[1] === 'q' ? 'visitor' : 'driver'; S.code = m[2].toUpperCase(); }
     else if (hm) { S.view = hm[1] === 'q' ? 'visitor' : 'driver'; S.code = hm[2].toUpperCase(); }
     else { S.view = 'home'; S.code = null; }
-    S.tab = S.view === 'home' ? 'home' : 'home';
+    S.tab = 'home';
   }
 
   /* ───────────── 차량 조회 ───────────── */
@@ -207,44 +198,77 @@
     });
   }
 
-  /* ───────────── 화면 ───────────── */
-  var ICON = {
-    home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3.5 10.5 12 3.5l8.5 7v9a1 1 0 0 1-1 1H4.5a1 1 0 0 1-1-1z" stroke-linejoin="round"/></svg>',
-    car: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 15.5V12l1.8-4.2A2 2 0 0 1 7.6 6.5h8.8a2 2 0 0 1 1.8 1.3L20 12v3.5" stroke-linejoin="round"/><path d="M3 12h18" stroke-linecap="round"/><circle cx="7.3" cy="16.6" r="1.7"/><circle cx="16.7" cy="16.6" r="1.7"/></svg>',
-    bell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 2h-15z" stroke-linejoin="round"/><path d="M10 20a2 2 0 0 0 4 0" stroke-linecap="round"/></svg>',
-    talk: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 5.5h16v10H9l-5 3.5z" stroke-linejoin="round"/><path d="M8 9.5h8M8 12.5h5" stroke-linecap="round"/></svg>',
-    my: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.8 20c.9-3.4 3.7-5.2 7.2-5.2s6.3 1.8 7.2 5.2" stroke-linecap="round"/></svg>',
-    shield: '<svg viewBox="0 0 40 44" class="logo" aria-hidden="true"><defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4d8dff"/><stop offset="1" stop-color="#0b3fb0"/></linearGradient></defs><path d="M20 1.5 37 7v14.5c0 9.6-7 17.4-17 21-10-3.6-17-11.4-17-21V7z" fill="url(#sg)"/><path d="M20 10.5 30 14v7.5c0 5.6-4 10.4-10 12.6-6-2.2-10-7-10-12.6V14z" fill="#fff" opacity=".18"/><path d="M15 22.5l3.4 3.4 6.6-7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    carFront: '<svg viewBox="0 0 260 150" class="carpic" aria-hidden="true"><defs><linearGradient id="cb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#eef1f7"/><stop offset="1" stop-color="#d9dfea"/></linearGradient><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a4457"/><stop offset="1" stop-color="#1b2231"/></linearGradient></defs><ellipse cx="130" cy="140" rx="96" ry="8" fill="#dfe4f0"/><path d="M40 96c2-10 8-18 16-22l16-9c10-6 22-9 34-9h48c12 0 24 3 34 9l16 9c8 4 14 12 16 22l3 14c1 5-2 9-7 9H44c-5 0-8-4-7-9z" fill="url(#cb)" stroke="#c9d0de" stroke-width="1.5"/><path d="M78 61c7-14 19-22 34-22h36c15 0 27 8 34 22z" fill="url(#cg)"/><path d="M86 62c6-11 15-17 26-17h36c11 0 20 6 26 17z" fill="#5c6a82" opacity=".55"/><path d="M52 84h156" stroke="#cfd6e3" stroke-width="1"/><rect x="44" y="88" width="52" height="12" rx="6" fill="#e8edf6" stroke="#cbd3e1"/><rect x="164" y="88" width="52" height="12" rx="6" fill="#e8edf6" stroke="#cbd3e1"/><path d="M58 78c8-3 22-5 34-5" stroke="#b9c2d3" stroke-width="2" stroke-linecap="round"/><path d="M168 73c12 0 26 2 34 5" stroke="#b9c2d3" stroke-width="2" stroke-linecap="round"/><path d="M20 104c-4 0-6 3-5 6l2 6c1 3 4 5 7 4l10-3-3-13z" fill="#ffffff" stroke="#c9d0de" stroke-width="1.5"/><path d="M240 104c4 0 6 3 5 6l-2 6c-1 3-4 5-7 4l-10-3 3-13z" fill="#ffffff" stroke="#c9d0de" stroke-width="1.5"/><path d="M118 96h24l-3 8h-18z" fill="#8f9bb0"/><circle cx="130" cy="118" r="0" fill="none"/></svg>',
-    qr: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 3h7v7H3zm2 2v3h3V5zM14 3h7v7h-7zm2 2v3h3V5zM3 14h7v7H3zm2 2v3h3v-3zM14 14h2v2h-2zm3 0h2v2h-2zm2 0h2v2h-2zm-5 3h2v2h-2zm3 1h2v2h-2zm2 1h2v2h-2zm-4 1h2v2h-2z"/></svg>',
-    tel: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3.5h3.5l1.8 4.4-2.3 1.6a12.5 12.5 0 0 0 5.5 5.5l1.6-2.3 4.4 1.8V18a2.5 2.5 0 0 1-2.7 2.5C9.5 19.8 4.2 14.5 3.5 6.2A2.5 2.5 0 0 1 5 3.5z" stroke-linejoin="round"/></svg>',
-    gift: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3.5" y="9" width="17" height="11.5" rx="2"/><path d="M3.5 13h17M12 9v11.5" stroke-linecap="round"/><path d="M12 9c-4.5 0-6-2-5-4s4-1 5 4c1-5 4-6 5-4s-.5 4-5 4z" stroke-linejoin="round"/></svg>',
-    doc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 2.8h8l4 4v14.4H6z" stroke-linejoin="round"/><path d="M14 2.8v4h4M9 12h6M9 15.5h6" stroke-linecap="round"/></svg>',
-    cars: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2.5 13.5V11l1.4-3.4A2 2 0 0 1 5.8 6.4h4.4a2 2 0 0 1 1.9 1.2L13.5 11v2.5" stroke-linejoin="round"/><path d="M2 11h11.5" stroke-linecap="round"/><circle cx="5" cy="14.6" r="1.4"/><circle cx="11" cy="14.6" r="1.4"/><path d="M14.5 13.5V11l1.2-2.9a2 2 0 0 1 1.9-1.2h2.1a2 2 0 0 1 1.9 1.2L22 11v2.5" stroke-linejoin="round"/><circle cx="16" cy="14.6" r="1.4"/><circle cx="20.5" cy="14.6" r="1.4"/></svg>',
-    info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="8.6"/><path d="M12 10.8v5.2" stroke-linecap="round"/><circle cx="12" cy="8" r="1.05" fill="currentColor" stroke="none"/></svg>',
-    bellSmall: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 2h-15z" stroke-linejoin="round"/></svg>'
+  /* ───────────── 아이콘 ───────────── */
+  var I = {
+    shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8 20 5.6v7.1c0 4.9-3.4 8.6-8 10.3-4.6-1.7-8-5.4-8-10.3V5.6z"/><path d="m8.8 12.1 2.3 2.3 4.3-4.6"/></svg>',
+    home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.6 10.4 12 3.6l8.4 6.8v9a1.4 1.4 0 0 1-1.4 1.4H5a1.4 1.4 0 0 1-1.4-1.4z"/><path d="M9.4 20.8v-6h5.2v6"/></svg>',
+    car: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16.2V12l1.8-4.3A2 2 0 0 1 7.6 6.4h8.8a2 2 0 0 1 1.8 1.3L20 12v4.2"/><path d="M4 12h16"/><path d="M6.5 7.1h11"/><circle cx="7.4" cy="16.9" r="1.7"/><circle cx="16.6" cy="16.9" r="1.7"/></svg>',
+    cars: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2.6 14.2V12l1.3-3.2a1.8 1.8 0 0 1 1.7-1.1h4.1a1.8 1.8 0 0 1 1.7 1.1l1.2 2.9v2.5"/><path d="M2.4 12h10.8"/><circle cx="5" cy="15.1" r="1.3"/><circle cx="10.8" cy="15.1" r="1.3"/><path d="M14.6 14.2V12l1-2.5a1.8 1.8 0 0 1 1.7-1.1h2a1.8 1.8 0 0 1 1.7 1.1l1 2.5v2.5"/><circle cx="16.2" cy="15.1" r="1.3"/><circle cx="20.6" cy="15.1" r="1.3"/></svg>',
+    bell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6.2 16.6V11a5.8 5.8 0 1 1 11.6 0v5.6l1.6 2.1H4.6z"/><path d="M10 20.2a2.1 2.1 0 0 0 4 0"/></svg>',
+    chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.4 12.2c0 4.2-3.8 7.6-8.4 7.6-1 0-2-.2-2.9-.5L4 21l1.5-3.7a7.1 7.1 0 0 1-2-4.9C3.5 8 7.3 4.6 12 4.6s8.4 3.4 8.4 7.6z"/><path d="M8.6 10.6h6.8M8.6 13.8h4.4"/></svg>',
+    user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.2" r="3.7"/><path d="M4.9 20c.8-3.5 3.6-5.5 7.1-5.5s6.3 2 7.1 5.5"/></svg>',
+    phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5.2 3.6h3.4l1.7 4.3-2.2 1.5a12.4 12.4 0 0 0 5.5 5.5l1.5-2.2 4.3 1.7v3.4a2.4 2.4 0 0 1-2.6 2.4C9.4 19.8 4.2 14.6 3.8 6.2A2.4 2.4 0 0 1 5.2 3.6z"/></svg>',
+    qr: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.2" y="3.2" width="6.6" height="6.6" rx="1.4"/><rect x="14.2" y="3.2" width="6.6" height="6.6" rx="1.4"/><rect x="3.2" y="14.2" width="6.6" height="6.6" rx="1.4"/><path d="M14.2 14.4h2.6v2.6h-2.6zM18.6 18.4h2.2v2.2h-2.2zM14.2 20.6h2.2M10.6 10.6h2.8"/></svg>',
+    gift: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.4" y="8.8" width="17.2" height="11.6" rx="2.2"/><path d="M3.4 13.2h17.2M12 8.8v11.6"/><path d="M12 8.8c-4.4 0-5.9-2-4.9-3.9s3.9-.9 4.9 3.9c1-4.8 3.9-5.8 4.9-3.9s-.5 3.9-4.9 3.9z"/></svg>',
+    doc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.2 2.8h7.6l4.2 4.2v14.2H6.2z"/><path d="M13.6 2.8v4.4h4.4M9.2 12.2h5.6M9.2 15.8h5.6"/></svg>',
+    arrow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9.4 5.6 6.4 6.4-6.4 6.4"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.6 4.6 4.6L19 7"/></svg>',
+    camera: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.4 8.6h3l1.6-2.4h8l1.6 2.4h3v10.6H3.4z"/><circle cx="12" cy="13.6" r="3.3"/></svg>',
+    wrench: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15.2 3.6a5.2 5.2 0 0 0-4.4 7.7L4.2 18a2 2 0 1 0 2.8 2.8l6.7-6.6a5.2 5.2 0 0 0 6.5-6.9l-3.2 3.2-2.7-.7-.7-2.7z"/></svg>',
+    spark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3.4 1.9 4.9 4.9 1.9-4.9 1.9-1.9 4.9-1.9-4.9L5.2 10.2l4.9-1.9z"/><path d="M18.4 16.4l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>',
+    info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="8.6"/><path d="M12 10.9v5.1"/><circle cx="12" cy="8" r="1.05" fill="currentColor" stroke="none"/></svg>',
+    copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8.6" y="8.6" width="11.8" height="11.8" rx="2.4"/><path d="M15.4 5.6H6.2a2 2 0 0 0-2 2v9.2"/></svg>',
+    download: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.6v11.2M7.6 10.6 12 15l4.4-4.4"/><path d="M4.6 19.4h14.8"/></svg>',
+    x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6.4 6.4l11.2 11.2M17.6 6.4 6.4 17.6"/></svg>',
+    ext: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M13.6 4.4h6v6"/><path d="M19.6 4.4 11 13"/><path d="M19.4 14v5a1.6 1.6 0 0 1-1.6 1.6H5a1.6 1.6 0 0 1-1.6-1.6V6.2A1.6 1.6 0 0 1 5 4.6h5"/></svg>',
+    lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.6" y="10.2" width="14.8" height="10.2" rx="2.6"/><path d="M8.2 10.2V7.8a3.8 3.8 0 0 1 7.6 0v2.4"/></svg>',
+    clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.6"/><path d="M12 7.6V12l3 1.8"/></svg>',
+    send: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.4 3.6 10.6 13.4"/><path d="M20.4 3.6 14 20.4l-3.4-7L3.6 10z"/></svg>',
+    menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
+    plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>'
   };
-  function ic(name) { return ICON[name] || ICON.info; }
+  function ic(n, cls) {
+    var s = I[n] || I.info;
+    if (cls) s = s.replace('<svg ', '<svg class="' + cls + '" ');
+    return s;
+  }
+
+  /* ───────────── 공통 조각 ───────────── */
+  function topbar(title, sub, opts) {
+    opts = opts || {};
+    return '<header class="topbar">' +
+      '<div class="brand">' +
+      '<div class="mark">' + ic('shield') + '</div>' +
+      '<div style="min-width:0"><h1>' + esc(title) + '</h1><p>' + esc(sub) + '</p></div>' +
+      '</div>' +
+      (opts.back ? '<button class="iconbtn" data-act="home" aria-label="홈으로">' + ic('home') + '</button>' : '') +
+      '<button class="iconbtn" data-act="menu" aria-label="메뉴">' + ic('menu') + '</button>' +
+      '</header>';
+  }
 
   var TABS = [
     { k: 'home', t: '홈', i: 'home' }, { k: 'car', t: '내 차량', i: 'car' },
-    { k: 'notif', t: '알림', i: 'bell' }, { k: 'talk', t: '소통', i: 'talk' },
-    { k: 'my', t: '마이', i: 'my' }
+    { k: 'notif', t: '알림', i: 'bell' }, { k: 'talk', t: '소통', i: 'chat' },
+    { k: 'my', t: '마이', i: 'user' }
   ];
-
-  function topbar(title, sub) {
-    return '<header class="topbar"><div>' + ICON.shield + '</div><div class="tt"><h1>' + esc(title) +
-      '</h1><p>' + esc(sub) + '</p></div><button class="menu" data-act="menu" aria-label="메뉴">' +
-      '<svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></header>';
-  }
-
   function tabbar() {
     var n = unread();
     return '<nav class="tabbar">' + TABS.map(function (t) {
-      return '<div class="tabwrap"><button data-act="tab" data-tab="' + t.k + '" class="' + (S.tab === t.k ? 'on' : '') + '">' +
-        ICON[t.i] + '<span>' + t.t + '</span>' +
-        (t.k === 'notif' && n ? '<i class="dot"></i>' : '') + '</button></div>';
+      return '<button data-act="tab" data-tab="' + t.k + '" class="' + (S.tab === t.k ? 'on' : '') + '">' +
+        (S.tab === t.k ? ic(t.i) : ic(t.i)) + '<span>' + t.t + '</span>' +
+        (t.k === 'notif' && n ? '<i class="dot"></i>' : '') + '</button>';
     }).join('') + '</nav>';
+  }
+
+  function glassMock(code, plate, status) {
+    var on = status !== 'away';
+    return '<div class="mock"><div class="glass">' +
+      '<div class="live"><i></i>' + (on ? '연락 가능' : '출차 완료') + '</div>' +
+      '<div class="sticker">' + qrSvg(visitorUrl(code)) +
+      '<span class="st-label">' + (on ? '잠시 주차 중' : '출차 완료') + '</span>' +
+      '<span class="st-sub">스캔해서 연락</span></div>' +
+      '<div class="plate-tag">'+(plate ? esc(plate) : '')+'</div>' +
+      '</div></div>';
   }
 
   function ownCar() {
@@ -263,62 +287,55 @@
     return reqOf(S.code, 'visitor').filter(function (r) { return r.reply && !r.seenReply; }).length;
   }
 
-  /* ── 방문자 홈 ── */
+  /* ───────────── 방문자 화면 ───────────── */
   function viewVisitor() {
     var c = S.car;
     if (!c) return unknownCar();
     var parked = c.status !== 'away';
     var myReq = reqOf(c.code, 'visitor')[0];
-    return topbar('안심주차', '번호 노출 없이 안전하게 연락받으세요') +
+    return topbar('안심주차', '방문자 · 번호 노출 없이 연락') +
       '<main>' +
-      '<section class="card hero">' +
-      '<div class="halo"></div>' + ICON.carFront +
-      '<div class="plate"><span class="kr"><i>KOR</i>대한민국</span><span class="num">' + esc(plateFmt(c.plate)) + '</span></div>' +
-      '<div><span class="chip ' + (parked ? '' : 'gray') + '">' + (parked ? '잠시 주차 중 · 연락 가능' : '출차 완료 · 연락 가능') + '</span></div>' +
-      '<div class="qtitle">빠른 메시지 보내기</div>' +
-      '<div class="quick">' + QUICK.map(function (q) {
-        return '<button data-act="quick" data-type="' + q.k + '"><span style="color:#1f6bff">' + ic(q.ic) + '</span>' + q.t + '</button>';
-      }).join('') + '</div>' +
-      '<div class="btn-row"><button class="btn primary" data-act="quick" data-type="move" style="margin-top:4px">' +
-      '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 2h-15z" stroke-linejoin="round"/><path d="M10 20a2 2 0 0 0 4 0" stroke-linecap="round"/></svg>' +
-      '차주에게 이동 요청 보내기</button></div>' +
-      '<button class="btn ghost" data-act="open-register" style="margin-top:10px">' + ICON.qr + ' 나도 무료 안심주차 QR 만들기</button>' +
-      (myReq ? '<p class="tiny" style="margin-top:10px">보낸 요청 · ' + ago(myReq.at) +
-        (myReq.reply ? ' · <b style="color:#0b6b3f">차주 답장: ' + esc(myReq.reply) + '</b>' : ' · 차주 확인 대기') + '</p>' : '') +
+      '<section class="card navy" style="padding:16px 16px 18px">' +
+      '<div class="row between mb-8"><span class="chip on-glass"><span class="dot-live"></span>' +
+      (parked ? '주차 중 · 연락 가능' : '출차 완료 · 연락 가능') + '</span>' +
+      '<span class="tiny" style="color:rgba(255,255,255,.5)">NO. ' + esc(c.code) + '</span></div>' +
+      glassMock(c.code, plateFmt(c.plate), c.status) +
+      '<h2 class="h-card mt-14" style="font-size:17px">이 차주에게<br>바로 알림을 보낼 수 있어요</h2>' +
+      '<p class="cap-sm mt-6" style="color:rgba(255,255,255,.66)">내 번호는 차주에게 표시되지 않고, 정형 메시지로만 전달됩니다.</p>' +
       '</section>' +
-      slidesBlock() +
-      quoteCard() +
-      giftCard() +
+
+      '<section class="card">' +
+      '<div class="row between" style="margin-bottom:12px"><b style="font-size:14.5px;letter-spacing:-.02em">빠른 메시지</b>' +
+      '<span class="tiny">탭 한 번이면 전송</span></div>' +
+      '<div class="qgrid">' + QUICK.map(function (q) {
+        return '<button class="qmsg" data-act="quick" data-type="' + q.k + '">' +
+          '<span class="qi">' + ic(q.ic) + '</span>' +
+          '<span class="qt"><b>' + q.t + '</b><span>' + q.s + '</span></span>' +
+          '<span class="arrow">' + ic('arrow') + '</span></button>';
+      }).join('') + '</div>' +
+      '<button class="btn primary mt-12" data-act="quick" data-type="move">' + ic('bell') + '차주에게 이동 요청 보내기</button>' +
+      '<p class="tiny center mt-8">번호·이름은 전송되지 않습니다.</p>' +
+      '</section>' +
+
+      (myReq ? '<section class="card flat">' +
+        '<div class="row between"><b style="font-size:13.5px">보낸 요청</b><span class="tiny">' + ago(myReq.at) + '</span></div>' +
+        (myReq.reply
+          ? '<div class="okbox mt-10" style="margin-bottom:0">' + ic('check') + ' 차주 답장 · <b>' + esc(myReq.reply) + '</b></div>'
+          : '<p class="cap-sm mt-8">차주가 확인하면 답장이 도착합니다.</p>') +
+        '</section>' : '') +
+
+      '<section class="card flat">' +
+      '<div class="row"><span class="item ico" style="margin:0;background:var(--blue-l);color:var(--blue-d);width:40px;height:40px;border-radius:13px;display:grid;place-items:center">' + ic('doc') + '</span>' +
+      '<div class="grow"><b style="font-size:13.5px;letter-spacing:-.02em">자동차·운전자보험 무료 비교</b>' +
+      '<p class="cap-sm" style="margin-top:2px">만기 전 보험료 차이를 확인해 보세요.</p></div>' +
+      '<button class="btn xs soft" data-act="open-quote">신청</button></div></section>' +
+
+      '<button class="btn ghost" data-act="open-register" style="margin-top:2px">' + ic('qr') + '나도 무료 안심주차 QR 만들기</button>' +
+      '<p class="center tiny mt-12">안심주차 v' + VERSION + ' · 뚜둔랩스</p>' +
       '</main>' + tabbar();
   }
 
-  function slidesBlock() {
-    return '<section class="sec-title"><h3>이런 것도 돼요</h3><span>옆으로 넘겨 보세요</span></section>' +
-      '<div class="slides" id="slides">' +
-      '<div class="slide a" data-act="open-quote"><div class="txt"><b>자동차 + 운전자보험<br>다이렉트 비교견적</b><span>만기 전 무료 비교 · 이름·연락처만 남기면 연락드려요</span><span class="go">무료 비교 신청 →</span></div><div class="ic">🚗</div></div>' +
-      '<div class="slide b" data-act="open-claim"><div class="txt"><b>24시 긴급출동<br>& 간편 보험금 청구</b><span>내 보험사 콜센터 + 청구서 자동작성</span><span class="go">청구 바로가기 →</span></div><div class="ic">🛠️</div></div>' +
-      '<div class="slide c" data-act="open-gift"><div class="txt"><b>지인에게<br>무료 안심주차 QR 선물</b><span>번호 노출 없이 연락받는 QR을 선물하세요</span><span class="go">선물하기 →</span></div><div class="ic">🎁</div></div>' +
-      '</div><div class="dots" id="dots"><i class="on"></i><i></i><i></i></div>';
-  }
-
-  function quoteCard() {
-    return '<section class="card tight" style="margin-top:14px">' +
-      '<div style="display:flex;gap:12px;align-items:center">' +
-      '<div style="width:44px;height:44px;border-radius:13px;background:#eaf1ff;display:grid;place-items:center;color:#1f6bff">' + ICON.doc + '</div>' +
-      '<div style="flex:1"><b style="font-size:14px">자동차 · 운전자보험 무료 비교견적</b>' +
-      '<p class="cap" style="margin-top:3px">이름·전화번호·차량명만 남기면 담당 설계사가 연락드립니다.</p></div>' +
-      '<button class="btn sm ghost" style="width:auto;padding:0 14px;flex:0 0 auto" data-act="open-quote">신청</button>' +
-      '</div></section>';
-  }
-  function giftCard() {
-    return '<section class="card tight"><div style="display:flex;gap:12px;align-items:center">' +
-      '<div style="width:44px;height:44px;border-radius:13px;background:#e7f6ee;display:grid;place-items:center;color:#0f9d58">' + ICON.gift + '</div>' +
-      '<div style="flex:1"><b style="font-size:14px">지인에게 안심주차 QR 선물하기</b>' +
-      '<p class="cap" style="margin-top:3px">받는 분 번호만 넣으면 초대 링크를 만들어 드려요.</p></div>' +
-      '<button class="btn sm ghost" style="width:auto;padding:0 14px;flex:0 0 auto" data-act="open-gift">선물</button></div></section>';
-  }
-
-  /* ── 차주 홈 ── */
+  /* ───────────── 차주 화면 ───────────── */
   function viewDriver() {
     var c = S.car;
     if (!c) return unknownCar();
@@ -328,32 +345,53 @@
     var tel = insurerTel(c.insurer);
     return topbar('안심주차 · 차주', plateFmt(c.plate) + ' · ' + (c.insurer || '보험사 미등록')) +
       '<main>' +
-      '<section class="card ins">' +
-      '<div style="display:flex;align-items:center;gap:8px"><span class="pulse"></span><span class="insname">' +
-      esc(c.insurer || '보험사 미등록') + ' · 24시간 긴급출동</span></div>' +
-      '<h2 style="margin:6px 0 2px">사고·고장 시 원터치</h2>' +
-      '<p class="cap">가입 보험사 콜센터로 바로 연결됩니다. 견인·배터리·타이어는 가입 특약에 따라 다릅니다.</p>' +
-      (tel ? '<a class="tel" href="tel:' + tel + '">' + ICON.tel + esc(tel) + '</a>'
-        : '<button class="btn ghost" style="margin-top:12px" data-act="open-insurer">보험사 등록하고 번호 받기</button>') +
+      '<section class="card navy">' +
+      '<div class="row between"><span class="chip on-glass"><span class="dot-live" style="background:#3DDC97"></span>' +
+      esc(c.insurer || '보험사 미등록') + ' · 24시간</span>' +
+      '<span class="tiny" style="color:rgba(255,255,255,.5)">긴급출동</span></div>' +
+      '<h2 class="h-card mt-12" style="font-size:18px">사고·고장 났을 때<br>원터치로 연결</h2>' +
+      '<p class="cap-sm mt-6" style="color:rgba(255,255,255,.66)">가입 보험사 콜센터로 바로 걸립니다. 견인·배터리·타이어는 가입 특약에 따라 다릅니다.</p>' +
+      (tel
+        ? '<a class="btn white mt-14" href="tel:' + tel + '">' + ic('phone') + '<span style="font-size:18px;font-weight:800;letter-spacing:.02em">' + esc(tel) + '</span></a>'
+        : '<button class="btn glassbtn mt-14" data-act="open-insurer">보험사 등록하고 번호 받기</button>') +
       '</section>' +
       '<div id="loginBox">' + loginBoxHtml(c.code) + '</div>' +
+
       '<section class="card">' +
-      '<div class="qrbox"><div class="qr">' + qrSvg(visitorUrl(c.code), 110) + '</div>' +
-      '<div class="meta"><b>내 안심주차 QR</b><p>' + esc(visitorUrl(c.code)) + '</p>' +
-      '<div class="chip ' + (parked ? '' : 'gray') + '" style="margin-top:7px">' + (parked ? '주차 중' : '출차 완료') + '</div>' +
-      '<div class="copyline"><button data-act="copy" data-text="' + esc(driverUrl(c.code)) + '">차주용 링크 복사</button>' +
-      '<button data-act="status" data-status="' + (parked ? 'away' : 'parked') + '">' + (parked ? '출차로 바꾸기' : '주차로 바꾸기') + '</button></div>' +
-      '</div></div></section>' +
-      '<section class="card tight">' +
-      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">' +
-      '<b style="font-size:14px">받은 이동 요청</b><span class="tiny">' + inbox.length + '건</span></div>' +
-      (inbox.length ? inbox.map(reqCard).join('') : '<div class="empty" style="padding:16px 0">아직 받은 요청이 없어요.<br>방문자가 QR을 스캔하면 여기에 표시됩니다.</div>') +
+      '<div class="row between" style="margin-bottom:12px">' +
+      '<b style="font-size:14.5px;letter-spacing:-.02em">내 안심주차 QR</b>' +
+      '<span class="chip ' + (parked ? 'mint' : 'gray') + '">' + (parked ? '주차 중' : '출차 완료') + '</span></div>' +
+      '<div class="qrbox"><div class="qr">' + qrSvg(visitorUrl(c.code)) + '</div>' +
+      '<div class="meta"><b>' + esc(plateFmt(c.plate)) + '</b>' +
+      '<p>' + esc(visitorUrl(c.code)) + '</p>' +
+      '<p class="tiny" style="margin-top:4px">방문자가 스캔하는 주소</p></div></div>' +
+      '<div class="btn-row mt-12">' +
+      '<button class="btn ghost sm" data-act="copy" data-text="' + esc(driverUrl(c.code)) + '">' + ic('copy') + '차주용 링크</button>' +
+      '<button class="btn soft sm" data-act="status" data-status="' + (parked ? 'away' : 'parked') + '">' +
+      (parked ? '출차로 바꾸기' : '주차로 바꾸기') + '</button></div>' +
       '</section>' +
-      '<section class="card tight" style="border:1px solid #dbe7ff;background:linear-gradient(120deg,#f6f9ff,#fff)">' +
-      '<div style="display:flex;gap:12px;align-items:center">' +
-      '<div style="width:44px;height:44px;border-radius:13px;background:#eaf1ff;display:grid;place-items:center;color:#1f6bff">' + ICON.doc + '</div>' +
-      '<div style="flex:1"><b style="font-size:14px">자동차 + 운전자보험 비교견적</b><p class="cap" style="margin-top:3px">만기 전 무료 비교 · 상담 신청</p></div>' +
-      '<button class="btn sm primary" style="width:auto;padding:0 14px;flex:0 0 auto" data-act="open-quote">신청</button></div></section>' +
+
+      '<section class="card">' +
+      '<div class="row between" style="margin-bottom:12px">' +
+      '<div class="row" style="gap:7px"><b style="font-size:14.5px;letter-spacing:-.02em">받은 이동 요청</b>' +
+      (inbox.filter(function (r) { return r.status === 'sent'; }).length
+        ? '<span class="badge-n">' + inbox.filter(function (r) { return r.status === 'sent'; }).length + '</span>' : '') +
+      '</div><span class="tiny">' + inbox.length + '건</span></div>' +
+      (inbox.length ? inbox.slice(0, 6).map(reqCard).join('')
+        : '<div class="empty"><b>아직 받은 요청이 없어요</b>방문자가 QR을 스캔하면 여기에 표시됩니다.</div>') +
+      '</section>' +
+
+      '<section class="card flat">' +
+      '<div class="row"><span style="width:40px;height:40px;border-radius:13px;background:var(--mint-l);color:var(--mint-d);display:grid;place-items:center;flex:0 0 auto">' + ic('qr') + '</span>' +
+      '<div class="grow"><b style="font-size:13.5px;letter-spacing:-.02em">유리 부착 스티커 발주</b>' +
+      '<p class="cap-sm" style="margin-top:2px">55×55mm 양면 시안·인쇄용 PDF를 바로 받으세요.</p></div>' +
+      '<button class="btn xs ghost" data-act="sticker-info">보기</button></div></section>' +
+
+      '<section class="card flat">' +
+      '<div class="row"><span style="width:40px;height:40px;border-radius:13px;background:var(--blue-l);color:var(--blue-d);display:grid;place-items:center;flex:0 0 auto">' + ic('doc') + '</span>' +
+      '<div class="grow"><b style="font-size:13.5px;letter-spacing:-.02em">자동차 + 운전자보험 비교견적</b>' +
+      '<p class="cap-sm" style="margin-top:2px">만기 전 무료 비교 · 담당 설계사 상담</p></div>' +
+      '<button class="btn xs primary" data-act="open-quote">신청</button></div></section>' +
       '</main>' + tabbar();
   }
 
@@ -362,124 +400,185 @@
     return '<div class="req ' + (r.status === 'sent' ? 'new' : '') + '">' +
       '<div class="top"><b>' + esc(q.t) + '</b><time>' + ago(r.at) + '</time></div>' +
       '<p class="why">' + esc(r.msg) + '</p>' +
-      (r.reply ? '<div style="margin-top:8px"><span class="reply-done">답장 · ' + esc(r.reply) + '</span></div>'
+      (r.reply
+        ? '<div style="margin-top:9px"><span class="reply-done">' + ic('check') + '답장 · ' + esc(r.reply) + '</span></div>'
         : '<div class="replies">' + REPLIES.map(function (m) {
           return '<button data-act="reply" data-id="' + r.id + '" data-msg="' + esc(m) + '">' + m + '</button>';
         }).join('') + '</div>') +
       '</div>';
   }
 
-  /* ── 랜딩 ── */
+  /* ───────────── 홈(랜딩) ───────────── */
   function viewHome() {
     var mine = ownCar();
-    return topbar('안심주차', '번호 노출 없이 안전하게 연락받으세요') +
+    return topbar('안심주차', '번호 노출 없이 안전하게') +
       '<main>' +
-      '<section class="card" style="background:linear-gradient(140deg,#1f6bff,#0b3fb0);color:#fff;border:0">' +
-      '<div style="display:flex;gap:14px;align-items:center">' +
-      '<div style="width:74px;height:74px;border-radius:18px;background:rgba(255,255,255,.16);display:grid;place-items:center;flex:0 0 auto">' +
-      '<div style="width:38px;color:#fff">' + ICON.shield.replace('class="logo"', 'class="logo" style="width:38px;color:#fff"') + '</div></div>' +
-      '<div><b style="font-size:18px;letter-spacing:-.03em">내 차 QR 하나로<br>이동 요청·긴급출동·비교견적</b>' +
-      '<p style="margin:6px 0 0;font-size:12px;opacity:.82;line-height:1.5">유리 안쪽에 붙이는 55×55mm 스티커.<br>전화번호는 노출되지 않습니다.</p></div></div>' +
-      '<button class="btn" style="margin-top:16px;background:#fff;color:#0b3fb0" data-act="open-register">무료로 내 안심주차 QR 만들기</button>' +
-      (mine ? '<button class="btn" style="margin-top:8px;background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.4)" data-act="open-mine" data-code="' + mine.code + '">내 QR 열기 (' + esc(plateFmt(mine.plate)) + ')</button>' : '') +
+      '<section class="card navy hero">' +
+      '<span class="eyebrow"><i></i>무료 · 1분이면 끝</span>' +
+      '<h1 class="h-hero">번호 노출 없이<br>주차 연락, QR로 안전하게</h1>' +
+      '<p class="lead">유리 안쪽에 붙이는 55×55mm 스티커 하나로<br>이동 요청 · 24시 긴급출동 · 보험 비교까지.</p>' +
+      glassMock('DEMO01', '12가 3456', 'parked') +
+      '<div class="cta">' +
+      '<button class="btn white" data-act="open-register">' + ic('qr') + '무료로 내 QR 만들기</button>' +
+      (mine ? '<button class="btn glassbtn" data-act="open-mine" data-code="' + esc(mine.code) + '">' + ic('car') + '내 QR 열기 · ' + esc(plateFmt(mine.plate)) + '</button>' : '') +
+      '</div>' +
+      '<div class="stats"><div><b>번호 비노출</b><span>정형 메시지만 전송</span></div>' +
+      '<div><b>24시간</b><span>보험사 긴급출동</span></div>' +
+      '<div><b>완전 무료</b><span>QR 발급·사용</span></div></div>' +
       '</section>' +
-      '<section class="card tight"><div class="quick" style="grid-template-columns:repeat(3,1fr)">' +
-      '<button data-act="demo"><span style="color:#1f6bff">' + ic('car') + '</span>방문자 화면<br>체험</button>' +
-      '<button data-act="open-quote"><span style="color:#1f6bff">' + ic('cars') + '</span>비교견적<br>신청</button>' +
-      '<button data-act="open-gift"><span style="color:#1f6bff">' + ic('info') + '</span>QR<br>선물하기</button>' +
-      '</div></section>' +
-      '<section class="sec-title"><h3>안심주차가 하는 일</h3></section>' +
-      '<section class="card"><ol class="steps">' +
-      '<li><b>번호 노출 없이 연락</b> — 방문자는 QR을 찍고 정형 메시지만 보냅니다.</li>' +
-      '<li><b>차주는 원터치 답장</b> — “바로 이동하겠습니다” 같은 정형 답장으로 끝납니다.</li>' +
-      '<li><b>사고·고장 때 바로</b> — 내 보험사 24시간 긴급출동과 청구서 자동작성으로 연결.</li>' +
-      '<li><b>만기 전 비교견적</b> — 자동차+운전자보험을 한 번에 무료 비교.</li>' +
-      '</ol></section>' +
-      '<div class="center tiny" style="padding:6px 0 4px">안심주차 v' + VERSION + ' · <button class="linky" data-act="guide-notify">알림 안 오는 문제 해결</button></div>' +
+
+      '<section class="sec"><h3>바로 시작하기</h3></section>' +
+      '<div class="qgrid">' +
+      '<button class="qmsg" data-act="demo"><span class="qi">' + ic('camera') + '</span>' +
+      '<span class="qt"><b>방문자 화면 체험</b><span>QR을 찍은 사람이 보는 화면</span></span><span class="arrow">' + ic('arrow') + '</span></button>' +
+      '<button class="qmsg" data-act="open-quote"><span class="qi" style="background:var(--mint-l);color:var(--mint-d)">' + ic('doc') + '</span>' +
+      '<span class="qt"><b>자동차·운전자보험 비교견적</b><span>이름·연락처만 남기면 상담</span></span><span class="arrow">' + ic('arrow') + '</span></button>' +
+      '<button class="qmsg" data-act="open-gift"><span class="qi" style="background:var(--amber-l);color:#B54708">' + ic('gift') + '</span>' +
+      '<span class="qt"><b>지인에게 QR 선물하기</b><span>초대 링크를 만들어 전달</span></span><span class="arrow">' + ic('arrow') + '</span></button>' +
+      '</div>' +
+
+      '<section class="sec"><h3>이런 것도 돼요</h3><span>옆으로 넘겨보세요</span></section>' +
+      slidesBlock() +
+
+      '<section class="sec"><h3>이렇게 작동해요</h3><span>3단계</span></section>' +
+      '<ol class="steps">' +
+      '<li><span class="n">1</span><b>QR 부착</b><p>받은 스티커를 유리 안쪽에 붙입니다.</p></li>' +
+      '<li><span class="n">2</span><b>스캔·전송</b><p>방문자는 정형 메시지만 보냅니다.</p></li>' +
+      '<li><span class="n">3</span><b>원터치 답장</b><p>“바로 이동하겠습니다”로 끝.</p></li>' +
+      '</ol>' +
+
+      '<section class="card mt-14">' +
+      '<div class="feat"><span class="fi">' + ic('lock') + '</span><div><b>번호 노출 없는 연락</b>' +
+      '<p>실제 휴대폰 번호 대신 QR과 정형 메시지로만 연결됩니다.</p></div></div>' +
+      '<div class="feat mint"><span class="fi">' + ic('phone') + '</span><div><b>사고·고장 때 바로</b>' +
+      '<p>가입 보험사 24시간 긴급출동으로 원터치 연결.</p></div></div>' +
+      '<div class="feat amber"><span class="fi">' + ic('doc') + '</span><div><b>보험금 청구도 한 번에</b>' +
+      '<p>청구서 자동작성·팩스 전송까지 이어집니다.</p></div></div>' +
+      '<div class="feat"><span class="fi">' + ic('spark') + '</span><div><b>만기 전 비교견적</b>' +
+      '<p>자동차 + 운전자보험을 한 번에 무료 비교.</p></div></div>' +
+      '</section>' +
+
+      '<p class="center tiny mt-8">안심주차 v' + VERSION + ' · 뚜둔랩스 · ' +
+      '<button class="linky" data-act="guide-notify">알림 안 오는 문제</button></p>' +
       '</main>' + tabbar();
   }
 
-  /* ── 내 차량 탭 ── */
+  function slidesBlock() {
+    return '<div class="slides" id="slides">' +
+      '<div class="slide a" data-act="open-quote"><span class="tag">FREE QUOTE</span>' +
+      '<div><b>자동차 + 운전자보험<br>무료 비교견적</b><span class="s">이름·연락처·차량명만 남기면 담당 설계사가 비교해 드려요.</span></div>' +
+      '<span class="go">비교 신청' + ic('arrow') + '</span></div>' +
+      '<div class="slide b" data-act="open-claim"><span class="tag">24H EMERGENCY</span>' +
+      '<div><b>긴급출동 · 보험금 청구<br>한 화면에서</b><span class="s">보험사 콜센터 연결과 청구서 자동작성.</span></div>' +
+      '<span class="go">청구 바로가기' + ic('arrow') + '</span></div>' +
+      '<div class="slide c" data-act="open-gift"><span class="tag">GIFT</span>' +
+      '<div><b>지인에게<br>안심주차 QR 선물</b><span class="s">번호 노출 없이 연락받는 QR을 선물하세요.</span></div>' +
+      '<span class="go">선물하기' + ic('arrow') + '</span></div>' +
+      '</div><div class="dots" id="dots"><i class="on"></i><i></i><i></i></div>';
+  }
+
+  /* ───────────── 내 차량 탭 ───────────── */
   function viewCar() {
     var c = S.code ? S.car : ownCar();
     if (c && !isOwner(c.code)) {
-      return topbar('내 차량', '차주 전용 화면은 기기 인증 후 열립니다') + '<main>' +
-        '<section class="card center"><div style="font-size:34px">🔒</div><h2 style="margin-top:8px">차주 전용입니다</h2>' +
-        '<p class="cap">이 QR의 차주 폰에서만 열 수 있습니다. 새 기기라면 인증을 요청하세요.</p>' +
-        '<button class="btn primary" style="margin-top:14px" data-act="login-request">이 기기로 차주 인증 요청</button></section>' +
-        '<section class="card tight"><b style="font-size:14px">아직 내 차가 없나요?</b>' +
-        '<p class="cap" style="margin:4px 0 10px">차량번호·연락처·보험사만 넣으면 무료 QR을 만들어 드립니다.</p>' +
-        '<button class="btn ghost" data-act="open-register">무료 안심주차 QR 만들기</button></section></main>' + tabbar();
+      return topbar('내 차량', '차주 전용 화면') + '<main>' +
+        '<section class="card center" style="padding:30px 20px">' +
+        '<div style="width:60px;height:60px;border-radius:20px;background:var(--blue-l);color:var(--blue-d);display:grid;place-items:center;margin:0 auto 14px">' +
+        '<div style="width:28px">' + ic('lock') + '</div></div>' +
+        '<h2 class="h-card">차주 전용입니다</h2>' +
+        '<p class="cap mt-8">이 QR의 차주 폰에서만 열립니다.<br>새 기기라면 인증을 요청하세요.</p>' +
+        '<button class="btn primary mt-14" data-act="login-request">이 기기로 차주 인증 요청</button></section>' +
+        '<section class="card"><b class="h-card">아직 내 차가 없나요?</b>' +
+        '<p class="cap mt-6 mb-8">차량번호·연락처·보험사만 넣으면 무료 QR을 만들어 드립니다.</p>' +
+        '<button class="btn ghost sm" data-act="open-register">무료 안심주차 QR 만들기</button></section></main>' + tabbar();
     }
     if (!c) {
       return topbar('내 차량', '등록된 차량이 없습니다') + '<main>' +
-        '<section class="card center"><div style="font-size:34px">🚗</div><h2 style="margin-top:8px">내 차 QR을 만들어 보세요</h2>' +
-        '<p class="cap">55×55mm 양면 스티커로 발주할 수 있는 QR을 무료로 만들어 드립니다.</p>' +
-        '<button class="btn primary" style="margin-top:14px" data-act="open-register">무료 안심주차 QR 만들기</button></section>' +
-        '<section class="card tight"><b style="font-size:14px">이미 QR이 있나요?</b><p class="cap" style="margin:4px 0 10px">차주 폰에서 받은 차주용 링크(/d/)를 열면 이 기기에 세션이 저장됩니다.</p>' +
-        '<button class="btn ghost" data-act="open-driver-input">차주용 링크 열기</button></section></main>' + tabbar();
+        '<section class="card navy center" style="padding:28px 20px">' +
+        '<div style="width:64px;height:64px;border-radius:20px;background:rgba(255,255,255,.1);color:#fff;display:grid;place-items:center;margin:0 auto 14px">' +
+        '<div style="width:30px">' + ic('car') + '</div></div>' +
+        '<h2 class="h-card" style="font-size:18px;color:#fff">내 차 QR을 만들어 보세요</h2>' +
+        '<p class="cap mt-8" style="color:rgba(255,255,255,.68)">55×55mm 양면 스티커로 발주할 수 있는<br>QR을 무료로 만들어 드립니다.</p>' +
+        '<button class="btn white mt-14" data-act="open-register">무료 QR 만들기</button></section>' +
+        '<section class="card"><b class="h-card">이미 QR이 있나요?</b>' +
+        '<p class="cap mt-6 mb-8">차주 폰에서 받은 차주용 링크(/d/)를 열면 이 기기에 세션이 저장됩니다.</p>' +
+        '<button class="btn ghost sm" data-act="open-driver-input">차주용 링크 열기</button></section></main>' + tabbar();
     }
     var tel = insurerTel(c.insurer);
     return topbar('내 차량', plateFmt(c.plate)) + '<main>' +
-      '<section class="card"><div class="qrbox"><div class="qr">' + qrSvg(visitorUrl(c.code), 110) + '</div>' +
-      '<div class="meta"><b>' + esc(plateFmt(c.plate)) + '</b><p>' + esc(c.insurer || '보험사 미등록') + '</p>' +
-      '<p style="margin-top:4px">방문자용 · ' + esc(visitorUrl(c.code)) + '</p>' +
-      '<div class="copyline"><button data-act="copy" data-text="' + esc(visitorUrl(c.code)) + '">방문자 링크</button>' +
+      '<section class="card navy">' +
+      '<div class="row between mb-8"><div><div class="tiny" style="color:rgba(255,255,255,.55)">내 차량</div>' +
+      '<div class="mt-6"><span class="plate sm"><span class="kr"><i>KOR</i>대한민국</span><span class="num">' + esc(plateFmt(c.plate)) + '</span></span></div></div>' +
+      '<span class="chip on-glass">' + (c.status === 'away' ? '출차 완료' : '주차 중') + '</span></div>' +
+      glassMock(c.code, '', c.status) +
+      '<div class="row between mt-12"><div class="grow"><b style="font-size:13px;color:#fff">' + esc(c.insurer || '보험사 미등록') + (tel ? ' · ' + tel : '') + '</b>' +
+      '<p class="tiny" style="color:rgba(255,255,255,.5);margin-top:2px">' + esc(phoneFmt(c.phone)) + '</p></div>' +
+      '<a class="btn xs white" href="tel:' + (tel || '') + '" ' + (tel ? '' : 'data-act="open-insurer" ') + 'style="width:auto">' + ic('phone') + (tel ? '전화' : '등록') + '</a></div>' +
+      '</section>' +
+
+      '<section class="card">' +
+      '<div class="row between" style="margin-bottom:12px"><b style="font-size:14.5px;letter-spacing:-.02em">QR 링크</b>' +
+      '<span class="tiny">' + esc(c.code) + '</span></div>' +
+      '<div class="qrbox"><div class="qr">' + qrSvg(visitorUrl(c.code)) + '</div>' +
+      '<div class="meta"><b>방문자용</b><p>' + esc(visitorUrl(c.code)) + '</p>' +
+      '<div class="copyline"><button data-act="copy" data-text="' + esc(visitorUrl(c.code)) + '">' + ic('copy') + '복사</button>' +
       '<button data-act="copy" data-text="' + esc(driverUrl(c.code)) + '">차주 링크</button></div></div></div>' +
-      '<hr class="sep"><div class="kv"><span>연락처</span><b>' + esc(phoneFmt(c.phone)) + '</b></div>' +
+      '<hr class="sep">' +
+      '<div class="kv"><span>연락처</span><b>' + esc(phoneFmt(c.phone)) + '</b></div>' +
       '<div class="kv"><span>가입 보험사</span><b>' + esc(c.insurer || '미등록') + (tel ? ' · ' + tel : '') + '</b></div>' +
       '<div class="kv"><span>주차 상태</span><b>' + (c.status === 'away' ? '출차 완료' : '주차 중') + '</b></div>' +
-      '<button class="btn ghost sm" style="margin-top:10px" data-act="open-insurer">보험사·연락처 변경</button></section>' +
-      '<section class="card tight"><div style="display:flex;justify-content:space-between;align-items:center">' +
-      '<b style="font-size:14px">소모품 관리</b><span class="tiny">교체 시기를 기록해 두세요</span></div>' +
+      '<button class="btn ghost sm mt-10" data-act="open-insurer">보험사·연락처 변경</button></section>' +
+
+      '<section class="card"><div class="row between" style="margin-bottom:4px">' +
+      '<b style="font-size:14.5px;letter-spacing:-.02em">소모품 관리</b><span class="tiny">교체 시기 기록</span></div>' +
       '<div id="wear"></div></section>' +
-      '<section class="card tight"><b style="font-size:14px">스티커 발주</b>' +
-      '<p class="cap" style="margin:4px 0 10px">55×55mm 완전 불투명 양면(유리 안쪽 부착용). 인쇄소에 전달할 시안 파일을 받으세요.</p>' +
-      '<button class="btn ghost" data-act="sticker-info">발주 사양·시안 보기</button></section>' +
+
+      '<section class="card flat">' +
+      '<div class="row"><span style="width:40px;height:40px;border-radius:13px;background:var(--mint-l);color:var(--mint-d);display:grid;place-items:center;flex:0 0 auto">' + ic('qr') + '</span>' +
+      '<div class="grow"><b style="font-size:13.5px;letter-spacing:-.02em">스티커 발주</b>' +
+      '<p class="cap-sm" style="margin-top:2px">55×55mm 완전 불투명 양면(유리 안쪽 부착용)</p></div>' +
+      '<button class="btn xs ghost" data-act="sticker-info">시안</button></div></section>' +
       '</main>' + tabbar();
   }
 
   function wearBlock(c) {
-    var items = [
-      ['엔진오일', 365], ['타이어', 1095], ['브레이크 패드', 730], ['와이퍼', 365]
-    ];
+    var items = [['엔진오일', 365], ['타이어', 1095], ['브레이크 패드', 730], ['와이퍼', 365]];
     var rec = c.wear || {};
     return items.map(function (it) {
       var d = rec[it[0]];
       var left = d ? Math.ceil((d + it[1] * 86400000 - Date.now()) / 86400000) : null;
       return '<div class="kv"><span>' + it[0] + ' <span class="tiny">(' + (it[1] / 30 | 0) + '개월)</span></span>' +
-        '<b>' + (d ? (left > 0 ? left + '일 남음' : '교체 시기') : '<button class="linky" data-act="wear" data-item="' + it[0] + '" data-days="' + it[1] + '">오늘로 기록</button>') + '</b></div>';
+        '<b>' + (d ? (left > 0 ? left + '일 남음' : '<span style="color:#B54708">교체 시기</span>') : '<button class="linky" data-act="wear" data-item="' + it[0] + '" data-days="' + it[1] + '">오늘로 기록</button>') + '</b></div>';
     }).join('');
   }
 
-  /* ── 알림 탭 ── */
+  /* ───────────── 알림 탭 ───────────── */
   function viewNotif() {
     var c = S.code ? S.car : ownCar();
-    var list = [];
-    if (c) {
-      if (isOwner(c.code)) list = reqOf(c.code, 'visitor');
-      else list = reqOf(c.code, 'visitor');
-    }
+    var list = c ? reqOf(c.code, 'visitor') : [];
     return topbar('알림', '이동 요청과 답장') + '<main>' +
-      '<section class="card tight">' +
-      (list.length ? list.map(function (r) {
+      '<section class="card">' +
+      '<div class="row between" style="margin-bottom:12px"><b style="font-size:14.5px;letter-spacing:-.02em">최근 알림</b>' +
+      '<span class="tiny">' + list.length + '건</span></div>' +
+      (list.length ? list.slice(0, 20).map(function (r) {
         var q = QUICK.filter(function (x) { return x.k === r.type; })[0] || { t: '요청' };
         return '<div class="item"><div class="ico">' + ic('bell') + '</div><div class="bd"><b>' + esc(q.t) + '</b>' +
-          '<p>' + esc(r.msg) + (r.reply ? '<br><b style="color:#0b6b3f">차주 답장 · ' + esc(r.reply) + '</b>' : '') + '</p></div>' +
-          '<time>' + ago(r.at) + '</time></div>';
-      }).join('') : '<div class="empty">알림이 없습니다.<br>' + (c ? '방문자가 QR을 찍으면 여기에 표시됩니다.' : '내 QR을 먼저 만들어 보세요.') + '</div>') +
+          '<p>' + esc(r.msg) + (r.reply ? '<br><b style="color:var(--mint-d)">차주 답장 · ' + esc(r.reply) + '</b>' : '') + '</p></div>' +
+          '</div>';
+      }).join('') : '<div class="empty"><b>알림이 없습니다</b>' + (c ? '방문자가 QR을 찍으면 여기에 표시됩니다.' : '내 QR을 먼저 만들어 보세요.') + '</div>') +
       '</section>' +
-      '<section class="card tight"><b style="font-size:14px">폰 알림이 안 뜬다면</b>' +
-      '<p class="cap" style="margin:4px 0 10px">홈 화면 추가(PWA)·알림 권한·배터리 예외 3가지를 확인하세요.</p>' +
-      '<button class="btn ghost sm" data-act="guide-notify">알림 설정 안내</button></section>' +
+      '<section class="card flat">' +
+      '<div class="row"><div class="grow"><b style="font-size:13.5px">폰 알림이 안 뜬다면</b>' +
+      '<p class="cap-sm" style="margin-top:2px">홈 화면 추가(PWA) · 알림 권한 · 배터리 예외 3가지를 확인하세요.</p></div></div>' +
+      '<button class="btn ghost sm mt-10" data-act="guide-notify">알림 설정 안내</button></section>' +
       '</main>' + tabbar();
   }
 
-  /* ── 소통 탭 ── */
+  /* ───────────── 소통 탭 ───────────── */
   function viewTalk() {
     var msgs = DB.chat.slice(-40);
     return topbar('소통', 'AI 상담 · 담당자 1:1 문의') + '<main>' +
-      '<section class="card tight">' +
+      '<section class="card">' +
       '<div class="chat" id="chat">' +
       (msgs.length ? msgs.map(function (m) {
         return '<div class="bub ' + (m.role === 'me' ? 'me' : 'bot') + '">' + esc(m.text) +
@@ -490,67 +589,79 @@
         return '<button data-act="chip" data-q="' + esc(t) + '">' + t + '</button>';
       }).join('') + '</div>' +
       '<div class="chatbar"><input id="chatIn" placeholder="궁금한 점을 물어보세요" maxlength="200" autocomplete="off">' +
-      '<button data-act="send-chat" aria-label="보내기">↑</button></div>' +
+      '<button data-act="send-chat" aria-label="보내기">' + ic('send') + '</button></div>' +
       '</section>' +
-      '<section class="card tight"><b style="font-size:14px">담당자에게 1:1 상담 남기기</b>' +
-      '<p class="cap" style="margin:4px 0 10px">AI가 답하지 못한 견적·보장 문의는 남겨 주시면 순서대로 연락드립니다.</p>' +
+      '<section class="card flat">' +
+      '<b class="h-card" style="font-size:13.5px">담당자에게 1:1 상담 남기기</b>' +
+      '<p class="cap-sm mt-6 mb-8">AI가 답하지 못한 견적·보장 문의는 남겨 주시면 순서대로 연락드립니다.</p>' +
       '<button class="btn primary sm" data-act="open-inquiry">1:1 상담 남기기</button></section>' +
       '</main>' + tabbar();
   }
 
-  /* ── 마이 탭 ── */
+  /* ───────────── 마이 탭 ───────────── */
   function viewMy() {
     var c = ownCar();
     return topbar('마이', '설정과 안내') + '<main>' +
       '<section class="card">' +
-      '<div class="kv"><span>내 차량</span><b>' + (c ? esc(plateFmt(c.plate)) + ' · ' + esc(c.code) : '없음') + '</b></div>' +
+      '<div class="row" style="gap:13px"><div style="width:46px;height:46px;border-radius:15px;background:var(--blue-l);color:var(--blue-d);display:grid;place-items:center;flex:0 0 auto">' +
+      '<div style="width:22px">' + ic('user') + '</div></div>' +
+      '<div class="grow"><b style="font-size:14.5px;letter-spacing:-.02em">' + (c ? esc(plateFmt(c.plate)) : '등록된 차량 없음') + '</b>' +
+      '<p class="cap-sm" style="margin-top:2px">' + (c ? esc(c.insurer || '보험사 미등록') + ' · ' + esc(c.code) : '무료 QR을 만들면 여기에 표시됩니다.') + '</p></div></div>' +
+      '<hr class="sep">' +
       '<div class="kv"><span>기기 로그인</span><b>' + (c ? '유지 중 (재로그인 없음)' : '없음') + '</b></div>' +
       '<div class="kv"><span>데이터 연결</span><b>' + (S.api ? '서버 연결' : '기기 저장 모드') + '</b></div>' +
+      '<div class="kv"><span>알림</span><b>' + (DB.push ? '켜짐' : '꺼짐') + '</b></div>' +
       '</section>' +
-      '<section class="card tight"><b style="font-size:14px">알림 받는 방법</b>' +
-      '<p class="cap" style="margin:4px 0 10px">웹 푸시 · 카카오 알림톡 · 050 안내번호 구조를 안내합니다.</p>' +
+      '<section class="card flat"><b class="h-card" style="font-size:13.5px">알림 받는 방법</b>' +
+      '<p class="cap-sm mt-6 mb-8">웹 푸시 · 카카오 알림톡 · 050 안내번호 구조를 안내합니다.</p>' +
       '<button class="btn ghost sm" data-act="guide-notify">웹 푸시 설정</button>' +
-      '<button class="btn ghost sm" style="margin-top:8px" data-act="guide-050">안심번호(050) 활용법</button></section>' +
-      '<section class="card tight"><b style="font-size:14px">약관·개인정보</b>' +
-      '<p class="cap" style="margin:4px 0 10px">수집 항목·목적·보유기간과 제3자 제공 범위를 확인하세요.</p>' +
+      '<button class="btn ghost sm mt-8" data-act="guide-050">안심번호(050) 활용법</button></section>' +
+      '<section class="card flat"><b class="h-card" style="font-size:13.5px">약관·개인정보</b>' +
+      '<p class="cap-sm mt-6 mb-8">수집 항목·목적·보유기간과 제3자 제공 범위를 확인하세요.</p>' +
       '<button class="btn ghost sm" data-act="guide-privacy">개인정보 처리 안내</button></section>' +
-      (c ? '<section class="card tight"><button class="btn ghost sm" data-act="logout">이 기기에서 차주 로그아웃</button></section>' : '') +
-      '<p class="center tiny">안심주차 v' + VERSION + ' · 뚜둔랩스</p>' +
+      (c ? '<button class="btn ghost" data-act="logout" style="color:#B42318">이 기기에서 차주 로그아웃</button>' : '') +
+      '<p class="center tiny mt-14">안심주차 v' + VERSION + ' · 뚜둔랩스</p>' +
       '</main>' + tabbar();
   }
 
-  /* ── 공통 화면 ── */
+  /* ───────────── 공통 화면 ───────────── */
   function unknownCar() {
     return topbar('안심주차', 'QR 정보를 확인할 수 없습니다') + '<main>' +
-      '<section class="card center"><div style="font-size:34px">🔍</div>' +
-      '<h2 style="margin-top:8px">QR 정보를 찾을 수 없습니다</h2>' +
-      '<p class="cap">스티커가 훼손되었거나 아직 등록 전일 수 있어요. 차주에게 직접 연락해 주세요.</p>' +
-      '<button class="btn primary" style="margin-top:14px" data-act="home">안심주차 홈으로</button></section></main>' + tabbar();
+      '<section class="card center" style="padding:30px 20px">' +
+      '<div style="width:60px;height:60px;border-radius:20px;background:#F2F4F7;color:var(--sub);display:grid;place-items:center;margin:0 auto 14px">' +
+      '<div style="width:28px">' + ic('qr') + '</div></div>' +
+      '<h2 class="h-card">QR 정보를 찾을 수 없습니다</h2>' +
+      '<p class="cap mt-8">스티커가 훼손되었거나 아직 등록 전일 수 있어요.<br>차주에게 직접 연락해 주세요.</p>' +
+      '<button class="btn primary mt-14" data-act="home">안심주차 홈으로</button></section></main>' + tabbar();
   }
 
   function driverLogin(c) {
     pollLogin(c.code);
     return topbar('안심주차 · 차주', plateFmt(c.plate)) + '<main>' +
-      '<section class="card center"><div style="font-size:34px">🔐</div>' +
-      '<h2 style="margin-top:8px">차주 전용 화면</h2>' +
-      '<p class="cap">이 QR의 차주로 등록된 폰에서만 열립니다.<br>URL에는 로그인 정보가 담기지 않습니다.</p>' +
-      '<button class="btn primary" style="margin-top:14px" data-act="login-request">이 기기로 인증 요청</button>' +
-      '<button class="btn ghost sm" style="margin-top:8px" data-act="home">방문자 화면으로</button></section>' +
-      (DB.pending && DB.pending[c.code] ? '<div class="notice">인증 요청을 보냈습니다. 차주 폰에서 승인하면 자동으로 열립니다.</div>' : '') +
-      '</main>' + tabbar();
+      '<section class="card center" style="padding:30px 20px">' +
+      '<div style="width:60px;height:60px;border-radius:20px;background:var(--blue-l);color:var(--blue-d);display:grid;place-items:center;margin:0 auto 14px">' +
+      '<div style="width:28px">' + ic('lock') + '</div></div>' +
+      '<h2 class="h-card">차주 전용 화면</h2>' +
+      '<p class="cap mt-8">이 QR의 차주로 등록된 폰에서만 열립니다.<br>URL에는 로그인 정보가 담기지 않습니다.</p>' +
+      '<button class="btn primary mt-14" data-act="login-request">이 기기로 인증 요청</button>' +
+      '<button class="btn ghost sm mt-8" data-act="home">방문자 화면으로</button>' +
+      (DB.pending && DB.pending[c.code] ? '<div class="infobox mt-14" style="text-align:left">인증 요청을 보냈습니다. 차주 폰에서 승인하면 자동으로 열립니다.</div>' : '') +
+      '</section></main>' + tabbar();
   }
 
-  /* ── 시트 ── */
+  /* ───────────── 시트 ───────────── */
   function sheet(html) {
     var w = $('sheet'); $('sheetBody').innerHTML = '<div class="grab"></div>' + html;
     w.classList.add('on'); document.body.style.overflow = 'hidden';
+    $('sheetBody').scrollTop = 0;
   }
   function closeSheet() { $('sheet').classList.remove('on'); document.body.style.overflow = ''; }
+  function sheetX() { return '<button class="sheet-x" data-act="close" aria-label="닫기">' + ic('x') + '</button>'; }
 
   function sheetQuote(prefill) {
     prefill = prefill || {};
-    sheet('<h2>자동차 + 운전자보험 비교견적</h2>' +
-      '<p class="cap">이름·전화번호·차량명만 있으면 됩니다. 담당 설계사가 비교견적을 안내합니다.</p>' +
+    sheet('<div class="sheet-head"><div><h2>자동차 + 운전자보험 비교견적</h2>' +
+      '<p class="cap">이름·전화번호·차량명만 있으면 됩니다. 담당 설계사가 비교견적을 안내합니다.</p></div>' + sheetX() + '</div>' +
       '<div class="field"><label>이름</label><input id="qName" placeholder="홍길동" value="' + esc(prefill.name || '') + '"></div>' +
       '<div class="field"><label>전화번호</label><input id="qPhone" inputmode="tel" placeholder="010-0000-0000" value="' + esc(prefill.phone || '') + '"></div>' +
       '<div class="field"><label>차량명</label><input id="qCar" placeholder="예) 아반떼 CN7 2021" value="' + esc(prefill.car || '') + '"></div>' +
@@ -558,7 +669,7 @@
       ['자동차', '운전자', '둘 다'].map(function (t, i) { return '<button data-act="seg" data-seg="' + t + '" class="' + (i === 2 ? 'on' : '') + '">' + t + '</button>'; }).join('') + '</div></div>' +
       consent('quote') +
       '<button class="btn primary" id="quoteGo" data-act="quote-submit">비교견적 신청하기</button>' +
-      '<p class="tiny center" style="margin-top:9px">신청 즉시 담당자에게 전달됩니다. 영업일 기준 1~2일 내 연락드려요.</p>');
+      '<p class="tiny center mt-10">신청 즉시 담당자에게 전달됩니다. 영업일 기준 1~2일 내 연락드려요.</p>');
   }
 
   function consent(kind) {
@@ -573,29 +684,29 @@
   }
 
   function sheetRegister() {
-    sheet('<h2>무료 안심주차 QR 만들기</h2>' +
-      '<p class="cap">차량번호·연락처·보험사만 넣으면 방문자용/차주용 QR 두 개가 만들어집니다.</p>' +
+    sheet('<div class="sheet-head"><div><h2>무료 안심주차 QR 만들기</h2>' +
+      '<p class="cap">차량번호·연락처·보험사만 넣으면 방문자용·차주용 QR이 만들어집니다.</p></div>' + sheetX() + '</div>' +
       '<div class="field"><label>차량번호</label><input id="rPlate" placeholder="12가 3456"></div>' +
       '<div class="field"><label>연락처 (차주)</label><input id="rPhone" inputmode="tel" placeholder="010-0000-0000"></div>' +
       '<div class="field"><label>가입 보험사</label><select id="rIns">' +
       '<option value="">선택해 주세요</option>' + INSURERS.map(function (x) { return '<option>' + x[0] + '</option>'; }).join('') + '</select></div>' +
       consent('register') +
       '<button class="btn primary" data-act="register-submit">무료 QR 만들기</button>' +
-      '<p class="tiny" style="margin-top:10px">QR은 유리 안쪽에 붙이는 55×55mm 완전 불투명 양면 스티커로 발주할 수 있습니다. 발주용 시안은 발급 후 안내해 드립니다.</p>');
+      '<p class="tiny mt-10">55×55mm 완전 불투명 양면 스티커로 발주할 수 있습니다. 발주용 시안은 발급 후 안내해 드립니다.</p>');
   }
 
   function sheetGift() {
-    sheet('<h2>지인에게 안심주차 QR 선물</h2>' +
-      '<p class="cap">받는 분 번호만 넣으면 초대 링크를 만들어 드립니다. 문자 발송은 확인 후 진행됩니다.</p>' +
+    sheet('<div class="sheet-head"><div><h2>지인에게 QR 선물</h2>' +
+      '<p class="cap">받는 분 번호만 넣으면 초대 링크를 만들어 드립니다. 문자 발송은 확인 후 진행됩니다.</p></div>' + sheetX() + '</div>' +
       '<div class="field"><label>받는 분</label><input id="gName" placeholder="이름"></div>' +
       '<div class="field"><label>받는 분 연락처</label><input id="gPhone" inputmode="tel" placeholder="010-0000-0000"></div>' +
-      '<div class="field"><label>메시지 (선택)</label><input id="gMsg" placeholder="안심주차 QR 선물이에요" value="안심주차 QR 선물이에요"></div>' +
+      '<div class="field"><label>메시지 (선택)</label><input id="gMsg" value="안심주차 QR 선물이에요"></div>' +
       '<button class="btn primary" data-act="gift-submit">선물 링크 만들기</button>');
   }
 
   function sheetInquiry() {
-    sheet('<h2>담당자에게 1:1 상담</h2>' +
-      '<p class="cap">AI가 답하지 못한 견적·보장 문의를 남겨 주세요. 순서대로 연락드립니다.</p>' +
+    sheet('<div class="sheet-head"><div><h2>담당자에게 1:1 상담</h2>' +
+      '<p class="cap">AI가 답하지 못한 견적·보장 문의를 남겨 주세요. 순서대로 연락드립니다.</p></div>' + sheetX() + '</div>' +
       '<div class="field"><label>이름</label><input id="iName" placeholder="홍길동"></div>' +
       '<div class="field"><label>연락처</label><input id="iPhone" inputmode="tel" placeholder="010-0000-0000"></div>' +
       '<div class="field"><label>문의 내용</label><textarea id="iQ" placeholder="예) 운전자보험 보장 공백 확인하고 싶어요"></textarea></div>' +
@@ -605,8 +716,8 @@
 
   function sheetInsurer() {
     var c = S.car || ownCar() || {};
-    sheet('<h2>보험사·연락처 변경</h2>' +
-      '<p class="cap">가입 보험사를 등록하면 차주 화면 상단에 24시간 긴급출동 번호가 바로 뜹니다.</p>' +
+    sheet('<div class="sheet-head"><div><h2>보험사·연락처 변경</h2>' +
+      '<p class="cap">가입 보험사를 등록하면 차주 화면 상단에 24시간 긴급출동 번호가 바로 뜹니다.</p></div>' + sheetX() + '</div>' +
       '<div class="field"><label>가입 보험사</label><select id="insSel">' + INSURERS.map(function (x) {
         return '<option' + (x[0] === c.insurer ? ' selected' : '') + '>' + x[0] + '</option>';
       }).join('') + '</select></div>' +
@@ -614,57 +725,87 @@
       '<button class="btn primary" data-act="insurer-save">저장</button>');
   }
 
+  /* 스티커 발주 — 미리보기·인쇄 파일을 앱 안에서 바로 열리게 */
+  var STK = {
+    sheet: 'sticker/preview_sheet.png',
+    front: 'sticker/sticker_front_55x55_print.png',
+    back: 'sticker/sticker_back_55x55_print.png',
+    frontPdf: 'sticker/sticker_front_DEMO01.pdf',
+    backPdf: 'sticker/sticker_back_DEMO01.pdf'
+  };
   function sheetSticker() {
     var c = S.car || ownCar() || { code: 'DEMO01', plate: '12가 3456' };
-    sheet('<h2>스티커 발주 사양</h2>' +
-      '<p class="cap">인쇄소에 그대로 전달하세요. 이 사양에서 벗어나면 유리 안쪽에서 스캔이 안 됩니다.</p>' +
-      '<img src="img/sticker-preview.png" alt="55×55mm 양면 QR 스티커 시안" style="width:100%;border-radius:14px;margin-bottom:12px;border:1px solid #e8ebf3">' +
-      '<div class="card tight" style="box-shadow:none;background:#f8fafd;margin:0 0 12px">' +
+    sheet('<div class="sheet-head"><div><h2>스티커 발주 사양</h2>' +
+      '<p class="cap">인쇄소에 그대로 전달하세요. 이 사양에서 벗어나면 유리 안쪽에서 스캔이 안 됩니다.</p></div>' + sheetX() + '</div>' +
+      '<button class="asset-btn" data-act="open-img" data-src="' + STK.sheet + '" data-title="55×55 양면 시트 미리보기" style="padding:0;border:0;box-shadow:none;background:none">' +
+      '<img src="' + STK.sheet + '" alt="55×55mm 양면 QR 스티커 시안" style="border:1px solid var(--line);border-radius:16px">' +
+      '<span class="tiny center" style="padding:8px 0 2px;color:var(--blue);font-weight:750">눌러서 크게 보기</span></button>' +
+      '<div class="asset-row">' +
+      '<button class="asset-btn" data-act="open-img" data-src="' + STK.front + '" data-title="앞면 · 방문자(반전 인쇄)">' +
+      '<img src="' + STK.front + '" alt="앞면 인쇄본"><b>앞면 · 방문자</b><span>배면 거울 반전 인쇄</span></button>' +
+      '<button class="asset-btn" data-act="open-img" data-src="' + STK.back + '" data-title="뒷면 · 운전석">' +
+      '<img src="' + STK.back + '" alt="뒷면 인쇄본"><b>뒷면 · 운전석</b><span>정면 인쇄</span></button>' +
+      '</div>' +
+      '<div class="card flat mt-12" style="margin-bottom:0;padding:4px 14px">' +
       '<div class="kv"><span>규격</span><b>55 × 55 mm (모서리 R3)</b></div>' +
-      '<div class="kv"><span>구조</span><b>앞면 투명 리무버블 점착 + 중앙 완전 불투명 차광층 + 뒷면 인쇄</b></div>' +
-      '<div class="kv"><span>앞면(방문자)</span><b>배면 거울 반전 인쇄 · QR 28mm 이상</b></div>' +
-      '<div class="kv"><span>뒷면(차주)</span><b>정면 인쇄 · QR 28mm 이상</b></div>' +
-      '<div class="kv"><span>QR 내용</span><b>' + esc(visitorUrl(c.code)) + ' / ' + esc(driverUrl(c.code)) + '</b></div></div>' +
-      '<div class="notice">주의: 앞면은 유리에 붙는 면이므로 <b>거울 반전</b>으로 인쇄해야 밖에서 바르게 보입니다. 차광층이 없으면 앞뒤 QR이 겹쳐 인식되지 않습니다.</div>' +
-      '<button class="btn ghost" data-act="copy" data-text="' + esc(visitorUrl(c.code)) + '">방문자 QR 링크 복사</button>' +
-      '<a class="btn ghost" style="margin-top:8px" href="sticker/preview_sheet.png" target="_blank" rel="noopener">미리보기 크게 보기</a>' +
-      '<a class="btn ghost" style="margin-top:8px" href="sticker/sticker_front_55x55_print.png" target="_blank" rel="noopener">앞면 인쇄본(반전) 내려받기</a>' +
-      '<a class="btn ghost" style="margin-top:8px" href="sticker/sticker_back_55x55_print.png" target="_blank" rel="noopener">뒷면 인쇄본 내려받기</a>' +
-      '<p class="tiny" style="margin-top:10px">벡터(SVG)·PDF 원본은 저장소 <b>docs/park-sticker/</b> 에 있습니다.</p>');
+      '<div class="kv"><span>구조</span><b>투명 PET + 중앙 불투명 차광층</b></div>' +
+      '<div class="kv"><span>부착</span><b>유리 안쪽 · 실리콘 리무버블 점착</b></div>' +
+      '<div class="kv"><span>QR 크기</span><b>28 mm 이상 · 300dpi</b></div>' +
+      '<div class="kv"><span>QR 내용</span><b style="font-size:11px">' + esc(visitorUrl(c.code)) + '<br>' + esc(driverUrl(c.code)) + '</b></div>' +
+      '</div>' +
+      '<div class="notice mt-12">앞면은 유리에 붙는 면이라 <b>거울 반전</b>으로 인쇄해야 밖에서 바르게 보입니다. 차광층이 없으면 앞뒤 QR이 겹쳐 인식되지 않습니다.</div>' +
+      '<div class="filelinks">' +
+      '<a href="' + STK.frontPdf + '" target="_blank" rel="noopener">' + ic('doc') + '앞면 PDF</a>' +
+      '<a href="' + STK.backPdf + '" target="_blank" rel="noopener">' + ic('doc') + '뒷면 PDF</a>' +
+      '<a href="' + STK.frontPdf + '" download>' + ic('download') + '앞면 저장</a>' +
+      '<a href="' + STK.backPdf + '" download>' + ic('download') + '뒷면 저장</a>' +
+      '</div>' +
+      '<p class="tiny mt-10">PDF가 폰에서 바로 안 열리면 <b>저장</b>을 눌러 파일로 받은 뒤 인쇄하세요. 인쇄소에는 PDF를, 화면 확인은 위 미리보기를 쓰면 됩니다.</p>' +
+      '<button class="btn ghost sm mt-10" data-act="copy" data-text="' + esc(SITE + 'sticker/') + '">' + ic('copy') + '발주 시트 공개 링크 복사</button>');
   }
 
   function sheetNotify() {
-    sheet('<h2>폰 알림이 안 뜰 때</h2>' +
-      '<p class="cap">웹앱은 브라우저·OS 설정에 따라 알림이 막히는 경우가 많습니다. 아래 순서로 해결하세요.</p>' +
-      '<ol class="steps">' +
-      '<li><b>홈 화면에 추가(PWA)</b> — iPhone은 공유 → 홈 화면에 추가(iOS 16.4 이상), Android는 Chrome 메뉴 → 앱 설치. 브라우저 탭 상태보다 알림 수신률이 훨씬 높습니다.</li>' +
-      '<li><b>알림 권한 허용</b> — 아래 버튼으로 권한을 켜고, 차단되어 있으면 브라우저 설정에서 해제하세요.</li>' +
-      '<li><b>배터리 최적화 예외</b> — Android 설정 → 배터리 → 절전 예외에 Chrome/설치한 앱 추가.</li>' +
-      '<li><b>알림톡·문자 백업</b> — 중요한 이동 요청은 카카오 알림톡 또는 050 문자로도 받도록 발송 프로필을 등록합니다(사업자 발신번호 필요).</li>' +
+    sheet('<div class="sheet-head"><div><h2>폰 알림이 안 뜰 때</h2>' +
+      '<p class="cap">웹앱은 브라우저·OS 설정에 따라 알림이 막히는 경우가 많습니다. 아래 순서로 해결하세요.</p></div>' + sheetX() + '</div>' +
+      '<ol class="steps vertical">' +
+      '<li><span class="n">1</span><div><b>홈 화면에 추가(PWA)</b><p>iPhone은 공유 → 홈 화면에 추가(iOS 16.4 이상), Android는 Chrome 메뉴 → 앱 설치. 브라우저 탭보다 수신률이 훨씬 높습니다.</p></div></li>' +
+      '<li><span class="n">2</span><div><b>알림 권한 허용</b><p>아래 버튼으로 권한을 켜고, 차단되어 있으면 브라우저 설정에서 해제하세요.</p></div></li>' +
+      '<li><span class="n">3</span><div><b>배터리 최적화 예외</b><p>Android 설정 → 배터리 → 절전 예외에 Chrome 또는 설치한 앱을 추가.</p></div></li>' +
+      '<li><span class="n">4</span><div><b>알림톡·문자 백업</b><p>중요한 이동 요청은 카카오 알림톡·050 문자로도 받도록 발신 프로필을 등록합니다.</p></div></li>' +
       '</ol>' +
-      '<button class="btn primary" data-act="push-on">이 기기에서 알림 켜기</button>' +
-      '<p class="tiny center" style="margin-top:10px">알림 발송 서버(사무실 PC)가 켜져 있어야 백그라운드 알림이 도착합니다.</p>');
+      '<button class="btn primary mt-14" data-act="push-on">이 기기에서 알림 켜기</button>' +
+      '<p class="tiny center mt-10">알림 발송 서버(사무실 PC)가 켜져 있어야 백그라운드 알림이 도착합니다.</p>');
   }
 
   function sheet050() {
-    sheet('<h2>안심번호(050) 이렇게 쓰세요</h2>' +
-      '<p class="cap">안심번호는 실제 휴대폰 번호 대신 표시되는 대표번호입니다.</p>' +
-      '<ol class="steps">' +
-      '<li><b>스티커에 번호를 인쇄할 때</b> — QR이 아닌 전화번호를 병기한다면 실제 번호 대신 050 안심번호를 넣으세요. 통신사 안심번호 서비스나 050 대표번호 서비스에 가입하면 됩니다.</li>' +
-      '<li><b>발신번호로 쓸 때</b> — 이동 요청 문자·알림톡의 발신번호를 050으로 두면 차주 개인번호가 노출되지 않습니다(사업자 발신번호 등록 필요).</li>' +
-      '<li><b>QR 서비스에서는</b> — 애초에 번호를 노출하지 않으므로 안심번호가 없어도 안전합니다. 번호를 꼭 보여줘야 하는 주차 스티커에만 병기하세요.</li>' +
+    sheet('<div class="sheet-head"><div><h2>안심번호(050) 이렇게 쓰세요</h2>' +
+      '<p class="cap">안심번호는 실제 휴대폰 번호 대신 표시되는 대표번호입니다.</p></div>' + sheetX() + '</div>' +
+      '<ol class="steps vertical">' +
+      '<li><span class="n">1</span><div><b>스티커에 번호를 인쇄할 때</b><p>전화번호를 병기한다면 실제 번호 대신 050 안심번호를 넣으세요. 통신사 안심번호 서비스나 050 대표번호 서비스에 가입하면 됩니다.</p></div></li>' +
+      '<li><span class="n">2</span><div><b>발신번호로 쓸 때</b><p>이동 요청 문자·알림톡의 발신번호를 050으로 두면 차주 개인번호가 노출되지 않습니다(사업자 발신번호 등록 필요).</p></div></li>' +
+      '<li><span class="n">3</span><div><b>QR 서비스에서는</b><p>애초에 번호를 노출하지 않으므로 안심번호가 없어도 안전합니다.</p></div></li>' +
       '</ol>' +
-      '<div class="notice">050 서비스는 통신사·대행사별 요금과 개통 조건이 다릅니다. 개통 전 견적을 확인하세요.</div>');
+      '<div class="notice mt-12">050 서비스는 통신사·대행사별 요금과 개통 조건이 다릅니다. 개통 전 견적을 확인하세요.</div>');
   }
 
   function sheetPrivacy() {
-    sheet('<h2>개인정보 처리 안내</h2>' +
+    sheet('<div class="sheet-head"><div><h2>개인정보 처리 안내</h2></div>' + sheetX() + '</div>' +
       '<div class="terms on">' +
       esc('수집 항목: 차량번호, 휴대폰번호, 이름(신청 시), 가입 보험사\n이용 목적: 안심주차 QR 발급·운영, 이동 요청 알림, 보험 비교견적 상담\n보유 기간: QR 서비스 해지 시까지 / 상담 종료 후 1년\n제3자 제공: QR 운영 대행, 제휴 보험대리점(상담 목적)\n위탁: 서버 운영(자체 서버)\n\n이용자는 언제든지 조회·정정·삭제·처리정지를 요청할 수 있고, 동의를 거부하면 QR 발급·상담이 제한됩니다.') +
       '</div><button class="btn ghost" data-act="close">닫기</button>');
   }
 
-  /* ───────────── 액션 ───────────── */
+  /* 라이트박스 */
+  function openImg(src, title) {
+    var lb = $('lightbox');
+    $('lbTitle').textContent = title || '미리보기';
+    $('lbImg').src = src;
+    $('lbDl').setAttribute('href', src);
+    lb.classList.add('on');
+  }
+  function closeImg() { $('lightbox').classList.remove('on'); }
+
+  /* ───────────── 렌더 ───────────── */
   function render() {
     if (S.tab === 'home') {
       $('app').innerHTML = S.view === 'visitor' ? viewVisitor() : S.view === 'driver' ? viewDriver() : viewHome();
@@ -679,7 +820,8 @@
     if (slides && !slides._bound) {
       slides._bound = true;
       slides.addEventListener('scroll', function () {
-        var i = Math.round(slides.scrollLeft / (slides.firstElementChild.offsetWidth + 10));
+        var w = slides.firstElementChild.offsetWidth + 11;
+        var i = Math.round(slides.scrollLeft / w);
         var d = $('dots'); if (d) [].forEach.call(d.children, function (el, k) { el.className = k === i ? 'on' : ''; });
       }, { passive: true });
     }
@@ -691,7 +833,7 @@
   }
 
   function boot() {
-    if (!DB.cars.DEMO01) {   // 어디서든 열리는 체험용 차량
+    if (!DB.cars.DEMO01) {
       DB.cars.DEMO01 = { code: 'DEMO01', plate: '12가 3456', phone: '01000000000',
         insurer: '삼성화재', status: 'parked', wear: {}, demo: true };
       save();
@@ -706,23 +848,32 @@
       });
     }
     render();
-    if (S.tab === 'talk') { /* chat */ }
   }
 
+  var loginTimer = null;
   function pollLogin(code) {
-    var reqs = DB.loginReq || {};
-    if (!reqs[code]) return;
-    apiCall('GET', '/park/api/login-status?id=' + encodeURIComponent(reqs[code].id)).then(function (r) {
-      if (r.ok && r.data && r.data.status === 'approved' && r.data.token) {
-        DB.owner[code] = r.data.token;
-        delete DB.loginReq[code]; save();
-        toast('차주 인증이 승인되었습니다');
-        render();
-      } else if (r.ok && r.data && r.data.status === 'denied') {
-        delete DB.loginReq[code]; save();
-        toast('인증이 거절되었습니다'); render();
-      }
-    });
+    if (loginTimer) return;
+    var tick = function () {
+      var reqs = DB.loginReq || {};
+      if (!reqs[code] || !reqs[code].id) return;
+      apiCall('GET', '/park/api/login-status?id=' + encodeURIComponent(reqs[code].id)).then(function (r) {
+        if (r.ok && r.data && r.data.status === 'approved' && r.data.token) {
+          DB.owner[code] = r.data.token;
+          delete DB.loginReq[code]; delete (DB.pending || {})[code]; save();
+          toast('차주 인증이 승인되었습니다');
+          clearInterval(loginTimer); loginTimer = null;
+          render();
+        } else if (r.ok && r.data && r.data.status === 'denied') {
+          delete DB.loginReq[code]; save();
+          toast('인증이 거절되었습니다');
+          clearInterval(loginTimer); loginTimer = null;
+          render();
+        }
+      });
+    };
+    tick();
+    loginTimer = setInterval(tick, 4000);
+    setTimeout(function () { if (loginTimer) { clearInterval(loginTimer); loginTimer = null; } }, 180000);
   }
 
   function pullLogins(code) {
@@ -740,7 +891,7 @@
   function loginBoxHtml(code) {
     var items = (DB.logins && DB.logins[code]) || [];
     if (!items.length) return '';
-    return '<div class="notice" style="margin-bottom:12px"><b>새 기기 로그인 요청</b><br>' +
+    return '<div class="notice"><b>새 기기 로그인 요청</b><br>' +
       items.map(function (x) {
         return '· ' + new Date(x.at).toLocaleString('ko-KR') + ' 요청 ' +
           '<button class="linky" data-act="approve-login" data-id="' + esc(x.id) + '" data-ok="1">승인</button> / ' +
@@ -767,19 +918,19 @@
     var c = S.car; if (!c) return;
     var q = QUICK.filter(function (x) { return x.k === type; })[0];
     var body = { code: c.code, type: type, msg: q.msg };
-    var rec = {
-      id: rnd(10).toLowerCase(), code: c.code, type: type, msg: q.msg,
-      at: Date.now(), status: 'sent', by: 'visitor'
-    };
+    var rec = { id: rnd(10).toLowerCase(), code: c.code, type: type, msg: q.msg, at: Date.now(), status: 'sent', by: 'visitor' };
     DB.req.push(rec); DB.mine.push({ code: c.code, at: rec.at }); save();
     apiCall('POST', '/park/api/request', body).then(function (r) {
       if (r.ok && r.data && r.data.id) { rec.id = r.data.id; save(); }
     });
     if (navigator.vibrate) navigator.vibrate(30);
-    sheet('<h2 style="text-align:center;margin-top:6px">요청을 보냈습니다</h2>' +
-      '<p class="cap center">' + esc(q.msg) + '<br><br>차주가 확인하면 답장이 도착합니다.</p>' +
-      '<div class="okbox center">번호는 차주에게도 표시되지 않습니다.</div>' +
-      '<button class="btn primary" data-act="close">확인</button>');
+    sheet('<div style="text-align:center;padding-top:8px">' +
+      '<div style="width:64px;height:64px;border-radius:50%;background:var(--mint-l);color:var(--mint-d);display:grid;place-items:center;margin:0 auto 14px">' +
+      '<div style="width:30px">' + ic('check') + '</div></div>' +
+      '<h2 style="margin-bottom:8px">요청을 보냈습니다</h2>' +
+      '<p class="cap" style="text-align:center">' + esc(q.msg) + '<br>차주가 확인하면 답장이 도착합니다.</p>' +
+      '<div class="okbox mt-14" style="text-align:left">' + ic('lock') + ' 번호는 차주에게도 표시되지 않습니다.</div>' +
+      '<button class="btn primary" data-act="close">확인</button></div>');
     render();
   }
 
@@ -819,12 +970,16 @@
     closeSheet(); S.view = 'driver'; S.code = code; S.car = car;
     history.replaceState(null, '', location.pathname + '?d=' + code);
     render();
-    sheet('<h2 style="text-align:center">QR이 만들어졌습니다 🎉</h2>' +
-      '<div class="center" style="margin:8px 0 4px"><div style="display:inline-block;padding:10px;border:1px solid #e8ebf3;border-radius:14px;width:150px">' + qrSvg(visitorUrl(code), 130) + '</div></div>' +
-      '<p class="cap center">방문자용 ' + esc(visitorUrl(code)) + '<br>차주용 ' + esc(driverUrl(code)) + '</p>' +
-      '<div class="okbox">이 기기는 차주 폰으로 기억됩니다. 다음부터는 QR을 찍지 않아도 <b>홈 화면 아이콘</b>으로 바로 열립니다.</div>' +
-      '<button class="btn primary" data-act="copy" data-text="' + esc(visitorUrl(code)) + '">방문자 링크 복사</button>' +
-      '<button class="btn ghost" style="margin-top:8px" data-act="sticker-info">스티커 발주 사양 보기</button>');
+    sheet('<div style="text-align:center;padding-top:8px">' +
+      '<div style="width:64px;height:64px;border-radius:50%;background:var(--blue-l);color:var(--blue-d);display:grid;place-items:center;margin:0 auto 14px">' +
+      '<div style="width:30px">' + ic('qr') + '</div></div>' +
+      '<h2 style="margin-bottom:6px">QR이 만들어졌습니다</h2>' +
+      '<p class="cap" style="text-align:center">방문자에게 이 QR을 보여주세요.</p>' +
+      '<div style="display:inline-block;padding:12px;border:1px solid var(--line);border-radius:16px;width:168px;margin:6px 0 4px">' + qrSvg(visitorUrl(code)) + '</div>' +
+      '<p class="cap-sm center">' + esc(visitorUrl(code)) + '</p>' +
+      '<div class="okbox mt-12" style="text-align:left">이 기기는 차주 폰으로 기억됩니다. 다음부터는 <b>홈 화면 아이콘</b>으로 바로 열립니다.</div>' +
+      '<button class="btn primary" data-act="copy" data-text="' + esc(visitorUrl(code)) + '">' + ic('copy') + '방문자 링크 복사</button>' +
+      '<button class="btn ghost mt-8" data-act="sticker-info">스티커 발주 사양 보기</button></div>');
   }
 
   function saveQuote() {
@@ -839,11 +994,14 @@
     var lead = { id: rnd(10).toLowerCase(), name: name, phone: phone, car: car, type: type, at: Date.now() };
     queueLead(lead, 'quote');
     closeSheet();
-    sheet('<h2 style="text-align:center">신청이 접수되었습니다</h2>' +
-      '<p class="cap center">' + esc(name) + ' 님 · ' + esc(type) + '보험 비교<br>담당자가 확인 후 연락드립니다.</p>' +
-      (S.api ? '<div class="okbox">영업일 기준 1~2일 내 연락드려요. 급하시면 소통 탭에서 1:1 상담을 남겨 주세요.</div>'
-             : '<div class="notice">지금은 서버 연결 전이라 <b>이 기기에 저장</b>되었습니다. 서버가 연결되면 자동으로 전송됩니다.</div>') +
-      '<button class="btn primary" data-act="close">확인</button>');
+    sheet('<div style="text-align:center;padding-top:8px">' +
+      '<div style="width:64px;height:64px;border-radius:50%;background:var(--mint-l);color:var(--mint-d);display:grid;place-items:center;margin:0 auto 14px">' +
+      '<div style="width:30px">' + ic('check') + '</div></div>' +
+      '<h2 style="margin-bottom:6px">신청이 접수되었습니다</h2>' +
+      '<p class="cap" style="text-align:center">' + esc(name) + ' 님 · ' + esc(type) + '보험 비교<br>담당자가 확인 후 연락드립니다.</p>' +
+      (S.api ? '<div class="okbox mt-12" style="text-align:left">영업일 기준 1~2일 내 연락드려요. 급하시면 소통 탭에서 1:1 상담을 남겨 주세요.</div>'
+        : '<div class="notice mt-12" style="text-align:left">지금은 서버 연결 전이라 <b>이 기기에 저장</b>되었습니다. 서버가 연결되면 자동으로 전송됩니다.</div>') +
+      '<button class="btn primary" data-act="close">확인</button></div>');
   }
 
   function saveInquiry() {
@@ -855,8 +1013,12 @@
     var lead = { id: rnd(10).toLowerCase(), name: name, phone: phone, q: q, at: Date.now() };
     queueLead(lead, 'inquiry');
     closeSheet();
-    sheet('<h2 style="text-align:center">상담을 남겼습니다</h2><p class="cap center">확인 후 순서대로 연락드립니다.</p>' +
-      '<button class="btn primary" data-act="close">확인</button>');
+    sheet('<div style="text-align:center;padding-top:8px">' +
+      '<div style="width:64px;height:64px;border-radius:50%;background:var(--mint-l);color:var(--mint-d);display:grid;place-items:center;margin:0 auto 14px">' +
+      '<div style="width:30px">' + ic('check') + '</div></div>' +
+      '<h2 style="margin-bottom:6px">상담을 남겼습니다</h2>' +
+      '<p class="cap" style="text-align:center">확인 후 순서대로 연락드립니다.</p>' +
+      '<button class="btn primary mt-12" data-act="close">확인</button></div>');
   }
 
   function saveGift() {
@@ -868,11 +1030,14 @@
     queueLead(lead, 'gift');
     var link = SITE + '?gift=' + token;
     closeSheet();
-    sheet('<h2 style="text-align:center">선물 링크를 만들었습니다 🎁</h2>' +
-      '<p class="cap center">' + esc(n) + ' 님께 아래 링크를 보내면 QR을 만들 수 있어요.</p>' +
+    sheet('<div style="text-align:center;padding-top:8px">' +
+      '<div style="width:64px;height:64px;border-radius:50%;background:var(--amber-l);color:#B54708;display:grid;place-items:center;margin:0 auto 14px">' +
+      '<div style="width:30px">' + ic('gift') + '</div></div>' +
+      '<h2 style="margin-bottom:6px">선물 링크를 만들었습니다</h2>' +
+      '<p class="cap" style="text-align:center">' + esc(n) + ' 님께 아래 링크를 보내면 QR을 만들 수 있어요.</p>' +
       '<div class="copyline"><input value="' + esc(link) + '" readonly><button data-act="copy" data-text="' + esc(link) + '">복사</button></div>' +
-      '<div class="notice" style="margin-top:12px">문자 자동 발송은 아직 꺼져 있습니다. 링크를 복사해 직접 보내시거나 담당자에게 발송을 요청하세요.</div>' +
-      '<button class="btn primary" data-act="close">확인</button>');
+      '<div class="notice mt-12" style="text-align:left">문자 자동 발송은 아직 꺼져 있습니다. 링크를 복사해 직접 보내시거나 담당자에게 발송을 요청하세요.</div>' +
+      '<button class="btn primary" data-act="close">확인</button></div>');
   }
 
   /* 봇 */
@@ -923,24 +1088,25 @@
     switch (a) {
       case 'tab': S.tab = el.getAttribute('data-tab'); render(); window.scrollTo(0, 0); break;
       case 'home': S.view = 'home'; S.code = null; S.tab = 'home';
-        history.replaceState(null, '', location.pathname); render(); break;
+        history.replaceState(null, '', location.pathname); render(); window.scrollTo(0, 0); break;
       case 'menu':
-        sheet('<h2>안심주차</h2><p class="cap">번호 노출 없이 안전하게 연락받는 주차 QR 서비스</p>' +
-          '<button class="btn ghost" data-act="open-register">무료 QR 만들기</button>' +
-          '<button class="btn ghost" style="margin-top:8px" data-act="open-quote">비교견적 신청</button>' +
-          '<button class="btn ghost" style="margin-top:8px" data-act="guide-notify">알림 설정</button>' +
-          '<button class="btn ghost" style="margin-top:8px" data-act="guide-privacy">개인정보 안내</button>'); break;
+        sheet('<div class="sheet-head"><div><h2>안심주차</h2><p class="cap">번호 노출 없이 안전하게 연락받는 주차 QR 서비스</p></div>' + sheetX() + '</div>' +
+          '<button class="btn ghost" data-act="open-register">' + ic('qr') + '무료 QR 만들기</button>' +
+          '<button class="btn ghost mt-8" data-act="open-quote">' + ic('doc') + '비교견적 신청</button>' +
+          '<button class="btn ghost mt-8" data-act="guide-notify">' + ic('bell') + '알림 설정</button>' +
+          '<button class="btn ghost mt-8" data-act="guide-privacy">' + ic('lock') + '개인정보 안내</button>');
+        break;
       case 'quick': sendRequest(el.getAttribute('data-type')); break;
       case 'reply': reply(el.getAttribute('data-id'), el.getAttribute('data-msg')); break;
       case 'status': setStatus(el.getAttribute('data-status')); break;
-      case 'open-quote': sheetQuote(ownCar() ? { name: '', phone: ownCar().phone, car: '' } : {}); break;
+      case 'open-quote': sheetQuote(ownCar() ? { phone: ownCar().phone } : {}); break;
       case 'open-register': sheetRegister(); break;
       case 'open-gift': sheetGift(); break;
       case 'open-inquiry': sheetInquiry(); break;
       case 'open-insurer': sheetInsurer(); break;
       case 'open-claim': location.href = CLAIM; break;
       case 'open-driver-input':
-        sheet('<h2>차주용 링크 열기</h2><p class="cap">차주용 링크(/d/코드)를 붙여넣으세요.</p>' +
+        sheet('<div class="sheet-head"><div><h2>차주용 링크 열기</h2><p class="cap">차주용 링크(/d/코드)를 붙여넣으세요.</p></div>' + sheetX() + '</div>' +
           '<div class="field"><input id="dIn" placeholder="https://b.ddudun.kr/d/ABC123"></div>' +
           '<button class="btn primary" data-act="driver-open">열기</button>'); break;
       case 'driver-open':
@@ -969,6 +1135,8 @@
         apiCall('POST', '/park/api/car-update', { code: car.code, token: DB.owner[car.code] || '', insurer: car.insurer, phone: car.phone });
         closeSheet(); toast('저장했습니다'); render(); break;
       case 'sticker-info': sheetSticker(); break;
+      case 'open-img': openImg(el.getAttribute('data-src'), el.getAttribute('data-title')); break;
+      case 'close-img': closeImg(); break;
       case 'guide-notify': sheetNotify(); break;
       case 'guide-050': sheet050(); break;
       case 'guide-privacy': sheetPrivacy(); break;
@@ -994,11 +1162,11 @@
         else toast('로그인된 기기가 없습니다');
         S.view = 'home'; S.code = null; S.tab = 'home'; history.replaceState(null, '', location.pathname); render(); break;
       case 'approve-login':
-        var lid = el.getAttribute('data-id'), ok = el.getAttribute('data-ok') === '1';
+        var lid = el.getAttribute('data-id'), ok2 = el.getAttribute('data-ok') === '1';
         var cc2 = S.car || ownCar(); if (!cc2) return;
-        apiCall('POST', '/park/api/login-approve', { code: cc2.code, token: DB.owner[cc2.code] || '', id: lid, approve: ok });
+        apiCall('POST', '/park/api/login-approve', { code: cc2.code, token: DB.owner[cc2.code] || '', id: lid, approve: ok2 });
         if (DB.logins && DB.logins[cc2.code]) DB.logins[cc2.code] = DB.logins[cc2.code].filter(function (x) { return x.id !== lid; });
-        save(); toast(ok ? '승인했습니다' : '거절했습니다'); render(); break;
+        save(); toast(ok2 ? '승인했습니다' : '거절했습니다'); render(); break;
       case 'login-request':
         if (!S.car) return;
         DB.pending = DB.pending || {}; DB.pending[S.car.code] = Date.now();
@@ -1007,25 +1175,22 @@
         apiCall('POST', '/park/api/login', { code: S.car.code, phone: '' }).then(function (r) {
           if (r.ok && r.data && r.data.id) { DB.loginReq[S.car.code].id = r.data.id; save(); }
         });
-        toast('인증 요청을 보냈습니다. 차주 폰 승인 후 열립니다.'); render(); break;
+        toast('인증 요청을 보냈습니다'); render(); pollLogin(S.car.code); break;
       case 'demo':
         var dcode = 'DEMO01';
         DB.cars[dcode] = DB.cars[dcode] || { code: dcode, plate: '12가 3456', phone: '01000000000', insurer: '삼성화재', status: 'parked', wear: {} };
-        DB.owner[dcode] = DB.owner[dcode] || 'demo-owner';
         save(); location.href = SITE + '?q=' + dcode; break;
-      case 'close-sheet-bg': closeSheet(); break;
     }
   });
 
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Enter' && e.target && e.target.id === 'chatIn') { e.preventDefault(); sendChat(e.target.value); }
+    if (e.key === 'Escape') { closeSheet(); closeImg(); }
   });
   document.addEventListener('click', function (e) {
-    if (e.target && e.target.id === 'sheetBg') closeSheet();
+    if (e.target && (e.target.id === 'sheetBg')) closeSheet();
+    if (e.target && e.target.id === 'lightbox') closeImg();
   });
-  document.addEventListener('scroll', function () {
-    var s = $('slides'); if (!s) return;
-  }, { passive: true });
 
   /* 시작 */
   document.addEventListener('DOMContentLoaded', function () {
