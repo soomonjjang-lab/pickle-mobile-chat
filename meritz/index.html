@@ -281,7 +281,7 @@
   function renderResult(j){
     var r = j.result || {};
     renderSteps($('steps-done'), j.steps);
-    var dry = (r.mode !== 'live') && !(r.fax && r.fax.ts);
+    var dry = !(r.fax && r.fax.ts) && r.mode !== 'live';
     var lines = [];
     if(r.name) lines.push('고객 <b>' + esc(r.name) + '</b>' + (r.rrn_mask ? ' · ' + esc(r.rrn_mask) : ''));
     if(r.pages) lines.push('동의서 <b>' + r.pages + '페이지</b> · ' + Math.round((r.bytes||0)/1024) + 'KB');
