@@ -96,6 +96,7 @@
   <div class="card hide" id="view-form">
     <h1>메리츠 가입설계동의</h1>
     <p class="lead">값을 넣고 <b>실행</b>을 누르면 노트북 전산이 그대로 돌아갑니다.</p>
+    <div class="err hide" id="form-note" style="margin:0 0 14px"></div>
     <form id="form" autocomplete="off">
       <div class="field">
         <label class="fl" for="f-name">고객명</label>
@@ -256,10 +257,10 @@
     if(!j || j.state === 'expired' || j.state === 'used'){ stop(); show('view-expired'); return; }
     if(j.state === 'error'){
       stop();
-      $('err-p').textContent = j.msg || '전산 실행에 실패했습니다.';
-      $('err-box').textContent = (j.code_err ? '[' + j.code_err + '] ' : '') + (j.msg || '');
-      renderSteps($('steps-err'), j.steps);
-      show('view-err'); return;
+      $('form-note').classList.remove('hide');
+      $('form-note').innerHTML = '지난 실행이 멈췄습니다 — ' + esc(j.msg || '전산 실행에 실패했습니다.') +
+        '<br>값을 확인하고 다시 실행해 주세요.';
+      show('view-form'); return;
     }
     if(j.state === 'running' || j.state === 'processing' || j.state === 'queued'){
       $('run-p').textContent = j.step_msg || '창을 닫지 말고 잠시만 기다려 주세요.';
