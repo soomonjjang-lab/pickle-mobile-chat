@@ -95,7 +95,7 @@
   <!-- 입력 -->
   <div class="card hide" id="view-form">
     <h1>메리츠 가입설계동의</h1>
-    <p class="lead">값을 넣고 <b>실행</b>을 누르면 노트북 전산이 그대로 돌아갑니다.</p>
+    <p class="lead">값을 넣고 <b>실행</b>을 누르면 노트북에서 <b>동의서 생성 → 서명 → 팩스 발송 → 보장분석 PDF</b>까지 한 번에 끝납니다.</p>
     <div class="err hide" id="form-note" style="margin:0 0 14px"></div>
     <form id="form" autocomplete="off">
       <div class="field">
@@ -131,13 +131,13 @@
       <div class="field">
         <label class="fl" for="f-fax">팩스 수신번호</label>
         <input id="f-fax" type="tel" inputmode="numeric" value="0505-048-1000" maxlength="14">
-        <div class="hint">메리츠 접수 팩스입니다. 바꾸지 않아도 됩니다.</div>
+        <div class="hint">실행하면 이 번호로 <b>실제 팩스가 나갑니다.</b> 메리츠 접수 팩스(0505-048-1000)입니다.</div>
       </div>
 
-      <div class="chk">
-        <input type="checkbox" id="f-live">
-        <p>실제 발송 (팩스까지) — 기본은 꺼짐(<b>드라이런</b>)입니다. 켜 두어도 <b>드라이런을 한 번 마친 뒤 그 결과 화면에서만</b> 실제 발송이 됩니다.<br>
-        드라이런은 동의서 PDF 생성·서명·보장분석 PDF까지만 하고 <b>팩스는 보내지 않습니다.</b></p>
+      <div class="chk" style="background:#fbfbfd;border-color:var(--line)">
+        <input type="checkbox" id="f-dry">
+        <p style="color:#5a5a62">드라이런(테스트) — 체크하면 <b>팩스를 보내지 않고</b> 동의서 PDF·서명·보장분석까지만 확인합니다.
+        <b>기본은 꺼짐 = 실제 실행</b>입니다.</p>
       </div>
 
       <button class="go" type="submit" id="btn-run">실행</button>
@@ -288,11 +288,15 @@
     if(r.desktop) lines.push('저장 위치<br><code>' + esc(r.desktop) + '</code>');
     else if(r.signed) lines.push('저장 파일<br><code>' + esc(r.signed) + '</code>');
     if(dry) lines.push('<b style="color:#b4451f">팩스 미발송 (드라이런)</b> — 실제로 보내려면 아래 버튼을 누르세요.');
-    else if(r.fax && r.fax.ts) lines.push('팩스 발송 <b>' + esc(r.fax.ts) + '</b> · ' + esc(r.fax.to || ''));
+    else if(r.fax && r.fax.ts){
+      var fpages = r.fax.pages || r.pages || 0;
+      lines.push('팩스 발송 <b>' + esc(r.fax.ts) + '</b> · ' + esc(r.fax.to || '') + ' · ' + fpages + '페이지');
+      lines.push('<span>발송 근거</span>' + esc(r.fax.code || 'FAX_SENT') + (r.fax.printer ? ' · ' + esc(r.fax.printer) : ''));
+    } else if(r.mode === 'live' && r.fax && r.fax.skipped) lines.push('<b style="color:#b4451f">팩스 중복 방지</b> — 이 링크로는 이미 발송을 마쳐 다시 보내지 않았습니다.');
     if(r.bojang && r.bojang.ok) lines.push('보장분석 <b>' + (r.bojang.pages||'') + '페이지</b> · ' + Math.round((r.bojang.bytes||0)/1024) + 'KB<br><code>' + esc(r.bojang.pdf||'') + '</code>');
     else if(r.bojang === 'manual' || (r.bojang && r.bojang.ok === false)) lines.push('보장분석 — ' + esc(r.bojang_msg || '전산 화면에서 수동 저장이 필요합니다.'));
     if(r.finished) lines.push('완료 ' + esc(r.finished));
-    $('done-h').textContent = dry ? '드라이런 완료' : '가입설계동의 완료';
+    $('done-h').textContent = dry ? '드라이런 완료' : '팩스까지 끝났어요';
     $('done-p').textContent = j.msg || (dry ? 'PDF 생성·서명까지 끝났습니다.' : '팩스까지 발송했습니다.');
     $('done-meta').innerHTML = lines.join('<br>');
     $('btn-live').classList.toggle('hide', !dry);
@@ -329,9 +333,9 @@
     e.preventDefault();
     var f = collect(); if(!f) return;
     lastForm = f;
-    lastMode = $('f-live').checked ? 'live' : 'dry';
+    lastMode = $('f-dry').checked ? 'dry' : 'live';
     var mask = f.rrn.slice(0,6) + '-' + f.rrn.charAt(6) + '******';
-    $('m-title').textContent = (lastMode === 'live') ? '실제 발송으로 실행할까요?' : '드라이런으로 실행할까요?';
+    $('m-title').textContent = (lastMode === 'live') ? '팩스까지 실행할까요?' : '드라이런으로 실행할까요?';
     $('m-sum').innerHTML =
       '<div><span>고객명</span><b>' + esc(f.name) + '</b></div>' +
       '<div><span>주민번호</span><b>' + esc(mask) + '</b></div>' +
@@ -340,9 +344,9 @@
       '<div><span>모집경로</span><b>' + esc(f.route) + ' / ' + esc(f.nation) + '</b></div>' +
       '<div><span>팩스</span><b>' + esc(fmtFax(f.fax)) + '</b></div>';
     $('m-note').innerHTML = (lastMode === 'live')
-      ? '마지막에 <b style="color:#b80022">팩스 ' + esc(fmtFax(f.fax)) + '으로 실제 발송</b>됩니다. 되돌릴 수 없습니다.'
-      : 'PDF 생성·서명까지만 하고 <b>팩스는 보내지 않습니다.</b>';
-    $('m-yes').textContent = (lastMode === 'live') ? '확인, 실제 발송합니다' : '확인, 드라이런 실행';
+      ? '<b style="color:#b80022">팩스 ' + esc(fmtFax(f.fax)) + '으로 실제 발송됩니다.</b><br>동의서 PDF 발행 → 서명 → 팩스 발송 → 보장분석 PDF가 한 번에 돌고, <b>되돌릴 수 없습니다.</b>'
+      : '동의서 PDF·서명·보장분석까지만 하고 <b>팩스는 보내지 않습니다.</b>';
+    $('m-yes').textContent = (lastMode === 'live') ? '확인, 팩스까지 실행' : '확인, 드라이런 실행';
     $('modal').classList.remove('hide');
   });
   $('m-no').onclick = function(){ $('modal').classList.add('hide'); };
@@ -354,13 +358,13 @@
     if(!lastForm){ $('btn-live').classList.add('hide'); show('view-form'); return; }
     lastMode = 'live';
     var mask = lastForm.rrn.slice(0,6) + '-' + lastForm.rrn.charAt(6) + '******';
-    $('m-title').textContent = '실제 발송으로 실행할까요?';
+    $('m-title').textContent = '팩스까지 실행할까요?';
     $('m-sum').innerHTML =
       '<div><span>고객명</span><b>' + esc(lastForm.name) + '</b></div>' +
       '<div><span>주민번호</span><b>' + esc(mask) + '</b></div>' +
       '<div><span>팩스</span><b>' + esc(fmtFax(lastForm.fax)) + '</b></div>';
-    $('m-note').innerHTML = '마지막에 <b style="color:#b80022">팩스로 실제 발송</b>됩니다. 되돌릴 수 없습니다.';
-    $('m-yes').textContent = '확인, 실제 발송합니다';
+    $('m-note').innerHTML = '<b style="color:#b80022">팩스 ' + esc(fmtFax(lastForm.fax)) + '으로 실제 발송됩니다.</b> 되돌릴 수 없습니다.';
+    $('m-yes').textContent = '확인, 팩스까지 실행';
     $('modal').classList.remove('hide');
   };
 
@@ -372,7 +376,7 @@
       if(j.__code >= 400 && j.state !== 'running'){
         $('btn-run').disabled = false;
         if(j.state === 'dry_required'){
-          $('f-live').checked = false;
+          $('f-dry').checked = true;
           $('err-p').textContent = j.error || '먼저 드라이런으로 확인해 주세요.';
           $('err-box').textContent = '드라이런을 한 번 마치면 결과 화면에 "실제 발송으로 다시 실행" 버튼이 생깁니다.';
           show('view-form'); return;
