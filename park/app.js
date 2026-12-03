@@ -36,7 +36,7 @@
     { k: ['안심번호', '050'], a: '안심번호(050)는 실제 휴대폰 번호 대신 표시되는 대표번호입니다.\n· 통신사/안심번호 서비스에 가입해 차량 연락처를 050 번호로 바꿔 표기\n· QR 서비스는 번호를 아예 노출하지 않으므로, 스티커에 전화번호를 직접 인쇄할 때 유용합니다.' },
     { k: ['알림', '푸시', '안뜨'], a: '폰 알림이 안 뜰 때 확인하세요.\n1) 안심주차를 홈 화면에 추가(PWA) — iPhone은 iOS 16.4 이상\n2) 브라우저 알림 권한 허용\n3) 배터리 최적화/절전 예외\n4) 카카오톡 알림톡·050 문자는 발신 프로필·발신번호 등록 후 사용' },
     { k: ['개인정보', '동의', '수집'], a: '이름·연락처·차량명은 비교견적·상담 목적으로만 수집하고, 안내한 보유기간 후 파기합니다. 동의를 거부하면 상담을 받을 수 없습니다. 자세한 내용은 신청 화면의 동의문을 확인하세요.' },
-    { k: ['QR', '큐알', '스티커', '사용'], a: '안심주차 QR 사용법\n1) 무료 QR 만들기에서 차량·연락처·보험사 등록\n2) 받은 QR을 유리 안쪽에 부착\n3) 방문자는 스캔 후 정형 메시지만 전송(번호 노출 없음)\n4) 차주는 알림을 받고 원터치로 답장' },
+    { k: ['QR', '큐알', '스티커', '사용'], a: '안심주차 QR 사용법\n1) 무료 QR 만들기에서 차량·연락처·보험사 등록 (이름·주소를 남기면 실물 스티커를 무료로 우편 발송)\n2) 받은 QR을 유리 안쪽에 부착\n3) 방문자는 스캔 후 정형 메시지만 전송(번호 노출 없음)\n4) 차주는 알림을 받고 원터치로 답장' },
     { k: ['합의', '현장합의'], a: '현장 합의는 나중에 보상 범위가 달라질 수 있어 신중해야 합니다.\n보험사 접수 후 안내를 받고, 합의서 작성 전 담당자와 상의하세요.' }
   ];
   var DISCLAIMER = '※ 과실비율·보상 금액은 단정하지 않습니다. 정확한 판단은 보험사 심사와 전문가 확인이 필요합니다.';
@@ -434,7 +434,7 @@
       '</div>' +
       '<div class="stats"><div><b>번호 비노출</b><span>정형 메시지만 전송</span></div>' +
       '<div><b>24시간</b><span>보험사 긴급출동</span></div>' +
-      '<div><b>완전 무료</b><span>QR 발급·사용</span></div></div>' +
+      '<div><b>완전 무료</b><span>QR 발급·스티커 발송</span></div></div>' +
       '</div></section>' +
 
       '<section class="sec"><h3>바로 시작하기</h3></section>' +
@@ -686,7 +686,7 @@
   function consent(kind) {
     var txt = kind === 'quote'
       ? '· 수집·이용 항목: 성명, 휴대폰번호, 차량명, 희망 보험종목\n· 이용 목적: 자동차·운전자보험 비교견적 및 상담\n· 보유·이용 기간: 상담 종료 후 1년\n· 동의 거부 권리: 동의를 거부할 수 있으며, 이 경우 비교견적 상담이 제한됩니다.\n\n· 제3자 제공: 보험회사 및 제휴 보험대리점(상담·견적 목적), 제공 항목은 위 수집 항목과 동일하며 상담 종료 후 1년 보관'
-      : '· 수집·이용 항목: 차량번호, 휴대폰번호, 가입 보험사\n· 이용 목적: 안심주차 QR 발급·운영, 이동 요청 알림, 보험 상담 연계\n· 보유·이용 기간: QR 서비스 해지 시까지\n· 동의 거부 권리: 동의를 거부할 수 있으며, 이 경우 QR 발급이 제한됩니다.\n\n· 제3자 제공: QR 서비스 운영 대행사 및 제휴 보험대리점(보험 상담 목적)\n· 제공 항목: 차량번호, 휴대폰번호, 가입 보험사';
+      : '· 수집·이용 항목: 이름, 차량번호, 휴대폰번호, 우편 수령 주소, 가입 보험사\n· 이용 목적: 안심주차 QR 발급·운영, 무료 실물 스티커 우편 발송, 이동 요청 알림, 보험 상담 연계\n· 보유·이용 기간: QR 서비스 해지 시까지 (우편 발송 정보는 발송 완료 후 1년)\n· 동의 거부 권리: 동의를 거부할 수 있으며, 이 경우 QR 발급이 제한됩니다.\n\n· 제3자 제공: QR 서비스 운영 대행사, 우편 발송 대행사(발송 목적), 제휴 보험대리점(보험 상담 목적)\n· 제공 항목: 이름, 차량번호, 휴대폰번호, 우편 수령 주소, 가입 보험사';
     return '<div class="agree"><input type="checkbox" id="agree_' + kind + '">' +
       '<p><b>[필수] 개인정보 수집·이용 및 제3자 제공 동의</b>' +
       (kind === 'quote' ? '비교견적 상담을 위해 아래 정보를 수집·이용합니다.' : '안심주차 QR 발급·운영을 위해 아래 정보를 수집·이용합니다.') +
@@ -696,14 +696,17 @@
 
   function sheetRegister() {
     sheet('<div class="sheet-head"><div><h2>무료 안심주차 QR 만들기</h2>' +
-      '<p class="cap">차량번호·연락처·보험사만 넣으면 방문자용·차주용 QR이 만들어집니다.</p></div>' + sheetX() + '</div>' +
+      '<p class="cap">차량번호·연락처로 QR이 바로 만들어지고, 이름·주소를 남기면 무료 실물 스티커를 우편으로 보내 드립니다.</p></div>' + sheetX() + '</div>' +
       '<div class="field"><label>차량번호</label><input id="rPlate" placeholder="12가 3456"></div>' +
       '<div class="field"><label>연락처 (차주)</label><input id="rPhone" inputmode="tel" placeholder="010-0000-0000"></div>' +
+      '<div class="okbox">' + ic('gift') + ' 입력하신 이름·주소로 <b>무료 실물 QR 스티커</b>를 우편 발송해 드립니다.</div>' +
+      '<div class="field"><label>이름 (받는 분)</label><input id="rName" placeholder="홍길동" autocomplete="name"></div>' +
+      '<div class="field"><label>우편 수령 주소</label><textarea id="rAddr" rows="2" placeholder="예) 충남 아산시 배방읍 고속철대로 123, 101동 1203호" autocomplete="street-address"></textarea></div>' +
       '<div class="field"><label>가입 보험사</label><select id="rIns">' +
       '<option value="">선택해 주세요</option>' + INSURERS.map(function (x) { return '<option>' + x[0] + '</option>'; }).join('') + '</select></div>' +
       consent('register') +
       '<button class="btn primary" data-act="register-submit">무료 QR 만들기</button>' +
-      '<p class="tiny mt-10">55×55mm 완전 불투명 양면 스티커로 발주할 수 있습니다. 발주용 시안은 발급 후 안내해 드립니다.</p>');
+      '<p class="tiny mt-10">55×55mm 완전 불투명 양면 스티커로 발주할 수 있습니다. 주소는 스티커 우편 발송 목적으로만 사용합니다.</p>');
   }
 
   function sheetGift() {
@@ -803,7 +806,7 @@
   function sheetPrivacy() {
     sheet('<div class="sheet-head"><div><h2>개인정보 처리 안내</h2></div>' + sheetX() + '</div>' +
       '<div class="terms on">' +
-      esc('수집 항목: 차량번호, 휴대폰번호, 이름(신청 시), 가입 보험사\n이용 목적: 안심주차 QR 발급·운영, 이동 요청 알림, 보험 비교견적 상담\n보유 기간: QR 서비스 해지 시까지 / 상담 종료 후 1년\n제3자 제공: QR 운영 대행, 제휴 보험대리점(상담 목적)\n위탁: 서버 운영(자체 서버)\n\n이용자는 언제든지 조회·정정·삭제·처리정지를 요청할 수 있고, 동의를 거부하면 QR 발급·상담이 제한됩니다.') +
+      esc('수집 항목: 이름, 차량번호, 휴대폰번호, 우편 수령 주소(무료 스티커 신청 시), 가입 보험사\n이용 목적: 안심주차 QR 발급·운영, 무료 실물 스티커 우편 발송, 이동 요청 알림, 보험 비교견적 상담\n보유 기간: QR 서비스 해지 시까지 / 우편 발송 정보는 발송 완료 후 1년 / 상담 종료 후 1년\n제3자 제공: QR 운영 대행, 우편 발송 대행(발송 목적), 제휴 보험대리점(상담 목적)\n위탁: 서버 운영(자체 서버)\n\n이용자는 언제든지 조회·정정·삭제·처리정지를 요청할 수 있고, 동의를 거부하면 QR 발급·상담이 제한됩니다.') +
       '</div><button class="btn ghost" data-act="close">닫기</button>');
   }
 
@@ -969,16 +972,21 @@
     var plate = plateFmt($('rPlate').value);
     var phone = $('rPhone').value.replace(/[^0-9]/g, '');
     var ins = $('rIns').value;
+    var ownerName = $('rName').value.trim();
+    var addr = $('rAddr').value.trim().replace(/\s+/g, ' ');
     var ok = $('agree_register').checked;
     if (!/^\d{2,3}[가-힣]\d{4}$/.test(plate.replace(/\s/g, ''))) return toast('차량번호를 확인해 주세요');
     if (phone.length < 10) return toast('연락처를 확인해 주세요');
+    if (ownerName.length < 2) return toast('이름을 입력해 주세요');
+    if (addr.length < 5) return toast('우편 수령 주소를 입력해 주세요');
     if (!ins) return toast('가입 보험사를 선택해 주세요');
     if (!ok) return toast('[필수] 동의에 체크해 주세요');
     var code = rnd(6), token = tok();
     var car = { code: code, plate: plate, phone: phone, insurer: ins, status: 'parked', createdAt: Date.now(), wear: {} };
     DB.cars[code] = car; DB.owner[code] = token; save();
     DB.leads = DB.leads || [];
-    var regLead = { id: rnd(10).toLowerCase(), kind: 'register', code: code, token: token, plate: plate, phone: phone, insurer: ins, at: Date.now(), sent: false };
+    var regLead = { id: rnd(10).toLowerCase(), kind: 'register', code: code, token: token, plate: plate, phone: phone,
+      owner_name: ownerName, address: addr, insurer: ins, post: 1, at: Date.now(), sent: false };
     DB.leads.push(regLead); save();
     apiCall('POST', '/park/api/register', regLead).then(function (r) { if (r.ok) { regLead.sent = true; save(); } });
     closeSheet(); S.view = 'driver'; S.code = code; S.car = car;
@@ -991,7 +999,8 @@
       '<p class="cap" style="text-align:center">방문자에게 이 QR을 보여주세요.</p>' +
       '<div style="display:inline-block;padding:12px;border:1px solid var(--line);border-radius:16px;width:168px;margin:6px 0 4px">' + qrSvg(visitorUrl(code)) + '</div>' +
       '<p class="cap-sm center">' + esc(visitorUrl(code)) + '</p>' +
-      '<div class="okbox mt-12" style="text-align:left">이 기기는 차주 폰으로 기억됩니다. 다음부터는 <b>홈 화면 아이콘</b>으로 바로 열립니다.</div>' +
+      '<div class="okbox mt-12" style="text-align:left">' + ic('gift') + ' <b>' + esc(ownerName) + '</b> 님, 무료 실물 QR 스티커 우편 발송 신청이 접수되었습니다.<br>' + esc(addr) + '<br>제작 후 순차적으로 발송됩니다.</div>' +
+      '<div class="okbox" style="text-align:left">이 기기는 차주 폰으로 기억됩니다. 다음부터는 <b>홈 화면 아이콘</b>으로 바로 열립니다.</div>' +
       '<button class="btn primary" data-act="copy" data-text="' + esc(visitorUrl(code)) + '">' + ic('copy') + '방문자 링크 복사</button>' +
       '<button class="btn ghost mt-8" data-act="sticker-info">스티커 발주 사양 보기</button></div>');
   }
