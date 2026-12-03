@@ -390,7 +390,7 @@
 
       '<section class="card flat">' +
       '<div class="row"><span style="width:40px;height:40px;border-radius:13px;background:var(--blue-l);color:var(--blue-d);display:grid;place-items:center;flex:0 0 auto">' + ic('doc') + '</span>' +
-      '<div class="grow"><b style="font-size:13.5px;letter-spacing:-.02em">자동차 + 운전자보험 비교견적</b>' +
+      '<div class="grow"><b style="font-size:13.5px;letter-spacing:-.02em">자동차 다이렉트 비교견적 보기</b>' +
       '<p class="cap-sm" style="margin-top:2px">만기 전 무료 비교 · 담당 설계사 상담</p></div>' +
       '<button class="btn xs primary" data-act="open-quote">신청</button></div></section>' +
       '</main>' + tabbar();
@@ -749,9 +749,10 @@
       '</div>' +
       '<div class="card flat mt-12" style="margin-bottom:0;padding:4px 14px">' +
       '<div class="kv"><span>규격</span><b>55 × 55 mm (모서리 R3)</b></div>' +
+      '<div class="kv"><span>바탕</span><b>검정 카드 + 흰색 QR 여백</b></div>' +
       '<div class="kv"><span>구조</span><b>투명 PET + 중앙 불투명 차광층</b></div>' +
       '<div class="kv"><span>부착</span><b>유리 안쪽 · 실리콘 리무버블 점착</b></div>' +
-      '<div class="kv"><span>QR 크기</span><b>28 mm 이상 · 300dpi</b></div>' +
+      '<div class="kv"><span>QR 크기</span><b>27 mm · 600dpi</b></div>' +
       '<div class="kv"><span>QR 내용</span><b style="font-size:11px">' + esc(visitorUrl(c.code)) + '<br>' + esc(driverUrl(c.code)) + '</b></div>' +
       '</div>' +
       '<div class="notice mt-12">앞면은 유리에 붙는 면이라 <b>거울 반전</b>으로 인쇄해야 밖에서 바르게 보입니다. 차광층이 없으면 앞뒤 QR이 겹쳐 인식되지 않습니다.</div>' +
