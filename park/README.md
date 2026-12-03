@@ -18,6 +18,22 @@
 
 차주 판별은 **URL 토큰이 아니라 기기 세션**(`localStorage park.v1.owner` + 서버 토큰 해시)으로만 합니다. 새 기기는 차주 폰 승인 후 열립니다.
 
+## 서버 배포 (사무실 PC) — 리드 실수집에 필요
+1. `pickle-pc-control/pams-relay/park_routes.py` 를 PC의 `C:\Users\Public\pams-relay\` 로 복사
+2. PC에서 `/claim` 을 서빙하는 파이썬 진입점(예: `pams_relay.py` 또는 `claim_router_pc.py`를 부르는 러너)의
+   `do_GET`/`do_POST` 맨 앞에 3줄 추가
+   ```python
+   import park_routes
+   if park_routes.handle(self, method, parsed, qs):
+       return
+   ```
+3. 재기동 후 `https://<현재 터널>/park/api/health` 가 `{"ok":true,"service":"ansim-park"}` 인지 확인
+4. `park/api.json` 의 `api` 가 그 터널 주소인지 확인 (현재 값 그대로면 됨)
+5. 확인: `python3 park_routes.py` 로 단독 실행 후 `python3 test_park_routes.py` (29항목)
+
+리드는 `park_data.json` 에 쌓이고 `GET /park/api/leads?key=<admin_key>&fmt=csv` 로 내려받습니다.
+관리키는 첫 실행 때 `park_config.json` 에 자동 생성됩니다(커밋 금지).
+
 ## 서버 (`pickle-pc-control/pams-relay/park_routes.py`)
 - 단독 실행: `PARK_WEB_DIR=<이 폴더> python3 park_routes.py` (기본 8797)
 - pams_relay에 붙일 때: `do_GET`/`do_POST` 맨 앞에 `import park_routes; if park_routes.handle(self, method, parsed, qs): return`
