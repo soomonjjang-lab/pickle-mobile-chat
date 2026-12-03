@@ -342,6 +342,7 @@ main.flush{padding-top:10px}
 .terms.on{display:block}
 
 /* ───────── 안내 박스 ───────── */
+.okbox svg,.infobox svg,.notice svg,.reply-done svg{width:15px;height:15px;vertical-align:-2px;flex:0 0 auto}
 .notice{background:var(--amber-l);border:1px solid #FDE3B0;color:#8A4B08;border-radius:12px;
   padding:11px 13px;font-size:11.5px;line-height:1.6;margin-bottom:12px;font-weight:500}
 .okbox{background:var(--mint-l);border:1px solid #BFF0DE;color:#08694C;border-radius:12px;
