@@ -966,7 +966,9 @@
         cc.wear = cc.wear || {}; cc.wear[el.getAttribute('data-item')] = Date.now();
         DB.cars[cc.code] = cc; S.car = cc; save(); render(); toast('기록했습니다'); break;
       case 'logout':
-        if (S.code && DB.owner[S.code]) { delete DB.owner[S.code]; save(); toast('로그아웃했습니다'); }
+        var oc = S.code || (ownCar() ? ownCar().code : null);
+        if (oc && DB.owner[oc]) { delete DB.owner[oc]; save(); toast('로그아웃했습니다'); }
+        else toast('로그인된 기기가 없습니다');
         S.view = 'home'; S.code = null; S.tab = 'home'; history.replaceState(null, '', location.pathname); render(); break;
       case 'approve-login':
         var lid = el.getAttribute('data-id'), ok = el.getAttribute('data-ok') === '1';
