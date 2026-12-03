@@ -287,8 +287,10 @@ main.flush{padding-top:10px}
 .copyline{display:flex;gap:6px;margin-top:9px}
 .copyline input{flex:1;min-width:0;height:36px;font-size:11.5px;border:1px solid var(--line);
   border-radius:10px;padding:0 10px;background:#F9FAFB;color:var(--ink-2)}
-.copyline button{height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line);
-  background:#fff;font-size:12px;font-weight:700;color:var(--ink-2);box-shadow:var(--sh-1)}
+.copyline button{height:36px;padding:0 11px;border-radius:10px;border:1px solid var(--line);
+  background:#fff;font-size:12px;font-weight:700;color:var(--ink-2);box-shadow:var(--sh-1);
+  white-space:nowrap;display:inline-flex;align-items:center;gap:4px;flex:0 0 auto}
+.copyline button svg{width:13px;height:13px;flex:0 0 auto}
 
 /* ───────── KV ───────── */
 .kv{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line-2);
@@ -334,7 +336,7 @@ main.flush{padding-top:10px}
 .agree input{width:19px;height:19px;margin:1px 0 0;accent-color:var(--blue);flex:0 0 auto}
 .agree p{margin:0;font-size:11.5px;line-height:1.6;color:var(--sub)}
 .agree b{display:block;color:var(--ink-2);font-size:11.5px;margin-bottom:1px}
-.agree .more{font-size:11.5px;color:var(--blue);font-weight:750;margin-top:4px;display:inline-block}
+.agree .more{font-size:11.5px;color:var(--blue);font-weight:750;margin:4px 0 0 4px;display:inline-block}
 .terms{display:none;background:#F8FAFC;border:1px solid var(--line);border-radius:12px;padding:12px;
   margin:-8px 0 14px;font-size:11px;line-height:1.7;color:var(--sub);white-space:pre-line}
 .terms.on{display:block}
@@ -458,6 +460,10 @@ hr.sep{border:0;border-top:1px solid var(--line-2);margin:14px 0}
   border:1px solid var(--line);border-radius:11px;background:#fff;color:var(--ink-2);
   font-size:11.5px;font-weight:750;box-shadow:var(--sh-1)}
 .filelinks a svg{width:15px;height:15px;color:var(--blue)}
+@media (max-width:400px){
+  .qrbox .qr{width:96px;height:96px}
+  .copyline button{padding:0 9px;font-size:11.5px}
+}
 @media (max-width:360px){
   main{padding-left:14px;padding-right:14px}
   .slides{margin:0 -14px;padding:0 14px}
