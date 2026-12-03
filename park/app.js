@@ -691,6 +691,11 @@
   }
 
   function boot() {
+    if (!DB.cars.DEMO01) {   // 어디서든 열리는 체험용 차량
+      DB.cars.DEMO01 = { code: 'DEMO01', plate: '12가 3456', phone: '01000000000',
+        insurer: '삼성화재', status: 'parked', wear: {}, demo: true };
+      save();
+    }
     parseRoute();
     discover().then(function () { flushLeads(); });
     if (S.code) {
@@ -1005,7 +1010,8 @@
         toast('인증 요청을 보냈습니다. 차주 폰 승인 후 열립니다.'); render(); break;
       case 'demo':
         var dcode = 'DEMO01';
-        DB.cars[dcode] = { code: dcode, plate: '12가 3456', phone: '01000000000', insurer: '삼성화재', status: 'parked', wear: {} };
+        DB.cars[dcode] = DB.cars[dcode] || { code: dcode, plate: '12가 3456', phone: '01000000000', insurer: '삼성화재', status: 'parked', wear: {} };
+        DB.owner[dcode] = DB.owner[dcode] || 'demo-owner';
         save(); location.href = SITE + '?q=' + dcode; break;
       case 'close-sheet-bg': closeSheet(); break;
     }
