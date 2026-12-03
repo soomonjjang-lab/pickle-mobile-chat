@@ -529,6 +529,7 @@
   }
 
   function driverLogin(c) {
+    pollLogin(c.code);
     return topbar('안심주차 · 차주', plateFmt(c.plate)) + '<main>' +
       '<section class="card center"><div style="font-size:34px">🔐</div>' +
       '<h2 style="margin-top:8px">차주 전용 화면</h2>' +
@@ -696,10 +697,27 @@
       getCar(S.code).then(function (c) {
         S.car = c; render();
         if (c && isOwner(c.code)) pullInbox();
+        else if (c && S.view === 'driver') pollLogin(c.code);
       });
     }
     render();
     if (S.tab === 'talk') { /* chat */ }
+  }
+
+  function pollLogin(code) {
+    var reqs = DB.loginReq || {};
+    if (!reqs[code]) return;
+    apiCall('GET', '/park/api/login-status?id=' + encodeURIComponent(reqs[code].id)).then(function (r) {
+      if (r.ok && r.data && r.data.status === 'approved' && r.data.token) {
+        DB.owner[code] = r.data.token;
+        delete DB.loginReq[code]; save();
+        toast('차주 인증이 승인되었습니다');
+        render();
+      } else if (r.ok && r.data && r.data.status === 'denied') {
+        delete DB.loginReq[code]; save();
+        toast('인증이 거절되었습니다'); render();
+      }
+    });
   }
 
   function pullLogins(code) {
@@ -978,8 +996,12 @@
         save(); toast(ok ? '승인했습니다' : '거절했습니다'); render(); break;
       case 'login-request':
         if (!S.car) return;
-        DB.pending = DB.pending || {}; DB.pending[S.car.code] = Date.now(); save();
-        apiCall('POST', '/park/api/login', { code: S.car.code, phone: '' }).then(function () { });
+        DB.pending = DB.pending || {}; DB.pending[S.car.code] = Date.now();
+        DB.loginReq = DB.loginReq || {};
+        DB.loginReq[S.car.code] = { at: Date.now() }; save();
+        apiCall('POST', '/park/api/login', { code: S.car.code, phone: '' }).then(function (r) {
+          if (r.ok && r.data && r.data.id) { DB.loginReq[S.car.code].id = r.data.id; save(); }
+        });
         toast('인증 요청을 보냈습니다. 차주 폰 승인 후 열립니다.'); render(); break;
       case 'demo':
         var dcode = 'DEMO01';
