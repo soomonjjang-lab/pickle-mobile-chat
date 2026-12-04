@@ -93,8 +93,11 @@
   .mrow button{width:100%;height:48px;border-radius:12px;font-size:15px;font-weight:800;cursor:pointer}
   .mrow .yes{background:var(--mz);border:1px solid var(--mz);color:#fff}
   .mrow .no{background:#fff;border:1px solid var(--line);color:#4a4a52}
-  .sumline{margin:8px 0 0;font-size:12.5px;color:#4a4a52;line-height:1.9}
-  .sumline b{color:var(--ink);float:right;font-weight:800}
+  .kv{display:flex;justify-content:space-between;gap:14px;font-size:12.5px;line-height:1.9;color:#4a4a52}
+  .kv span{flex:0 0 auto;color:var(--sub)}
+  .kv b{color:var(--ink);font-weight:800;text-align:right;word-break:break-all}
+  .kv.note{display:block}
+  .kv.note b{display:block;text-align:left;font-weight:700;color:var(--warn)}
 </style>
 </head>
 <body>
@@ -201,7 +204,7 @@
     <div class="stepbox" id="stepbox">
       <div class="stepmsg" id="stepmsg">준비하고 있습니다</div>
       <div class="steptime" id="steptime">진행 시간 0초</div>
-      <div class="stepnote">멈춘 게 아니라 순서대로 처리 중이에요. 창을 닫지 마세요.</div>
+      <div class="stepnote">끝난 단계부터 차례로 표시됩니다. 창을 닫으면 진행 상황을 다시 볼 수 없습니다.</div>
     </div>
     <ul class="steps" id="steps" style="margin-top:14px"></ul>
   </div>
@@ -212,7 +215,7 @@
       <div class="check">✓</div>
       <h2 id="doneh" style="margin:0 0 8px;font-size:18px">가입설계동의 접수가 끝났습니다</h2>
       <p class="lead" id="donemsg" style="text-align:left"></p>
-      <div class="sumline" id="donesum" style="text-align:left"></div>
+      <div id="donesum" style="text-align:left;margin-top:8px"></div>
       <ul class="steps" id="steps-done" style="margin-top:12px;text-align:left"></ul>
       <button class="go hide" id="btn-live" style="margin-top:14px">실제 발송으로 다시 실행</button>
       <div class="row"><button id="close" class="ghost" type="button">닫기</button></div>
@@ -237,7 +240,7 @@
     <button id="modal-x" class="mclose" type="button" aria-label="닫기">&times;</button>
     <h3 id="modal-h">이대로 실행할까요?</h3>
     <div class="mbody" id="modal-body"></div>
-    <p class="sumline" id="modal-sum"></p>
+    <div id="modal-sum" style="margin-top:10px"></div>
     <div class="mrow">
       <button id="modal-yes" class="yes" type="button">실행합니다</button>
       <button id="modal-no" class="no" type="button">취소</button>
@@ -284,6 +287,7 @@
   var signTouched = false, lastPayload = null;
 
   function digits(v){ return (v||'').replace(/[^0-9]/g, ''); }
+  function kb(b){ b = Number(b||0); return b >= 1048576 ? (b/1048576).toFixed(1) + 'MB' : Math.round(b/1024) + 'KB'; }
   function esc(v){ return String(v==null?'':v).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   function fmtRrn(v){
     var d = digits(v).slice(0,13);
@@ -397,18 +401,24 @@
     $('doneh').textContent = dry ? '드라이런이 끝났습니다' : '가입설계동의 접수가 끝났습니다';
     $('donemsg').textContent = j.msg || (dry ? '동의서 PDF·서명까지 끝났습니다. 팩스는 보내지 않았습니다.'
                                              : '동의서 서명과 팩스 접수, 보장분석까지 마쳤습니다.');
-    var lines = [];
-    if(r.name) lines.push('고객 <b>' + esc(r.name) + '</b>' + (r.rrn_mask ? ' · ' + esc(r.rrn_mask) : ''));
-    if(r.pages) lines.push('동의서 <b>' + r.pages + '페이지</b> · ' + Math.round((r.bytes||0)/1024) + 'KB');
+    var rows = [];
+    if(r.name) rows.push(['고객', esc(r.name) + (r.rrn_mask ? ' · ' + esc(r.rrn_mask) : '')]);
+    if(r.pages) rows.push(['동의서', r.pages + '페이지 · ' + kb(r.bytes)]);
     if(!dry && r.fax && r.fax.ts){
-      lines.push('팩스 <b>' + esc(r.fax.ts) + '</b> · ' + esc(r.fax.to || '') + ' · ' + (r.fax.pages || r.pages || 0) + '페이지');
-    } else if(r.mode === 'live' && r.fax && r.fax.skipped){
-      lines.push('<b style="color:#b4451f">팩스 중복 방지</b> — 이 링크로는 이미 발송을 마쳐 다시 보내지 않았습니다.');
+      rows.push(['팩스', esc(r.fax.ts)]);
+      rows.push(['받는 번호', esc(fmtFax(r.fax.to || '')) + ' · ' + (r.fax.pages || r.pages || 0) + '페이지']);
     }
-    if(r.bojang && r.bojang.ok) lines.push('보장분석 <b>' + (r.bojang.pages || '') + '페이지</b> · ' + Math.round((r.bojang.bytes||0)/1024) + 'KB');
-    else if(r.bojang === 'manual' || (r.bojang && r.bojang.ok === false)) lines.push('보장분석 — ' + esc(r.bojang_msg || '전산 화면에서 수동 저장이 필요합니다.'));
-    if(r.finished) lines.push('완료 ' + esc(r.finished));
-    $('donesum').innerHTML = lines.join('<br>');
+    if(r.bojang && r.bojang.ok) rows.push(['보장분석', (r.bojang.pages || '') + '페이지 · ' + kb(r.bojang.bytes)]);
+    if(r.finished) rows.push(['완료', esc(r.finished)]);
+    var html = rows.map(function(x){ return '<div class="kv"><span>' + x[0] + '</span><b>' + x[1] + '</b></div>'; }).join('');
+    if(r.mode === 'live' && r.fax && r.fax.skipped){
+      html += '<div class="kv note"><b>팩스 중복 방지 — 이 링크로는 이미 발송을 마쳐 다시 보내지 않았습니다.</b></div>';
+    }
+    if(r.bojang === 'manual' || (r.bojang && r.bojang.ok === false)){
+      html += '<div class="kv note"><b>보장분석 — ' + esc(r.bojang_msg || '전산 화면에서 수동 저장이 필요합니다.') + '</b></div>';
+    }
+    if(dry) html += '<div class="kv note"><b>팩스 미발송(드라이런) — 실제로 보내려면 아래 버튼을 누르세요.</b></div>';
+    $('donesum').innerHTML = html;
     $('btn-live').classList.toggle('hide', !dry);
     show('view-done');
   }
@@ -421,10 +431,7 @@
     if(st === 'new'){ show('view-form'); return; }
     if(st === 'running' || st === 'processing' || st === 'queued'){
       $('runh').textContent = '실행하고 있습니다';
-      if(j.step_msg){
-        $('stepmsg').textContent = j.step_msg;
-        $('runmsg').innerHTML = '멈춘 게 아니라 순서대로 처리 중입니다.<br>이 화면을 닫지 마세요.';
-      }
+      if(j.step_msg){ $('stepmsg').textContent = j.step_msg; }
       renderSteps(j);
       setTimer(j.elapsed_sec);
       show('view-run');
@@ -469,12 +476,14 @@
       ? '<p><b style="color:#B91C1C">팩스 ' + esc(fmtFax(f.fax)) + '으로 실제 발송됩니다.</b></p>' +
         '<p>동의서 생성 → 서명 → 팩스 접수 → 보장분석이 한 번에 돌고, 발송은 되돌릴 수 없습니다.</p>'
       : '<p>동의서 PDF·서명·보장분석까지만 진행하고 <b>팩스는 보내지 않습니다.</b></p>';
-    $('modal-sum').innerHTML =
-      '고객명<b>' + esc(f.name) + '</b><br>' +
-      '주민번호<b>' + esc(maskRrn) + '</b><br>' +
-      '취급자코드<b>' + esc(f.code) + '</b><br>' +
-      '서명<b>' + esc(f.sign) + '</b><br>' +
-      '모집경로<b>' + esc(f.route) + ' / ' + esc(f.nation) + '</b>';
+    $('modal-sum').innerHTML = [
+      ['고객명', esc(f.name)],
+      ['주민번호', esc(maskRrn)],
+      ['취급자코드', esc(f.code)],
+      ['서명', esc(f.sign)],
+      ['모집경로', esc(f.route) + ' / ' + esc(f.nation)],
+      ['팩스', esc(fmtFax(f.fax))]
+    ].map(function(x){ return '<div class="kv"><span>' + x[0] + '</span><b>' + x[1] + '</b></div>'; }).join('');
     $('modal-yes').textContent = live ? '확인, 팩스까지 실행' : '확인, 드라이런 실행';
     $('modal').classList.remove('hide');
   }
@@ -554,7 +563,6 @@
   if(PV.indexOf('pvrun') >= 0){
     show('view-run');
     $('stepmsg').textContent = '가입설계동의서를 만들고 있습니다';
-    $('runmsg').innerHTML = '멈춘 게 아니라 순서대로 처리 중입니다.<br>이 화면을 닫지 마세요.';
     setTimer(73);
     renderSteps({steps:[
       {label:'전산 열기', st:'done'},
@@ -578,8 +586,11 @@
         bojang:{ok:true, pages:20, bytes:29037923}, finished:'2026-12-04 16:22'}});
     return;
   }
-  if(PV.indexOf('pverr') >= 0){
-    showErr(errText('NETWORK'));
+  if(PV.indexOf('pverr') >= 0){ showErr(errText('NETWORK')); return; }
+  if(PV.indexOf('pvmodal') >= 0){
+    show('view-form');
+    lastPayload = {name:'홍길동', rrn:'9001011234567', code:'725053368', sign:'홍', route:'소개', nation:'한국', fax:'05050481000'};
+    openModal(true);
     return;
   }
   show('view-load');
