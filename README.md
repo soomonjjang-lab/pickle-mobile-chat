@@ -1,6 +1,6 @@
 # 똘마니 모바일 소통창 (PWA)
 
-`soomonjjang-lab/pickle-pc-control` Issue #1 방을 폰에서 그대로 쓰는 웹 소통창입니다.
+`soomonjjang-lab/pickle-pc-control` Issue #2 방을 폰에서 그대로 쓰는 웹 소통창입니다. (Issue #1은 댓글 2,500개 한도로 2026-12-04 닫고 #2로 이전)
 PC 소통창(`pickle_chat.pyw`)과 같은 방·같은 형식(`[PC]` 말머리)을 사용합니다.
 
 ## 구성
@@ -34,8 +34,8 @@ PC 소통창(`pickle_chat.pyw`)과 같은 방·같은 형식(`[PC]` 말머리)�
 
 ## 동작 방식
 
-- `GET /repos/soomonjjang-lab/pickle-pc-control/issues/1/comments` 를 `per_page=100` 페이지
+- `GET /repos/soomonjjang-lab/pickle-pc-control/issues/2/comments` 를 `per_page=100` 페이지
   루프로 전부 받아오고, 이후에는 `since=` 로 새 글만 가져옵니다(9초 주기, 전체 재조회 10회마다 1번).
-- 전송은 `[PC] ` 말머리를 붙여 Issue #1에 댓글로 등록합니다.
+- 전송은 `[PC] ` 말머리를 붙여 Issue #2에 댓글로 등록합니다.
 - 사진은 `captures/` 에 업로드한 뒤 `📎 사진 첨부: captures/…` 댓글로 남기고, 앱이 토큰으로
   이미지를 받아 표시합니다.
