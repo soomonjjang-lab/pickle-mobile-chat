@@ -1,6 +1,6 @@
-/* 안심주차 서비스워커 — 셸 캐시 + 웹 푸시 표시 */
+/* 안심주차 서비스워커 — 셸 캐시 + 웹 푸시 표시 (단일 심플 앱) */
 var CACHE = 'park-v11';
-var SHELL = ['./', './index.html', './app.css', './app.js', './vendor/qrcode.js', './manifest.json', './img/hero-car.jpg', './sticker/index.html', './sticker/preview_sheet.png'];
+var SHELL = ['./', './index.html', './app.css', './app.js', './vendor/qrcode.js', './manifest.json', './img/hero-car.jpg', './img/visitor-car.jpg'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL).catch(function () {}); })
@@ -15,7 +15,7 @@ self.addEventListener('fetch', function (e) {
   var u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.pathname.indexOf('/park/api/') >= 0) return;
   if (u.origin !== location.origin) return;
-  // 코드(app.css/app.js)는 네트워크 우선, 나머지는 캐시 우선
+  // 코드(app.css/app.js/index)는 네트워크 우선 — 폰에서 바로 새 버전이 뜨게
   var netFirst = /\/(app\.(css|js)|index\.html)$/.test(u.pathname) || u.pathname.slice(-1) === '/';
   if (netFirst) {
     e.respondWith(fetch(e.request).then(function (res) {
@@ -38,7 +38,7 @@ self.addEventListener('push', function (e) {
   var d = {};
   try { d = e.data ? e.data.json() : {}; } catch (err) { d = { body: e.data && e.data.text() }; }
   e.waitUntil(self.registration.showNotification(d.title || '안심주차', {
-    body: d.body || '새로운 이동 요청이 도착했습니다.',
+    body: d.body || '새로운 연락이 도착했습니다.',
     icon: '../icons/icon-192.png',
     badge: '../icons/icon-192.png',
     data: { url: d.url || './' },

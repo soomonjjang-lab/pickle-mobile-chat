@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#0B1B33">
 <meta name="color-scheme" content="light">
 <meta name="robots" content="noindex, nofollow">
-<title>안심주차 — 번호 노출 없이 안전하게</title>
-<meta name="description" content="유리 안쪽 55×55mm QR 스티커로 번호 노출 없이 주차 연락. 이동 요청·24시 긴급출동·보험 비교까지.">
+<title>안심주차 — 번호 노출 없이 주차 연락</title>
+<meta name="description" content="유리 안쪽 QR 스티커 하나로 번호 노출 없이 주차 연락. 원터치 이동 요청·보험사 24시 긴급출동·자동차보험 비교견적까지 한 화면에서.">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="../icons/icon-192.png">
 <link rel="apple-touch-icon" href="../icons/icon-180.png">
@@ -17,46 +17,31 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="app.css?v=1203s">
+<link rel="stylesheet" href="app.css?v=1204a">
 </head>
 <body>
 <div id="app">
-  <header class="topbar"><div class="brand">
+  <header class="topbar">
     <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8 20 5.6v7.1c0 4.9-3.4 8.6-8 10.3-4.6-1.7-8-5.4-8-10.3V5.6z"/><path d="m8.8 12.1 2.3 2.3 4.3-4.6"/></svg></div>
-    <div style="min-width:0"><h1>안심주차</h1><p>불러오는 중…</p></div>
-  </div></header>
+    <div class="brand"><h1>안심주차</h1><p>번호 노출 없이 주차 연락</p></div>
+  </header>
   <main>
-    <section class="card" style="padding:22px 18px">
-      <div class="skel" style="height:14px;width:38%;margin-bottom:14px"></div>
-      <div class="skel" style="height:26px;width:88%;margin-bottom:9px"></div>
-      <div class="skel" style="height:26px;width:62%;margin-bottom:20px"></div>
-      <div class="skel" style="height:150px;width:100%;margin-bottom:16px;border-radius:18px"></div>
-      <div class="skel" style="height:52px;width:100%;border-radius:14px"></div>
-    </section>
-    <section class="card"><div class="skel" style="height:64px;width:100%"></div></section>
-    <p class="center tiny mt-12">안심주차를 불러오고 있습니다…</p>
+    <div class="card skel-card">
+      <div class="skel" style="height:150px;border-radius:16px;margin-bottom:14px"></div>
+      <div class="skel" style="height:22px;width:70%;margin-bottom:10px"></div>
+      <div class="skel" style="height:14px;width:90%"></div>
+    </div>
+    <p class="center tiny">불러오는 중…</p>
   </main>
 </div>
 
 <div class="sheet-wrap" id="sheet">
-  <div class="sheet-bg" id="sheetBg"></div>
+  <div class="sheet-bg" data-act="close"></div>
   <div class="sheet" id="sheetBody"></div>
 </div>
-
-<div class="lightbox" id="lightbox">
-  <div class="lb-top">
-    <b id="lbTitle">미리보기</b>
-    <button data-act="close-img" aria-label="닫기" id="lbX"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6.4 6.4l11.2 11.2M17.6 6.4 6.4 17.6"/></svg></button>
-  </div>
-  <div class="lb-body"><img id="lbImg" alt="스티커 시안"></div>
-  <div class="lb-foot">
-    <a class="btn" id="lbDl" href="#" target="_blank" rel="noopener">원본 열기</a>
-  </div>
-</div>
-
 <div id="toast" role="status" aria-live="polite"></div>
 <noscript><div style="padding:20px;font-family:sans-serif">안심주차는 자바스크립트가 필요합니다.</div></noscript>
 <script src="vendor/qrcode.js"></script>
-<script src="app.js?v=1203t"></script>
+<script src="app.js?v=1204a"></script>
 </body>
 </html>
