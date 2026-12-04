@@ -146,7 +146,7 @@ main{flex:1;padding:14px 16px calc(34px + var(--safe-b))}
 .agree input{width:19px;height:19px;flex:0 0 auto;margin:1px 0 0;accent-color:var(--blue)}
 .agree p{margin:0;font-size:11.5px;line-height:1.6;color:var(--sub);font-weight:550}
 .agree b{color:var(--ink-2);font-weight:750}
-.agree button.link{background:none;border:0;padding:0;color:var(--blue);font-size:11.5px;font-weight:750;text-decoration:underline}
+.agree button.link{display:block;margin-top:5px;background:none;border:0;padding:0;color:var(--blue);font-size:11.5px;font-weight:750;text-decoration:underline}
 
 /* ───────── 서비스 카드 ───────── */
 .block-head{display:flex;align-items:center;gap:9px;margin-bottom:12px}

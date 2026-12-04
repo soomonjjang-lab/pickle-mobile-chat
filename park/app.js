@@ -114,11 +114,11 @@
     out.push(location.origin + location.pathname.replace(/\/[^/]*$/, ''));
     return out.filter(function (v, i, a) { return v && a.indexOf(v) === i; });
   }
+  var discoverP = null;
   function discover(force) {
     if (S.api && !force) return Promise.resolve(S.api);
-    if (S.apiTried && !force) return Promise.resolve(S.api || null);
-    S.apiTried = true;
-    return bases().reduce(function (p, base) {
+    if (discoverP && !force) return discoverP;   /* 동시에 부르면 같은 탐색 결과를 공유 */
+    discoverP = bases().reduce(function (p, base) {
       return p.then(function (found) {
         if (found) return found;
         return fetch(base + '/park/api/health', { cache: 'no-store', mode: 'cors' })
@@ -126,7 +126,11 @@
           .then(function (j) { if (j && j.ok) { setBase(base); return base; } return null; })
           .catch(function () { return null; });
       });
-    }, Promise.resolve(null));
+    }, Promise.resolve(null)).then(function (found) {
+      if (!found) discoverP = null;               /* 다음 호출에서 다시 시도 */
+      return found;
+    });
+    return discoverP;
   }
   function apiCall(method, path, body, timeout) {
     return discover().then(function (base) {
@@ -239,7 +243,7 @@
       (kind === 'register' ? '차량번호·연락처·이름·주소를 QR 발급·운영 목적으로 수집합니다.'
         : kind === 'quote' ? '성명·휴대폰번호·차량명을 비교견적 상담 목적으로 수집합니다.'
           : '성명·휴대폰번호·문의내용을 상담 목적으로 수집합니다.') +
-      ' <button type="button" class="link" data-act="terms" data-kind="' + kind + '">자세히</button></p></div>' +
+      ' <button type="button" class="link" data-act="terms" data-kind="' + kind + '">자세히 보기</button></p></div>' +
       '<div class="terms" id="terms_' + kind + '" hidden>' + esc(AGREE_TXT[kind] || AGREE_TXT.quote) + '</div>';
   }
 
@@ -710,7 +714,7 @@
         S.code = null; S.car = null; S.loading = false; S.offline = false; stopPolling();
         try { history.replaceState(null, '', location.pathname); } catch (err) {}
         render(); window.scrollTo(0, 0); break;
-      case 'retry': S.apiTried = false; discover(true).then(loadCar); break;
+      case 'retry': S.apiTried = false; discoverP = null; discover(true).then(loadCar); break;
       case 'reply': doReply(el.getAttribute('data-id'), el.getAttribute('data-msg')); break;
       case 'status': doStatus(el.getAttribute('data-status')); break;
       case 'copy': copyText(el.getAttribute('data-text')); break;
