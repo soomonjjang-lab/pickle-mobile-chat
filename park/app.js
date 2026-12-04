@@ -831,6 +831,7 @@
   });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Enter' && e.target && e.target.id === 'chatIn') { e.preventDefault(); sendAI(e.target.value); }
+    if (e.key === 'Enter' && e.target && e.target.id === 'findIn') { e.preventDefault(); findSubmit(); }
     if (e.key === 'Escape') closeSheet();
   });
 
