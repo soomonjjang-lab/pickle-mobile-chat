@@ -6,9 +6,9 @@
 (function () {
   'use strict';
 
-  var DEFAULT_API = 'https://sunrise-deputy-usually-pharmacology.trycloudflare.com';
+  var DEFAULT_API = 'https://newer-following-option-boston.trycloudflare.com';
   var SHORT = 'https://b.ddudun.kr';
-  var VERSION = '2026-12-04.2';
+  var VERSION = '2026-12-05.1';
 
   var INSURERS = [
     ['삼성화재', '1588-5114'], ['현대해상', '1588-5656'], ['KB손해보험', '1544-0114'],

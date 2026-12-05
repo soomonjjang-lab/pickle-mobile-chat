@@ -1,5 +1,5 @@
 {
-  "api": "https://sunrise-deputy-usually-pharmacology.trycloudflare.com",
-  "updated": "2026-12-03T13:55:00+09:00",
+  "api": "https://newer-following-option-boston.trycloudflare.com",
+  "updated": "2026-12-05T12:45:00+09:00",
   "note": "안심주차 서버(pams-relay/park_routes.py) 주소. 사무실 PC 공개 퀵터널 주소가 바뀌면 이 파일과 park/app.js의 DEFAULT_API를 함께 고칩니다."
 }
