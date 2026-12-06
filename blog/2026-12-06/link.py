@@ -36,7 +36,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(1800)
     html_last = pg.evaluate("() => { const ps=[...document.querySelectorAll('.se-components-wrap .se-text-paragraph')]; return ps[ps.length-1].innerHTML; }")
     print("LASTHTML", json.dumps(html_last, ensure_ascii=True)[:400], flush=True)
-    linked = "nts.go.kr" in html_last and "<a" in html_last
+    linked = "nts.go.kr" in html_last and ("data-href" in html_last or "se-link" in html_last)
     print("LINKED", linked, flush=True)
     html_all = pg.evaluate("() => document.querySelector('.se-components-wrap').innerHTML")
     ncomp = pg.evaluate("() => document.querySelectorAll('.se-components-wrap .se-component.se-image').length")
