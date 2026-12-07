@@ -10,7 +10,7 @@
 
   var DEFAULT_API = 'https://newer-following-option-boston.trycloudflare.com';
   var SHORT = 'https://b.ddudun.kr';
-  var VERSION = '2026-12-07.3';
+  var VERSION = '2026-12-07.4';
 
   /* ───────── 시리얼 v1 (4번 확정) ───────── */
   var ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';   /* 0·1·I·O·L 제외 31자 */
@@ -89,7 +89,6 @@
     { k: 'etc', ic: 'chat', cls: 'mint', t: '기타 문의', s: '차주에게 직접 메시지 보내기',
       type: 'note', msg: '' }
   ];
-  var REPLIES = ['바로 이동하겠습니다', '10분 안에 이동합니다', '지금 출차 중입니다'];
 
   var FAQ = [
     { k: ['사고', '접수', '추돌'], a: '사고 시 순서\n1) 비상등·삼각대, 가드레일 밖으로 대피\n2) 119(인명) / 112(분쟁)\n3) 상대 차량 번호·보험사, 현장·파손 사진\n4) 내 보험사 사고접수(24시간)\n\n과실비율·보상 금액은 현장 상황과 보험사 심사로 달라 단정하지 않습니다.' },
@@ -314,15 +313,14 @@
       '<div class="skel" style="height:22px;width:70%;margin-bottom:10px"></div>' +
       '<div class="skel" style="height:14px;width:90%"></div></div>';
   }
-  function shot(src, alt, plate, status) {
-    var on = status !== 'away';
+  function shot(src, alt, plate) {
     return '<div class="shot"><img src="' + src + '" alt="' + esc(alt) + '" width="1200" height="800" fetchpriority="high">' +
       '<span class="veil"></span>' +
-      '<span class="chip-live"><i></i>' + (on ? '주차 중 · 연락 가능' : '출차 완료') + '</span>' +
+      '<span class="chip-live"><i></i>주차 중 · 연락 가능</span>' +
       (plate ? '<span class="chip-plate">' + esc(plateFmt(plate)) + '</span>' : '') + '</div>';
   }
   var AGREE_TXT = {
-    register: '· 수집·이용 항목: 차량번호, 휴대폰번호, 이름, 차종, 안심번호(선택), 우편주소(선택), 가입 보험사(선택)\n· 이용 목적: 안심주차 QR 발급·운영, 이동 요청 알림, 실물 스티커 우편 발송\n· 보유 기간: QR 서비스 해지 시까지\n· 제3자 제공: QR 운영 대행, 제휴 보험대리점(보험 상담 목적)\n· 동의를 거부할 수 있으며, 이 경우 QR 등록이 제한됩니다.',
+    register: '· 수집·이용 항목: 차량번호, 휴대폰번호, 이름, 차종, 우편주소(선택), 가입 보험사(선택)\n· 이용 목적: 안심주차 QR 발급·운영, 이동 요청 알림, 실물 스티커 우편 발송\n· 보유 기간: QR 서비스 해지 시까지\n· 제3자 제공: QR 운영 대행, 제휴 보험대리점(보험 상담 목적)\n· 동의를 거부할 수 있으며, 이 경우 QR 등록이 제한됩니다.',
     quote: '· 수집·이용 항목: 성명, 휴대폰번호, 차량명\n· 이용 목적: 자동차·운전자보험 비교견적 및 상담\n· 보유 기간: 상담 종료 후 1년\n· 제3자 제공: 보험회사 및 제휴 보험대리점(상담·견적 목적), 제공 항목은 위와 같음\n· 동의를 거부할 수 있으며, 이 경우 비교견적 상담이 제한됩니다.',
     inquiry: '· 수집·이용 항목: 성명, 휴대폰번호, 문의내용\n· 이용 목적: 보험·견적·보험금 상담\n· 보유 기간: 상담 종료 후 1년\n· 제3자 제공: 제휴 보험대리점(상담 목적)\n· 동의를 거부할 수 있으며, 이 경우 상담이 제한됩니다.'
   };
@@ -410,7 +408,6 @@
         S.code = car.code; S.car = car; S.loading = false; S.offline = false; S.preview = false;
         try { history.replaceState(null, '', location.pathname + '?code=' + car.code); } catch (e) {}
         render(); window.scrollTo(0, 0);
-        if (car.status === 'away') toast('지금은 출차 완료 상태예요');
         return;
       }
       if (d.error === 'unknown_plate') {
@@ -459,8 +456,7 @@
   }
   function myQrCard(c) {
     return '<section class="card navy">' +
-      '<div class="between"><span class="eyebrow"><i></i>내 안심주차 QR</span>' +
-      '<span class="tiny">' + (c.status === 'away' ? '출차 완료' : '주차 중') + '</span></div>' +
+      '<div class="between"><span class="eyebrow"><i></i>내 안심주차 QR</span></div>' +
       '<h2 class="h-card mt-10" style="font-size:20px;color:#fff">' + esc(plateFmt(c.plate)) + '</h2>' +
       '<div class="qrbox mt-12"><div class="qr" style="background:#fff">' + qrSvg(visitorUrl(c.code)) + '</div>' +
       '<div class="grow"><p class="cap-sm" style="color:rgba(255,255,255,.7)">방문자가 스캔하는 주소</p>' +
@@ -535,8 +531,7 @@
       '<span class="carhero-lbl">차종 대표 이미지 · ' + esc(carTypeLabel(c.carType)) + '</span></div>' +
       '<div class="between mt-10"><div><b class="h-card" style="font-size:16px">' + esc(plateFmt(c.plate)) + '</b>' +
       (c.carColor ? '<p class="cap-sm mt-6">' + esc(c.carColor) + '</p>' : '') + '</div>' +
-      '<span class="pill ' + (c.status === 'away' ? 'grey' : 'green') + '">' +
-      (c.status === 'away' ? '출차 완료' : '주차 중 · 연락 가능') + '</span></div></section>';
+      '<span class="pill green">주차 중 · 연락 가능</span></div></section>';
   }
 
   function contactCard(c) {
@@ -599,9 +594,7 @@
     var list = reqOf(c.code);
     var unread = list.filter(function (r) { return r.status === 'sent'; }).length;
     return '<section class="card navy">' +
-      '<div class="between"><span class="eyebrow"><i></i>차주 전용 QR</span>' +
-      '<button class="btn xs white" data-act="status" data-status="' + (c.status === 'away' ? 'parked' : 'away') + '">' +
-      (c.status === 'away' ? '주차 중으로' : '출차로') + '</button></div>' +
+      '<div class="between"><span class="eyebrow"><i></i>차주 전용 QR</span></div>' +
       '<h2 class="h-card mt-10" style="font-size:20px;color:#fff">' + esc(plateFmt(c.plate)) + '</h2>' +
       '<p class="tiny mt-6" style="color:rgba(255,255,255,.55)">방문자가 이 QR을 찍으면 이동 요청을 보낼 수 있어요.</p>' +
       '<div class="qrbox mt-12"><div class="qr" style="background:#fff">' + qrSvg(visitorUrl(c.code)) + '</div>' +
@@ -614,7 +607,8 @@
       '<div class="between" style="margin-bottom:10px"><b style="font-size:14.5px;letter-spacing:-.02em">받은 이동요청</b>' +
       '<span class="tiny">' + (unread ? '새 ' + unread + '건 · ' : '') + list.length + '건</span></div>' +
       pushRow(c) +
-      (list.length ? list.slice(0, 8).map(reqCard).join('')
+      (list.length ? '<p class="cap-sm" style="margin:0 0 10px">방문자에게 답장이 바로 전달되지는 않아요 · 확인 후 차를 이동해 주세요.</p>' +
+        list.slice(0, 8).map(reqCard).join('')
         : '<p class="cap-sm">아직 받은 요청이 없어요. 방문자가 QR을 찍으면 여기에 바로 표시됩니다.</p>') +
       '</section>' +
 
@@ -636,10 +630,6 @@
     return '<div class="req ' + (r.status === 'sent' ? 'new' : '') + '">' +
       '<div class="top"><b>' + esc(title) + '</b><time>' + ago(r.at) + '</time></div>' +
       '<p>' + esc(r.msg) + '</p>' +
-      (r.reply ? '<span class="done">' + ic('check') + esc(r.reply) + '</span>'
-        : '<div class="replies">' + REPLIES.map(function (m) {
-          return '<button data-act="reply" data-id="' + esc(r.id) + '" data-msg="' + esc(m) + '">' + m + '</button>';
-        }).join('') + '</div>') +
       '</div>';
   }
 
@@ -716,18 +706,45 @@
     pollTimer = setInterval(pullInbox, 20000);
   }
   function stopPolling() { if (pollTimer) { clearInterval(pollTimer); pollTimer = null; } }
+
+  /* ───────── 포그라운드 알림음 (앱을 열어 둔 동안 새 요청이 오면 짧게) ───────── */
+  var actx = null;
+  function audioCtx() {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!actx) actx = new AC();
+      if (actx.state === 'suspended' && actx.resume) actx.resume();
+      return actx;
+    } catch (e) { return null; }
+  }
+  function beep() {
+    var ac = audioCtx();
+    if (!ac) return;
+    try {
+      var t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(880, t);
+      o.frequency.setValueAtTime(1175, t + 0.16);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.22, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+      o.connect(g); g.connect(ac.destination);
+      o.start(t); o.stop(t + 0.52);
+    } catch (e2) {}
+  }
   function pullInbox() {
     if (!S.code || !isOwner(S.code)) return;
     apiCall('GET', '/park/api/inbox?code=' + encodeURIComponent(S.code) + '&token=' + encodeURIComponent(DB.owner[S.code] || ''))
       .then(function (r) {
         if (!r.ok || !r.data || !r.data.requests) return;
-        var changed = false;
+        var changed = false, fresh = false;
         r.data.requests.forEach(function (x) {
           var have = DB.req.filter(function (a) { return a.id === x.id; })[0];
-          if (!have) { DB.req.push(x); changed = true; }
+          if (!have) { DB.req.push(x); changed = true; if (x.status === 'sent') fresh = true; }
           else if (x.reply && !have.reply) { have.reply = x.reply; changed = true; }
         });
-        if (changed) { save(); render(); }
+        if (changed) { save(); render(); if (fresh && document.visibilityState === 'visible') beep(); }
       });
   }
 
@@ -831,7 +848,7 @@
   function sheetPrivacy() {
     sheet('<div class="sheet-head"><div><h2>개인정보 처리 안내</h2></div>' + sheetX() + '</div>' +
       '<div class="terms on" style="display:block">' + esc(
-        '수집 항목: 차량번호, 휴대폰번호, 이름, 차종, 안심번호(선택), 우편주소(선택), 가입 보험사(선택)\n' +
+        '수집 항목: 차량번호, 휴대폰번호, 이름, 차종, 우편주소(선택), 가입 보험사(선택)\n' +
         '이용 목적: 안심주차 QR 발급·운영, 이동 요청 알림, 실물 스티커 우편 발송, 보험 비교견적 상담\n' +
         '보유 기간: QR 서비스 해지 시까지 / 상담 종료 후 1년\n' +
         '제3자 제공: QR 운영 대행, 제휴 보험대리점(상담 목적)\n\n' +
@@ -1108,21 +1125,6 @@
       '<button class="btn primary mt-14" data-act="close">확인</button></div>');
   }
 
-  function doReply(id, msg) {
-    var r = DB.req.filter(function (x) { return x.id === id; })[0];
-    if (!r) return;
-    r.reply = msg; r.replyAt = Date.now(); r.status = 'replied'; save();
-    apiCall('POST', '/park/api/reply', { id: id, token: DB.owner[r.code] || '', reply: msg });
-    toast('답장을 보냈습니다');
-    render();
-  }
-  function doStatus(st) {
-    if (!S.car) return;
-    S.car.status = st; DB.cars[S.car.code] = S.car; save();
-    apiCall('POST', '/park/api/status', { code: S.car.code, token: DB.owner[S.car.code] || '', status: st });
-    toast(st === 'away' ? '출차 완료로 바꿨어요' : '주차 중으로 바꿨어요');
-    render();
-  }
   function copyText(txt) {
     (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject())
       .then(function () { toast('복사했습니다'); })
@@ -1181,8 +1183,7 @@
         try { history.replaceState(null, '', location.pathname); } catch (err) {}
         render(); window.scrollTo(0, 0); break;
       case 'retry': S.apiTried = false; discoverP = null; discover(true).then(loadCar); break;
-      case 'reply': doReply(el.getAttribute('data-id'), el.getAttribute('data-msg')); break;
-      case 'status': doStatus(el.getAttribute('data-status')); break;
+      case 'status': break;   /* 2026-12-07: 상태 전환 UI 제거(남은 클릭 무시) */
       case 'copy': copyText(el.getAttribute('data-text')); break;
       case 'terms':
         var t = $('terms_' + el.getAttribute('data-kind'));
@@ -1223,6 +1224,8 @@
   }
   document.addEventListener('DOMContentLoaded', function () {
     boot();
+    /* 첫 터치에서 오디오를 깨워 둔다(브라우저 자동재생 정책) */
+    document.addEventListener('pointerdown', function () { audioCtx(); }, { once: true, passive: true });
     if ('serviceWorker' in navigator && navigator.serviceWorker && location.protocol === 'https:') {
       navigator.serviceWorker.register('sw.js').catch(function () {});
     }

@@ -3,6 +3,7 @@
 똘마니2 · 2026-12-04 · **단일 심플 앱으로 전면 정리** (성현 님 지시 `#7403333272`)
 2026-12-04 16:2x · **메인 화면에 차주 연락 수단 추가** (성현 님 피드백 `#7404464855` "이거 차주 한테 연락할 수 있는 수단이 없자나")
 2026-12-07 · **보유 050 안심번호 입력·노출 전면 제거**(원탭 알림·문자/웹푸시만) · 알림 탭 404 수정(`sw.js` `park-v19`, 알림 URL을 sw scope 기준으로 정규화)
+2026-12-07(2) · 알림 소리 `park-v20` · 차주 화면 주차상태 전환 버튼 제거 · 방문자에게 전달되지 않던 빠른 답장 버튼 제거 · 포그라운드 알림음(Web Audio)
 
 ## 무엇이 바뀌었나
 - **차주용(`/d/`)·연락자용(`/q/`) 구분, 모드 전환, 하단 5탭, DEMO01 체험 차량을 전부 없앴습니다.**
@@ -46,4 +47,4 @@ QR 주인은 같은 앱에서 "차주에게 연락하기" 대신 **받은 연락
 리드는 `park_data.json` 에 쌓이고 `GET /park/api/leads?key=<admin_key>&fmt=csv` 로 내려받습니다.
 
 ## 파일
-`index.html` · `app.css` · `app.js` · `sw.js`(캐시 `park-v19`) · `manifest.json` · `vendor/qrcode.js` · `img/hero-car.jpg`·`img/visitor-car.jpg` · `sticker/`(55×55mm 발주 시안, 별도 페이지)
+`index.html` · `app.css` · `app.js` · `sw.js`(캐시 `park-v20`) · `manifest.json` · `vendor/qrcode.js` · `img/hero-car.jpg`·`img/visitor-car.jpg` · `sticker/`(55×55mm 발주 시안, 별도 페이지)
