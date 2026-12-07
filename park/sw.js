@@ -1,6 +1,6 @@
 /* 안심주차 서비스워커 — 셸 캐시 + 웹 푸시 표시 (단일 심플 앱) */
-/* v17: 성공(2xx) 응답만 캐시 — 404를 굳히지 않는다(차종 이미지 추가 전 404 캐시 문제) */
-var CACHE = 'park-v17';
+/* v18: 페이지(index)는 HTTP 캐시를 건너뛰고 매번 원본 확인(no-cache) — 새 app.js 버전이 바로 반영 */
+var CACHE = 'park-v18';
 var SHELL = ['./', './index.html', './app.css', './app.js', './vendor/qrcode.js', './manifest.json', './img/hero-car.jpg', './img/visitor-car.jpg'];
 
 self.addEventListener('install', function (e) {
@@ -19,7 +19,12 @@ self.addEventListener('fetch', function (e) {
   // 코드(app.css/app.js/index)는 네트워크 우선 — 폰에서 바로 새 버전이 뜨게
   var netFirst = /\/(app\.(css|js)|index\.html)$/.test(u.pathname) || u.pathname.slice(-1) === '/';
   if (netFirst) {
-    e.respondWith(fetch(e.request).then(function (res) {
+    var isDoc = u.pathname.slice(-1) === '/' || /\/index\.html$/.test(u.pathname);
+    var ask = e.request;
+    if (isDoc) {                       /* 페이지 HTML 은 HTTP 캐시를 건너뛰고 원본 확인 */
+      try { ask = new Request(e.request.url, { cache: 'reload', credentials: 'same-origin' }); } catch (e1) { ask = e.request; }
+    }
+    e.respondWith(fetch(ask).then(function (res) {
       if (res && res.ok) {
         var cp = res.clone();
         caches.open(CACHE).then(function (c) { c.put(e.request, cp); });
