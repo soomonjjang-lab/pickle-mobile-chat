@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 TITLE = "2026 연말정산 의료비 세액공제, 총급여 3% 넘는 금액 15%와 12월 31일 결제 마감"
-TAGS = ["의료비세액공제", "연말정산의료비", "총급여3%", "난임시술비공제", "산후조리원공제", "안경50만원", "실손보험금차감", "2026연말정산"]
+TAGS = ["의료비세액공제", "연말정산의료비", "총급여기준", "난임시술비공제", "산후조리원공제", "안경50만원", "실손보험금차감", "2026연말정산"]
 
 BASE = "https://raw.githubusercontent.com/soomonjjang-lab/pickle-mobile-chat/main/blog/2026-12-08-med"
 HERO_URL = BASE + "/med-hero.png"
