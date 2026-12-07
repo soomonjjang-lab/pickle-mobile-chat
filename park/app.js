@@ -827,13 +827,15 @@
       code: job.code, token: DB.owner[job.code] || '', id: job.id || '', all: !!job.all
     });
   }
-  /* 서버에 밀린 삭제를 차례로 보낸다 — 실패/구버전이면 큐에 남겨 다음 폴링에 재시도(최대 40회) */
+  /* 서버에 밀린 삭제를 차례로 보낸다 — 실패/구버전이면 큐에 남겨 다음 폴링에 재시도(작업당 60초 간격) */
   function flushDel() {
     if (!DB.del.length) return Promise.resolve();
-    var jobs = DB.del.filter(function (j) { return (j.n || 0) < 40; }).slice(0, 10);
+    var nowMs = Date.now();
+    var jobs = DB.del.filter(function (j) { return !j.last || nowMs - j.last > 60000; }).slice(0, 10);
     return jobs.reduce(function (p, job) {
       return p.then(function () {
         if (DB.del.indexOf(job) < 0) return;
+        job.last = Date.now();
         return sendDel(job).then(function (r) {
           job.n = (job.n || 0) + 1;
           if (r.ok) {
