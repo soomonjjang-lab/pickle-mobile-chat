@@ -1,7 +1,7 @@
 /* 안심주차 — 단일 심플 앱 (2026-12-07 · 5번 · A안 0원 우선 개편)
    · QR 하나로 상태가 갈립니다
        미등록 QR  → 차주 등록 화면 (스티커 코드 그대로 등록)
-       등록된 QR  → 방문자 연락 화면 (원탭 이동요청 / 050 안심번호)
+       등록된 QR  → 방문자 연락 화면 (원탭 이동요청 · 웹푸시/문자 알림)
        내 QR      → 차주 전용 화면 (받은 요청 · 웹푸시 · 내 차 정보)
    · 프리인쇄 시리얼 v1: DD + 난수 5 + 체크섬 1 = 8자 (ALPHABET 31자)
    · 서버: /park/api/* (pams-relay/park_routes.py) — 없거나 끊기면 기기 저장 + 재전송 */
@@ -10,7 +10,7 @@
 
   var DEFAULT_API = 'https://newer-following-option-boston.trycloudflare.com';
   var SHORT = 'https://b.ddudun.kr';
-  var VERSION = '2026-12-07.1';
+  var VERSION = '2026-12-07.2';
 
   /* ───────── 시리얼 v1 (4번 확정) ───────── */
   var ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';   /* 0·1·I·O·L 제외 31자 */
@@ -97,7 +97,7 @@
     { k: ['긴급', '출동', '견인', '배터리', '펑크'], a: '24시간 긴급출동은 가입 보험사 콜센터로 접수합니다.\n삼성화재 1588-5114 · 현대해상 1588-5656 · KB 1544-0114 · DB 1588-0100\n\n견인 거리·횟수, 배터리 충전은 가입 특약에 따라 다릅니다.' },
     { k: ['비교', '견적', '다이렉트', '갱신'], a: '자동차보험은 만기 전 갱신 견적으로 보험료 차이를 확인할 수 있어요.\n이름·연락처·차량명만 남기면 담당 설계사가 비교견적을 안내합니다.' },
     { k: ['QR', '큐알', '스티커'], a: '안심주차 QR 사용법\n1) QR을 찍어 차주 정보 등록\n2) 등록되면 그 QR이 내 차 전용 QR이 됩니다\n3) 방문자는 원탭으로 이동 요청(번호 노출 없음)\n4) 차주는 알림을 받고 원터치로 답장' },
-    { k: ['안심번호', '050'], a: '안심번호(050)는 실제 휴대폰 번호 대신 표시되는 대표번호입니다. 안심주차는 번호를 아예 노출하지 않아 안심번호 없이도 안전합니다.' },
+    { k: ['번호', '전화', '연락처'], a: '안심주차는 차주 휴대폰 번호를 방문자에게 노출하지 않습니다. 방문자는 버튼 한 번으로 알림을 보내고, 차주가 원터치로 답장합니다.' },
     { k: ['개인정보', '동의'], a: '이름·연락처·차량명은 QR 발급·운영 목적으로만 수집하고 안내한 보유기간 후 파기합니다. 동의를 거부하면 QR 등록이 제한됩니다.' }
   ];
   var DISCLAIMER = '※ 과실비율·보상 금액은 단정하지 않습니다. 정확한 판단은 보험사 심사가 필요합니다.';
@@ -485,7 +485,6 @@
       '<div class="field"><label>차종</label><div class="cartypes" id="carTypes">' + opts + '</div>' +
       '<div class="carpreview" id="carPreview">' + carImgTag(k, 'previmg') +
       '<span class="lbl">차종 대표 이미지 · ' + esc(carTypeLabel(k)) + '</span></div></div>' +
-      '<div class="field"><label>보유 050 안심번호 <em>선택</em></label><input id="rSafe" inputmode="tel" placeholder="050-0000-0000" maxlength="16"></div>' +
       '<div class="field"><label>PIN 4자리 <em>선택 · 새 폰에서 본인 확인</em></label><input id="rPin" inputmode="numeric" placeholder="0000" maxlength="4"></div>' +
       '<div class="field" style="margin-bottom:12px"><label>가입 보험사 <em>선택</em></label><select id="rIns">' +
       '<option value="">보험사를 선택하세요</option>' +
@@ -541,17 +540,9 @@
   }
 
   function contactCard(c) {
-    var safe = c.safeNumber ? String(c.safeNumber) : '';
-    var safeTel = digits(safe);
     var pubTel = (c.phonePublic && c.tel) ? digits(c.tel) : '';
     var numbers = '';
-    if (safe) {
-      numbers = '<p class="cap-sm mt-12" style="color:rgba(255,255,255,.7)">안심번호(050)</p>' +
-        '<p class="safen mt-6">' + esc(safe) + '</p>' +
-        '<button class="btn mint mt-10" data-act="call" data-tel="' + esc(safeTel) + '">' + ic('phone') + '<span>050 안심번호로 전화</span></button>' +
-        '<p class="tiny mt-8" style="color:rgba(255,255,255,.55)">전화가 어려우면 아래 요청 버튼 한 번으로도 알릴 수 있어요.</p>' +
-        '<button class="btn white mt-8" data-act="move-now"><span>🚗 차 빼달라고 요청하기</span></button>';
-    } else if (pubTel) {
+    if (pubTel) {
       numbers = '<p class="cap-sm mt-12" style="color:rgba(255,255,255,.7)">차주 연락처 (차주가 공개)</p>' +
         '<p class="safen mt-6">' + esc(phoneFmt(pubTel)) + '</p>' +
         '<button class="btn mint mt-10" data-act="call" data-tel="' + esc(pubTel) + '">' + ic('phone') + '<span>전화 걸기</span></button>' +
@@ -569,7 +560,6 @@
       '<div class="two mt-10" style="gap:8px">' +
       '<button class="btn ghost sm" data-act="contact" data-k="scratch" style="width:100%">접촉·스크래치 알림</button>' +
       '<button class="btn ghost sm" data-act="contact" data-k="etc" style="width:100%">기타 문의</button></div>' +
-      (safe || pubTel ? '' : '<p class="tiny mt-10" style="color:rgba(255,255,255,.45)">차주가 050 안심번호를 등록하면 여기에 전화 버튼이 나타납니다.</p>') +
       '</section>';
   }
 
@@ -636,7 +626,6 @@
       '<span class="lbl">차종 대표 이미지 · ' + esc(carTypeLabel(c.carType)) + '</span></div>' +
       '<div class="kv"><span>차량번호</span><b>' + esc(plateFmt(c.plate)) + '</b></div>' +
       '<div class="kv"><span>차종</span><b>' + esc(carTypeLabel(c.carType)) + '</b></div>' +
-      '<div class="kv"><span>안심번호</span><b>' + (c.safeNumber ? esc(c.safeNumber) : '미등록 · 원탭 요청만') + '</b></div>' +
       '<p class="tiny mt-8">실제 연락처는 방문자에게 표시되지 않습니다. 다른 폰에서 열려면 아래 ‘차주 본인 관리’로 본인 확인을 해 주세요.</p>' +
       '</section>' +
       emergencyCard() + quoteCard() + footer();
@@ -875,7 +864,6 @@
     var plateRaw = plateFmt(el('rPlate').value);
     var name = (el('rName').value || '').trim();
     var phone = digits(el('rPhone').value);
-    var safe = digits(el('rSafe') ? el('rSafe').value : '');
     var pin = digits(el('rPin') ? el('rPin').value : '');
     var ins = el('rIns') ? el('rIns').value : '';
     var addr = el('rAddr') ? (el('rAddr').value || '').trim() : '';
@@ -883,7 +871,6 @@
     if (!/^\d{2,3}[가-힣]\d{4}$/.test(plateRaw.replace(/\s/g, ''))) return toast('차량번호를 확인해 주세요 (예 12가 3456)');
     if (!name) return toast('차주 이름을 입력해 주세요');
     if (phone.length < 10) return toast('연락처를 확인해 주세요');
-    if (safe && (safe.length < 9 || safe.charAt(0) !== '0')) return toast('050 안심번호를 확인해 주세요');
     if (pin && pin.length !== 4) return toast('PIN은 숫자 4자리로 넣어 주세요');
     if (!agreed) return toast('[필수] 개인정보 동의에 체크해 주세요');
 
@@ -894,7 +881,7 @@
     var carType = carTypeKey(S.carType);
     var body = {
       code: code, token: token, plate: plateRaw, phone: phone,
-      owner_name: name, carType: carType, carColor: '', safeNumber: safe || '',
+      owner_name: name, carType: carType, carColor: '',
       insurer: ins, address: addr, phonePublic: false
     };
     if (pin) { body.pin = pin; body.pin4 = pin; }   /* 서버 필드명 pin/pin4 둘 다 대응 */
@@ -909,7 +896,7 @@
         DB.owner[code] = token;
         DB.cars[code] = {
           code: code, plate: plateRaw, phone: phone, name: name, insurer: ins, carType: carType,
-          safeNumber: safe || '', address: addr, status: 'parked', createdAt: Date.now(), registered: true
+          address: addr, status: 'parked', createdAt: Date.now(), registered: true
         };
         save();
         S.code = code; S.car = DB.cars[code]; S.loading = false; S.offline = false; S.preview = false;

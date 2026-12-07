@@ -1,6 +1,8 @@
 /* 안심주차 서비스워커 — 셸 캐시 + 웹 푸시 표시 (단일 심플 앱) */
 /* v18: 페이지(index)는 HTTP 캐시를 건너뛰고 매번 원본 확인(no-cache) — 새 app.js 버전이 바로 반영 */
-var CACHE = 'park-v18';
+/* v19: 알림 탭 주소를 항상 이 서비스워커 scope(…/park/) 기준으로 정규화 — 서버가 '/park/?code=…'
+         같은 사이트 루트 경로를 보내도 GitHub Pages 하위 경로에서 404가 나지 않게 */
+var CACHE = 'park-v19';
 var SHELL = ['./', './index.html', './app.css', './app.js', './vendor/qrcode.js', './manifest.json', './img/hero-car.jpg', './img/visitor-car.jpg'];
 
 self.addEventListener('install', function (e) {
@@ -46,10 +48,42 @@ self.addEventListener('fetch', function (e) {
 });
 
 /* ───────── 웹 푸시 (서버 payload: {title, body, tag, code, id, type, url, at}) ───────── */
+/* 앱은 GitHub Pages 하위 경로(/pickle-mobile-chat/park/)에서 열리므로,
+   서버가 보내는 '/park/?code=…'(사이트 루트 기준) 주소나 다른 호스트(b.ddudun.kr) 주소를
+   그대로 열면 404가 난다. 어떤 url이 와도 이 scope(…/park/) 안의 주소로만 정규화한다. */
+function appBase() { return self.registration.scope; }   /* …/park/ */
+function codeOf(d, raw) {
+  var c = (d && d.code) ? String(d.code) : '';
+  if (c) return c;
+  if (!raw) return '';
+  try {
+    var u = new URL(raw, appBase());
+    c = u.searchParams.get('code') || '';
+    if (!c) {
+      var m = u.pathname.match(/\/(?:park|q|d)\/([A-Za-z0-9]{4,16})\/?$/);
+      if (m) c = m[1];
+    }
+  } catch (e1) {}
+  return c;
+}
 function pushTarget(d) {
-  var base = self.registration.scope;             /* …/park/ */
-  if (d && d.url) { try { return new URL(d.url, base).href; } catch (e1) {} }
-  if (d && d.code) return base + '?code=' + encodeURIComponent(d.code) + '&view=owner';
+  var base = appBase();
+  var raw = (d && d.url) ? String(d.url) : '';
+  var code = codeOf(d, raw);
+  if (code) {
+    var view = 'owner';
+    try {
+      var q = new URL(raw || base, base).searchParams.get('view');
+      if (q) view = q;
+    } catch (e2) {}
+    return base + '?code=' + encodeURIComponent(code.toUpperCase()) + '&view=' + encodeURIComponent(view);
+  }
+  if (raw) {
+    try {
+      var u2 = new URL(raw, base), b2 = new URL(base);
+      if (u2.origin === b2.origin && u2.pathname.indexOf(b2.pathname) === 0) return u2.href;
+    } catch (e3) {}
+  }
   return base;
 }
 self.addEventListener('push', function (e) {
@@ -69,10 +103,12 @@ self.addEventListener('push', function (e) {
 });
 self.addEventListener('notificationclick', function (e) {
   e.notification.close();
-  var url = (e.notification.data && e.notification.data.url) || self.registration.scope;
+  var base = appBase();
+  var url = pushTarget(e.notification.data || {});
+  if (url.indexOf(base) !== 0) url = base;        /* scope 밖 주소는 열지 않는다 */
   e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
     for (var i = 0; i < list.length; i++) {
-      if (list[i].url.indexOf('/park/') >= 0) {
+      if (list[i].url && list[i].url.indexOf(base) === 0) {
         var win = list[i];
         return win.focus().then(function () {
           if (url && win.navigate && win.url !== url) return win.navigate(url).catch(function () {});
