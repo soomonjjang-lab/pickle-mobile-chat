@@ -1,14 +1,45 @@
-/* 안심주차 — 단일 심플 앱 (2026-12-04, 똘마니2)
-   · 화면 하나: 위에서 아래로 (차주에게 연락 → 차량 정보 → 내 QR → 긴급출동 → 비교견적)
-   · /park/, /q/<코드>, /d/<코드>, ?code=<코드> 모두 같은 앱
-   · /park/ 첫 화면에도 "차주에게 연락하기"(차량번호·QR 코드 조회)를 바로 둔다
-   · 서버: /park/api/* (pams-relay/park_routes.py) — 없으면 기기 저장 + 자동 재전송 */
+/* 안심주차 — 단일 심플 앱 (2026-12-07 · 5번 · A안 0원 우선 개편)
+   · QR 하나로 상태가 갈립니다
+       미등록 QR  → 차주 등록 화면 (스티커 코드 그대로 등록)
+       등록된 QR  → 방문자 연락 화면 (원탭 이동요청 / 050 안심번호)
+       내 QR      → 차주 전용 화면 (받은 요청 · 웹푸시 · 내 차 정보)
+   · 프리인쇄 시리얼 v1: DD + 난수 5 + 체크섬 1 = 8자 (ALPHABET 31자)
+   · 서버: /park/api/* (pams-relay/park_routes.py) — 없거나 끊기면 기기 저장 + 재전송 */
 (function () {
   'use strict';
 
   var DEFAULT_API = 'https://newer-following-option-boston.trycloudflare.com';
   var SHORT = 'https://b.ddudun.kr';
-  var VERSION = '2026-12-05.1';
+  var VERSION = '2026-12-07.1';
+
+  /* ───────── 시리얼 v1 (4번 확정) ───────── */
+  var ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';   /* 0·1·I·O·L 제외 31자 */
+  var RE_SERIAL = /^DD[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{6}$/;
+  function normCode(v) { return String(v == null ? '' : v).trim().toUpperCase().replace(/[\s-]/g, ''); }
+  function isValidParkSerial(code) {
+    var c = normCode(code);
+    if (!RE_SERIAL.test(c)) return false;
+    var sum = 0;
+    for (var i = 0; i < 7; i++) {
+      var idx = ALPHABET.indexOf(c.charAt(i));
+      if (idx < 0) return false;
+      sum += idx * (i + 1);
+    }
+    return c.charAt(7) === ALPHABET.charAt(sum % 31);
+  }
+  function randChars(n) {
+    var buf = new Uint8Array(n);
+    if (crypto.getRandomValues) crypto.getRandomValues(buf);
+    else for (var j = 0; j < n; j++) buf[j] = Math.floor(Math.random() * 256);
+    var s = '';
+    for (var i = 0; i < n; i++) s += ALPHABET.charAt(buf[i] % ALPHABET.length);
+    return s;
+  }
+  function newSerial() {
+    var c = 'DD' + randChars(5), sum = 0;
+    for (var i = 0; i < 7; i++) sum += ALPHABET.indexOf(c.charAt(i)) * (i + 1);
+    return c + ALPHABET.charAt(sum % 31);          /* 8자 */
+  }
 
   var INSURERS = [
     ['삼성화재', '1588-5114'], ['현대해상', '1588-5656'], ['KB손해보험', '1544-0114'],
@@ -18,7 +49,35 @@
     ['AXA손해보험', '1566-1566'], ['AIG손해보험', '1544-2792']
   ];
 
-  /* 원터치 정형 연락 3종 */
+  /* 차종 — 키는 서버·이미지 파일명과 같게 */
+  var CAR_TYPES = [
+    { k: 'compact', t: '경차' },
+    { k: 'sedan', t: '세단' },
+    { k: 'suv', t: 'SUV' },
+    { k: 'rv', t: 'RV·미니밴' },
+    { k: 'van', t: '승합·밴' },
+    { k: 'ev', t: '전기차' },
+    { k: 'import', t: '수입차' },
+    { k: 'truck', t: '트럭·상용' }
+  ];
+  var CAR_IMG = {};            /* 필요하면 차종 키 → 실제 파일명 별칭 */
+  function carTypeKey(k) {
+    k = String(k || '').toLowerCase();
+    for (var i = 0; i < CAR_TYPES.length; i++) if (CAR_TYPES[i].k === k) return k;
+    return 'sedan';
+  }
+  function carTypeLabel(k) {
+    k = carTypeKey(k);
+    for (var i = 0; i < CAR_TYPES.length; i++) if (CAR_TYPES[i].k === k) return CAR_TYPES[i].t;
+    return '세단';
+  }
+  function carImg(k) { k = carTypeKey(k); return 'img/cars/' + (CAR_IMG[k] || (k + '.png')); }
+  function carImgTag(k, cls) {
+    return '<img class="' + (cls || '') + '" src="' + carImg(k) + '" alt="' + esc(carTypeLabel(k)) +
+      ' 차종 대표 이미지" loading="lazy" onerror="this.onerror=null;this.src=\'img/visitor-car.jpg\'">';
+  }
+
+  /* 원터치 정형 연락 (이동 요청이 기본) */
   var CONTACTS = [
     { k: 'move', ic: 'car', cls: '', t: '잠시 이동 부탁', s: '출차·이동이 필요해요',
       type: 'move', msg: '잠시 차량을 이동해 주세요. 출차·이동이 필요합니다.' },
@@ -34,9 +93,9 @@
     { k: ['청구', '서류', '보험금'], a: '자동차보험 보험금 청구 서류는 보험사마다 조금씩 다릅니다.\n· 필요서류는 보험사 앱/홈페이지에서 확인\n· 진단서·견적서·사고사실확인원이 필요한 경우가 있어요.\n· 간편 청구: b.ddudun.kr/claim 에서 청구서를 자동 작성해 팩스로 보낼 수 있습니다.' },
     { k: ['긴급', '출동', '견인', '배터리', '펑크'], a: '24시간 긴급출동은 가입 보험사 콜센터로 접수합니다.\n삼성화재 1588-5114 · 현대해상 1588-5656 · KB 1544-0114 · DB 1588-0100\n\n견인 거리·횟수, 배터리 충전은 가입 특약에 따라 다릅니다.' },
     { k: ['비교', '견적', '다이렉트', '갱신'], a: '자동차보험은 만기 전 갱신 견적으로 보험료 차이를 확인할 수 있어요.\n이름·연락처·차량명만 남기면 담당 설계사가 비교견적을 안내합니다.' },
-    { k: ['QR', '큐알', '스티커'], a: '안심주차 QR 사용법\n1) 무료 QR 만들기 — 차량번호·연락처·이름·주소 입력\n2) 받은 QR을 유리 안쪽에 부착\n3) 방문자는 정형 메시지만 전송(번호 노출 없음)\n4) 차주는 알림을 받고 원터치로 답장' },
+    { k: ['QR', '큐알', '스티커'], a: '안심주차 QR 사용법\n1) QR을 찍어 차주 정보 등록\n2) 등록되면 그 QR이 내 차 전용 QR이 됩니다\n3) 방문자는 원탭으로 이동 요청(번호 노출 없음)\n4) 차주는 알림을 받고 원터치로 답장' },
     { k: ['안심번호', '050'], a: '안심번호(050)는 실제 휴대폰 번호 대신 표시되는 대표번호입니다. 안심주차는 번호를 아예 노출하지 않아 안심번호 없이도 안전합니다.' },
-    { k: ['개인정보', '동의'], a: '이름·연락처·차량명은 비교견적·상담 목적으로만 수집하고 안내한 보유기간 후 파기합니다. 동의를 거부하면 상담이 제한됩니다.' }
+    { k: ['개인정보', '동의'], a: '이름·연락처·차량명은 QR 발급·운영 목적으로만 수집하고 안내한 보유기간 후 파기합니다. 동의를 거부하면 QR 등록이 제한됩니다.' }
   ];
   var DISCLAIMER = '※ 과실비율·보상 금액은 단정하지 않습니다. 정확한 판단은 보험사 심사가 필요합니다.';
 
@@ -48,8 +107,8 @@
   DB.chat = DB.chat || []; DB.out = DB.out || [];
   function save() { try { localStorage.setItem(LSKEY, JSON.stringify(DB)); } catch (e) {} }
 
-  var S = { code: null, car: null, loading: false, offline: false, api: null, apiTried: false, preview: false };
-  var PREVIEW_CAR = { code: 'PREVIEW', plate: '12가 3456', insurer: '', status: 'parked' };
+  var S = { code: null, car: null, loading: false, offline: false, api: null, apiTried: false, preview: false, carType: 'sedan' };
+  var PREVIEW_CAR = { code: 'DD7K3M9Z', plate: '12가 3456', insurer: '', status: 'parked', carType: 'sedan', name: '홍길동' };
 
   /* ───────── 유틸 ───────── */
   function $(id) { return document.getElementById(id); }
@@ -71,6 +130,7 @@
     if (crypto.getRandomValues) crypto.getRandomValues(b);
     return Array.prototype.map.call(b, function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
   }
+  function digits(v) { return String(v == null ? '' : v).replace(/[^0-9]/g, ''); }
   function plateFmt(v) {
     v = String(v || '').replace(/\s+/g, '');
     var m = v.match(/^(\d{2,3})([가-힣])(\d{4})$/);
@@ -120,7 +180,7 @@
   var discoverP = null;
   function discover(force) {
     if (S.api && !force) return Promise.resolve(S.api);
-    if (discoverP && !force) return discoverP;   /* 동시에 부르면 같은 탐색 결과를 공유 */
+    if (discoverP && !force) return discoverP;
     discoverP = bases().reduce(function (p, base) {
       return p.then(function (found) {
         if (found) return found;
@@ -130,7 +190,7 @@
           .catch(function () { return null; });
       });
     }, Promise.resolve(null)).then(function (found) {
-      if (!found) discoverP = null;               /* 다음 호출에서 다시 시도 */
+      if (!found) discoverP = null;
       return found;
     });
     return discoverP;
@@ -145,12 +205,11 @@
       return fetch(base + path, opt).then(function (r) {
         clearTimeout(tm);
         return r.json().catch(function () { return {}; }).then(function (j) {
-          return { ok: r.ok && j && j.ok !== false, data: j, status: r.status };
+          return { ok: r.ok && j && j.ok !== false, data: j || {}, status: r.status };
         });
       }).catch(function () { clearTimeout(tm); return { ok: false, offline: true }; });
     });
   }
-  /* 실패한 전송은 기기에 남겨두고 연결되면 다시 보낸다 */
   function pushOut(path, body) {
     var item = { path: path, body: body, at: Date.now() };
     DB.out.push(item); save();
@@ -159,9 +218,7 @@
       else if (r.status && r.status >= 400 && r.status < 500 && r.status !== 429) dropOut(item);
     });
   }
-  function dropOut(item) {
-    DB.out = DB.out.filter(function (x) { return x !== item; }); save();
-  }
+  function dropOut(item) { DB.out = DB.out.filter(function (x) { return x !== item; }); save(); }
   function flushOut() {
     if (!DB.out.length) return;
     DB.out.slice(0, 20).forEach(function (it) {
@@ -169,7 +226,7 @@
     });
   }
 
-  /* ───────── 라우팅 (모두 같은 화면) ───────── */
+  /* ───────── 라우팅 (모두 같은 앱) ───────── */
   function parseRoute() {
     var p = location.pathname.replace(/\/+$/, '');
     var q = new URLSearchParams(location.search);
@@ -177,9 +234,9 @@
     var h = (location.hash || '').replace(/^#\/?/, '');
     var hm = h.match(/^(?:q|d)\/([A-Za-z0-9]{4,16})$/);
     var c = q.get('code') || q.get('q') || q.get('d');
-    if (c && /^[A-Za-z0-9]{4,16}$/.test(c)) S.code = c.toUpperCase();
-    else if (m) S.code = m[1].toUpperCase();
-    else if (hm) S.code = hm[1].toUpperCase();
+    if (c && /^[A-Za-z0-9]{4,16}$/.test(normCode(c))) S.code = normCode(c);
+    else if (m) S.code = normCode(m[1]);
+    else if (hm) S.code = normCode(hm[1]);
     else S.code = null;
     if (q.get('api')) setBase(q.get('api'));
   }
@@ -220,8 +277,11 @@
     if (S.preview && S.car) {
       sub = plateFmt(S.car.plate) + ' · 미리보기';
     } else if (S.code) {
-      sub = S.car ? plateFmt(S.car.plate) + (S.car.insurer ? ' · ' + S.car.insurer : '')
-        : (S.offline ? '서버 연결 확인 중' : '차량 정보 확인 중');
+      if (S.car) sub = plateFmt(S.car.plate) + ' · ' + carTypeLabel(S.car.carType);
+      else if (S.loading) sub = '차량 정보 확인 중';
+      else if (S.offline) sub = '서버 연결 확인 중';
+      else if (isValidParkSerial(S.code)) sub = '차주 등록 전 · ' + S.code;
+      else sub = 'QR 코드 확인 필요';
     }
     return '<header class="topbar"><div class="mark">' + ic('shield') + '</div>' +
       '<div class="brand"><h1>안심주차</h1><p>' + esc(sub) + '</p></div></header>';
@@ -229,6 +289,11 @@
   function footer() {
     return '<div class="footer"><p class="tiny">안심주차 v' + VERSION + ' · 뚜둔랩스 · ' +
       '<button data-act="open-privacy">개인정보 안내</button></p></div>';
+  }
+  function skeleton() {
+    return '<div class="card skel-card"><div class="skel" style="height:150px;border-radius:16px;margin-bottom:14px"></div>' +
+      '<div class="skel" style="height:22px;width:70%;margin-bottom:10px"></div>' +
+      '<div class="skel" style="height:14px;width:90%"></div></div>';
   }
   function shot(src, alt, plate, status) {
     var on = status !== 'away';
@@ -238,14 +303,14 @@
       (plate ? '<span class="chip-plate">' + esc(plateFmt(plate)) + '</span>' : '') + '</div>';
   }
   var AGREE_TXT = {
-    register: '· 수집·이용 항목: 차량번호, 휴대폰번호, 이름, 우편주소, 가입 보험사\n· 이용 목적: 안심주차 QR 발급·운영, 이동 요청 알림, 실물 스티커 우편 발송\n· 보유 기간: QR 서비스 해지 시까지\n· 제3자 제공: QR 운영 대행, 제휴 보험대리점(보험 상담 목적)\n· 동의를 거부할 수 있으며, 이 경우 QR 발급이 제한됩니다.',
+    register: '· 수집·이용 항목: 차량번호, 휴대폰번호, 이름, 차종, 안심번호(선택), 우편주소(선택), 가입 보험사(선택)\n· 이용 목적: 안심주차 QR 발급·운영, 이동 요청 알림, 실물 스티커 우편 발송\n· 보유 기간: QR 서비스 해지 시까지\n· 제3자 제공: QR 운영 대행, 제휴 보험대리점(보험 상담 목적)\n· 동의를 거부할 수 있으며, 이 경우 QR 등록이 제한됩니다.',
     quote: '· 수집·이용 항목: 성명, 휴대폰번호, 차량명\n· 이용 목적: 자동차·운전자보험 비교견적 및 상담\n· 보유 기간: 상담 종료 후 1년\n· 제3자 제공: 보험회사 및 제휴 보험대리점(상담·견적 목적), 제공 항목은 위와 같음\n· 동의를 거부할 수 있으며, 이 경우 비교견적 상담이 제한됩니다.',
     inquiry: '· 수집·이용 항목: 성명, 휴대폰번호, 문의내용\n· 이용 목적: 보험·견적·보험금 상담\n· 보유 기간: 상담 종료 후 1년\n· 제3자 제공: 제휴 보험대리점(상담 목적)\n· 동의를 거부할 수 있으며, 이 경우 상담이 제한됩니다.'
   };
   function agreeBox(kind) {
     return '<div class="agree"><input type="checkbox" id="agree_' + kind + '">' +
       '<p><b>[필수] 개인정보 수집·이용 및 제3자 제공 동의</b><br>' +
-      (kind === 'register' ? '차량번호·연락처·이름·주소를 QR 발급·운영 목적으로 수집합니다.'
+      (kind === 'register' ? '차량번호·연락처·이름·차종을 QR 발급·운영 목적으로 수집합니다.'
         : kind === 'quote' ? '성명·휴대폰번호·차량명을 비교견적 상담 목적으로 수집합니다.'
           : '성명·휴대폰번호·문의내용을 상담 목적으로 수집합니다.') +
       ' <button type="button" class="link" data-act="terms" data-kind="' + kind + '">자세히 보기</button></p></div>' +
@@ -311,7 +376,7 @@
     if (!v) { findNote('차량번호나 QR 코드를 넣어 주세요', 'warn'); return; }
     var compact = normPlate(v);
     var m = v.match(/(?:q|d)\/([A-Za-z0-9]{4,16})/);
-    var asCode = m ? m[1].toUpperCase()
+    var asCode = m ? normCode(m[1])
       : (/^[A-Z0-9]{4,16}$/.test(compact) && !/[가-힣]/.test(compact) ? compact : '');
     if (asCode) { openByCode(asCode, false); return; }
     findPlate(v);
@@ -322,7 +387,7 @@
       var d = (r && r.data) || {};
       if (r.ok && d.car) {
         var car = d.car;
-        DB.cars[car.code] = car; save();
+        DB.cars[car.code] = Object.assign({}, DB.cars[car.code] || {}, car); save();
         S.code = car.code; S.car = car; S.loading = false; S.offline = false; S.preview = false;
         try { history.replaceState(null, '', location.pathname + '?code=' + car.code); } catch (e) {}
         render(); window.scrollTo(0, 0);
@@ -388,56 +453,138 @@
       '</section>';
   }
 
-  /* ───────── QR·차량번호로 진입 (연락하는 사람) ───────── */
+  /* ───────── 등록 폼 (미등록 QR · 새 QR 공통) ───────── */
+  function regFormHtml(mode) {
+    var k = carTypeKey(S.carType);
+    var opts = CAR_TYPES.map(function (x) {
+      return '<button type="button" class="cartype' + (x.k === k ? ' on' : '') + '" data-act="pick-type" data-k="' + x.k + '" aria-pressed="' + (x.k === k ? 'true' : 'false') + '">' +
+        carImgTag(x.k, 'ctimg') + '<span>' + x.t + '</span></button>';
+    }).join('');
+    return '<div class="field"><label>차량번호</label><input id="rPlate" placeholder="12가 3456" maxlength="12" autocomplete="off"></div>' +
+      '<div class="field"><label>차주 이름</label><input id="rName" placeholder="홍길동" autocomplete="name" maxlength="20"></div>' +
+      '<div class="field"><label>연락처 <em>실번호는 외부에 표시되지 않아요</em></label><input id="rPhone" inputmode="tel" placeholder="010-0000-0000" maxlength="14"></div>' +
+      '<div class="field"><label>차종</label><div class="cartypes" id="carTypes">' + opts + '</div>' +
+      '<div class="carpreview" id="carPreview">' + carImgTag(k, 'previmg') +
+      '<span class="lbl">차종 대표 이미지 · ' + esc(carTypeLabel(k)) + '</span></div></div>' +
+      '<div class="field"><label>보유 050 안심번호 <em>선택</em></label><input id="rSafe" inputmode="tel" placeholder="050-0000-0000" maxlength="16"></div>' +
+      '<div class="field"><label>PIN 4자리 <em>선택 · 새 폰에서 본인 확인</em></label><input id="rPin" inputmode="numeric" placeholder="0000" maxlength="4"></div>' +
+      '<div class="field" style="margin-bottom:12px"><label>가입 보험사 <em>선택</em></label><select id="rIns">' +
+      '<option value="">보험사를 선택하세요</option>' +
+      INSURERS.map(function (x) { return '<option>' + x[0] + '</option>'; }).join('') + '</select></div>' +
+      (mode === 'new' ? '<div class="field"><label>우편주소 <em>선택 · 실물 스티커 받기</em></label><input id="rAddr" placeholder="실물 스티커를 받으실 주소" maxlength="120"></div>' : '') +
+      agreeBox('register') +
+      '<button class="btn primary" data-act="' + (mode === 'claim' ? 'claim-submit' : 'new-submit') + '">' +
+      (mode === 'claim' ? '이 QR에 내 차 등록하기' : '무료 QR 만들기') + '</button>';
+  }
+
+  function registerBody() {
+    return '<section class="card navy">' +
+      '<span class="eyebrow"><i></i>등록 전 QR</span>' +
+      '<h2 class="h-hero mt-10" style="font-size:22px">이 QR은 아직<br>차주 등록 전이에요</h2>' +
+      '<p class="lead">지금 내 차 정보를 등록하면<br>이 스티커가 <b style="color:#fff">내 차 전용 안심주차 QR</b>이 됩니다.</p>' +
+      '<p class="tiny mt-10" style="color:rgba(255,255,255,.5)">QR 코드 <b style="color:#CFE0FF">' + esc(S.code) + '</b></p>' +
+      '</section>' +
+      '<section class="card">' +
+      '<div class="block-head"><span class="bi">' + ic('car') + '</span>' +
+      '<div class="grow"><b class="h-card" style="font-size:14.5px">내 차 등록</b>' +
+      '<p class="cap-sm" style="margin-top:2px">30초면 끝나요 · 등록 즉시 이 QR이 내 것이 됩니다</p></div></div>' +
+      regFormHtml('claim') + '</section>' + footer();
+  }
+
+  function invalidCodeBody() {
+    return '<section class="card center" style="padding:28px 20px">' +
+      '<div class="ok-ic" style="background:#FEF6E7;color:var(--amber)">' + ic('info') + '</div>' +
+      '<h2 class="h-card">유효하지 않은 안심주차 QR 코드입니다</h2>' +
+      '<p class="cap mt-8">주소가 잘렸거나 직접 입력한 코드가 맞지 않아요.<br>유리에 붙은 QR을 카메라로 다시 찍어 주세요.</p>' +
+      '<p class="tiny mt-8">입력된 코드 · ' + esc(S.code || '없음') + '</p>' +
+      '<button class="btn primary mt-14" data-act="open-code">QR 번호 다시 입력</button>' +
+      '<button class="btn ghost mt-8" data-act="home">안심주차 홈으로</button></section>';
+  }
+
+  function unknownBody() {
+    return '<section class="card center" style="padding:28px 20px">' +
+      '<div class="ok-ic" style="background:#F2F4F7;color:var(--sub)">' + ic('info') + '</div>' +
+      '<h2 class="h-card">차량 정보를 불러오지 못했어요</h2>' +
+      '<p class="cap mt-8">지금 서버 연결이 원활하지 않습니다.<br>잠시 후 다시 시도해 주세요.</p>' +
+      '<button class="btn primary mt-14" data-act="retry">다시 시도</button>' +
+      '<button class="btn ghost mt-8" data-act="home">홈으로</button></section>';
+  }
+
+  /* ───────── 등록된 QR — 방문자(연락하는 사람) ───────── */
+  function carHeroCard(c) {
+    return '<section class="card carherocard">' +
+      '<div class="carhero">' + carImgTag(c.carType, 'heroimg') +
+      '<span class="carhero-lbl">차종 대표 이미지 · ' + esc(carTypeLabel(c.carType)) + '</span></div>' +
+      '<div class="between mt-10"><div><b class="h-card" style="font-size:16px">' + esc(plateFmt(c.plate)) + '</b>' +
+      (c.carColor ? '<p class="cap-sm mt-6">' + esc(c.carColor) + '</p>' : '') + '</div>' +
+      '<span class="pill ' + (c.status === 'away' ? 'grey' : 'green') + '">' +
+      (c.status === 'away' ? '출차 완료' : '주차 중 · 연락 가능') + '</span></div></section>';
+  }
+
+  function contactCard(c) {
+    var safe = c.safeNumber ? String(c.safeNumber) : '';
+    var tel = digits(safe);
+    return '<section class="card navy">' +
+      '<div class="between"><span class="eyebrow"><i></i>차주에게 연락</span>' +
+      '<span class="tiny" style="color:rgba(255,255,255,.5)">' + ic('lock') + ' 실번호 비공개</span></div>' +
+      (safe
+        ? '<p class="cap-sm mt-12" style="color:rgba(255,255,255,.7)">안심번호(050)</p>' +
+          '<p class="safen mt-6">' + esc(safe) + '</p>' +
+          '<button class="btn mint mt-10" data-act="call" data-tel="' + esc(tel) + '">' + ic('phone') + '<span>050 안심번호로 전화</span></button>' +
+          '<p class="tiny mt-8" style="color:rgba(255,255,255,.55)">전화가 어려우면 아래 요청 버튼 한 번으로도 알릴 수 있어요.</p>' +
+          '<button class="btn white mt-8" data-act="move-now">' + ic('car') + '<span>🚗 차 빼달라고 요청하기</span></button>'
+        : '<div class="protect mt-12">' + ic('shield') +
+          '<div><b>안심연결 보호 중</b><span>차주 실번호는 비공개 · 아래 버튼 한 번이면 바로 전달돼요</span></div></div>' +
+          '<button class="btn primary bigcta mt-12" data-act="move-now">' + ic('car') + '<span>🚗 차 빼달라고 요청하기</span></button>' +
+          '<p class="tiny mt-8" style="color:rgba(255,255,255,.55)">탭 한 번이면 차주 폰으로 요청이 가요. 내 번호는 표시되지 않습니다.</p>') +
+      '<div class="two mt-10" style="gap:8px">' +
+      '<button class="btn ghost sm" data-act="contact" data-k="scratch" style="width:100%">접촉·스크래치 알림</button>' +
+      '<button class="btn ghost sm" data-act="contact" data-k="etc" style="width:100%">기타 문의</button></div>' +
+      (safe ? '' : '<p class="tiny mt-10" style="color:rgba(255,255,255,.45)">차주가 050 안심번호를 등록하면 여기에 전화 버튼이 나타납니다.</p>') +
+      '</section>';
+  }
+
+  function ownerLink() {
+    return '<div class="ownerlink"><button data-act="open-recover">' + ic('lock') +
+      ' 이 차의 차주이신가요? <b>차주 본인 관리</b></button></div>';
+  }
+
   function visitorBody() {
     var c = S.car;
     var myReq = S.preview ? null : reqOf(c.code)[0];
     return (S.preview ? previewBanner() : '') +
-      '<section class="card navy">' +
-      '<div class="between"><span class="eyebrow"><i></i>' + (c.status === 'away' ? '출차 완료' : '주차 중 · 연락 가능') + '</span>' +
-      '<span class="plate-tag">' + esc(plateFmt(c.plate)) + '</span></div>' +
-      '<h2 class="h-hero mt-12" style="font-size:23px">이 차량 차주에게<br>바로 연락하세요</h2>' +
-      '<p class="lead">탭 한 번이면 차주에게 전달됩니다.<br>내 번호는 차주에게 표시되지 않아요.</p>' +
-      '<div class="contacts mt-14">' + CONTACTS.map(function (q) {
-        return '<button class="contact" data-act="contact" data-k="' + q.k + '">' +
-          '<span class="ci ' + q.cls + '">' + ic(q.ic) + '</span>' +
-          '<span class="ct"><b>' + q.t + '</b><span>' + q.s + '</span></span>' +
-          '<span class="ar">' + ic('arrow') + '</span></button>';
-      }).join('') + '</div>' +
-      '<div class="row mt-10" style="gap:8px">' +
-      '<button class="btn ghost sm grow" data-act="open-ai">' + ic('spark') + 'AI 도우미</button>' +
-      '<button class="btn ghost sm grow" data-act="open-inquiry">' + ic('chat') + '1:1 상담</button></div>' +
-      (myReq ? '<div class="done mt-12">' + ic('check') + '보냄 · ' + ago(myReq.at) +
+      carHeroCard(c) +
+      contactCard(c) +
+      (myReq ? '<div class="notice mint">' + ic('check') + '보냄 · ' + ago(myReq.at) +
         (myReq.reply ? ' · 차주 답장 “' + esc(myReq.reply) + '”' : '') + '</div>' : '') +
-      '<p class="tiny mt-12" style="color:rgba(255,255,255,.5)">' + ic('lock') + ' 차주에게는 정형 메시지만 가고 내 번호는 전달되지 않습니다.</p>' +
-      '</section>' +
-
-      '<section class="card">' +
-      '<div class="block-head"><span class="bi">' + ic('car') + '</span>' +
-      '<div class="grow"><b class="h-card" style="font-size:14.5px">이 차량이 맞나요?</b>' +
-      '<p class="cap-sm" style="margin-top:2px">' + esc(plateFmt(c.plate)) +
-      (c.status === 'away' ? ' · 출차 완료' : ' · 주차 중') + '</p></div></div>' +
-      shot('img/visitor-car.jpg', '주차된 차량', c.plate, c.status) +
-      '</section>' +
-
       '<section class="card flat"><button class="contact" data-act="open-register" style="border:0;box-shadow:none;padding:2px 0">' +
       '<span class="ci mint">' + ic('qr') + '</span>' +
-      '<span class="ct"><b>내 무료 안심주차 QR 만들기</b><span>차량번호·연락처·이름·주소만 있으면 끝</span></span>' +
+      '<span class="ct"><b>내 무료 안심주차 QR 만들기</b><span>차량번호·연락처·이름만 있으면 끝</span></span>' +
       '<span class="ar">' + ic('arrow') + '</span></button></section>' +
-
-      emergencyCard() + quoteCard() + footer();
+      emergencyCard() + quoteCard() +
+      ownerLink() + footer();
   }
 
-  /* ───────── QR 주인 (같은 앱, 받은 연락이 보임) ───────── */
+  /* ───────── 등록된 QR — 차주(내 QR) ───────── */
+  function pushRow(c) {
+    var on = !!c.hasPush;
+    return '<div class="pushrow">' + ic('bell') +
+      '<div class="grow"><b>웹푸시 알림</b><span>' +
+      (on ? '켜짐 · 새 요청이 오면 이 폰으로 알려드려요' : '꺼짐 · 새 요청을 폰 알림으로 받아보세요') +
+      '</span></div><button class="btn xs ' + (on ? 'ghost' : 'primary') + '" data-act="push-on">' +
+      (on ? '알림 켜짐' : '알림 켜기') + '</button></div>';
+  }
+
   function ownerBody() {
     var c = S.car;
     var list = reqOf(c.code);
     var unread = list.filter(function (r) { return r.status === 'sent'; }).length;
     return '<section class="card navy">' +
-      '<div class="between"><span class="eyebrow"><i></i>내 안심주차 QR</span>' +
+      '<div class="between"><span class="eyebrow"><i></i>차주 전용 QR</span>' +
       '<button class="btn xs white" data-act="status" data-status="' + (c.status === 'away' ? 'parked' : 'away') + '">' +
       (c.status === 'away' ? '주차 중으로' : '출차로') + '</button></div>' +
       '<h2 class="h-card mt-10" style="font-size:20px;color:#fff">' + esc(plateFmt(c.plate)) + '</h2>' +
+      '<p class="tiny mt-6" style="color:rgba(255,255,255,.55)">방문자가 이 QR을 찍으면 이동 요청을 보낼 수 있어요.</p>' +
       '<div class="qrbox mt-12"><div class="qr" style="background:#fff">' + qrSvg(visitorUrl(c.code)) + '</div>' +
       '<div class="grow"><p class="cap-sm" style="color:rgba(255,255,255,.7)">방문자가 스캔하는 주소</p>' +
       '<p class="tiny" style="word-break:break-all">' + esc(visitorUrl(c.code)) + '</p>' +
@@ -445,15 +592,28 @@
       '</div></div></section>' +
 
       '<section class="card">' +
-      '<div class="between" style="margin-bottom:10px"><b style="font-size:14.5px;letter-spacing:-.02em">받은 연락</b>' +
+      '<div class="between" style="margin-bottom:10px"><b style="font-size:14.5px;letter-spacing:-.02em">받은 이동요청</b>' +
       '<span class="tiny">' + (unread ? '새 ' + unread + '건 · ' : '') + list.length + '건</span></div>' +
+      pushRow(c) +
       (list.length ? list.slice(0, 8).map(reqCard).join('')
-        : '<p class="cap-sm">아직 받은 연락이 없어요. 방문자가 QR을 찍으면 여기에 바로 표시됩니다.</p>') +
+        : '<p class="cap-sm">아직 받은 요청이 없어요. 방문자가 QR을 찍으면 여기에 바로 표시됩니다.</p>') +
+      '</section>' +
+
+      '<section class="card">' +
+      '<div class="block-head"><span class="bi">' + ic('car') + '</span>' +
+      '<div class="grow"><b class="h-card" style="font-size:14.5px">내 차 정보</b>' +
+      '<p class="cap-sm" style="margin-top:2px">' + esc(carTypeLabel(c.carType)) + (c.name ? ' · ' + esc(c.name) : '') + '</p></div></div>' +
+      '<div class="carpreview">' + carImgTag(c.carType, 'previmg') +
+      '<span class="lbl">차종 대표 이미지 · ' + esc(carTypeLabel(c.carType)) + '</span></div>' +
+      '<div class="kv"><span>차량번호</span><b>' + esc(plateFmt(c.plate)) + '</b></div>' +
+      '<div class="kv"><span>차종</span><b>' + esc(carTypeLabel(c.carType)) + '</b></div>' +
+      '<div class="kv"><span>안심번호</span><b>' + (c.safeNumber ? esc(c.safeNumber) : '미등록 · 원탭 요청만') + '</b></div>' +
+      '<p class="tiny mt-8">실제 연락처는 방문자에게 표시되지 않습니다. 다른 폰에서 열려면 아래 ‘차주 본인 관리’로 본인 확인을 해 주세요.</p>' +
       '</section>' +
       emergencyCard() + quoteCard() + footer();
   }
   function reqCard(r) {
-    var q = CONTACTS.filter(function (x) { return x.k === r.type || x.type === r.type; })[0];
+    var q = CONTACTS.filter(function (x) { return x.type === r.type; })[0];
     var title = r.type === 'move' ? '잠시 이동 부탁' : r.type === 'note' ? '차량 문의' : (q ? q.t : '연락');
     return '<div class="req ' + (r.status === 'sent' ? 'new' : '') + '">' +
       '<div class="top"><b>' + esc(title) + '</b><time>' + ago(r.at) + '</time></div>' +
@@ -465,33 +625,13 @@
       '</div>';
   }
 
-  function unknownBody() {
-    if (S.offline) {
-      return '<section class="card center" style="padding:28px 20px">' +
-        '<div class="ok-ic" style="background:#F2F4F7;color:var(--sub)">' + ic('info') + '</div>' +
-        '<h2 class="h-card">차량 정보를 불러오지 못했어요</h2>' +
-        '<p class="cap mt-8">지금 서버 연결이 원활하지 않습니다.<br>잠시 후 다시 시도해 주세요.</p>' +
-        '<button class="btn primary mt-14" data-act="retry">다시 시도</button>' +
-        '<button class="btn ghost mt-8" data-act="home">홈으로</button></section>';
-    }
-    return '<section class="card center" style="padding:28px 20px">' +
-      '<div class="ok-ic" style="background:#F2F4F7;color:var(--sub)">' + ic('qr') + '</div>' +
-      '<h2 class="h-card">이 QR은 아직 등록되지 않았어요</h2>' +
-      '<p class="cap mt-8">스티커가 훼손되었거나 등록 전일 수 있습니다.<br>차주에게 직접 연락해 주세요.</p>' +
-      '<button class="btn primary mt-14" data-act="home">안심주차 홈으로</button></section>';
-  }
-
   /* ───────── 렌더 ───────── */
   function render() {
     var body;
     if (S.preview && S.car) body = visitorBody();
     else if (S.code) {
-      if (S.loading) {
-        body = '<div class="card skel-card"><div class="skel" style="height:150px;border-radius:16px;margin-bottom:14px"></div>' +
-          '<div class="skel" style="height:22px;width:70%;margin-bottom:10px"></div>' +
-          '<div class="skel" style="height:14px;width:90%"></div></div>';
-      }
-      else if (!S.car) body = unknownBody();
+      if (S.loading) body = skeleton();
+      else if (!S.car) body = S.offline ? unknownBody() : (isValidParkSerial(S.code) ? registerBody() : invalidCodeBody());
       else if (isOwner(S.code)) body = ownerBody();
       else body = visitorBody();
     } else body = homeBody();
@@ -499,26 +639,39 @@
     var ch = $('chatBox'); if (ch) ch.scrollTop = ch.scrollHeight;
   }
 
-  /* ───────── 차량 조회 / 받은 연락 ───────── */
+  /* ───────── 조회 / 폴링 ───────── */
   function getCar(code) {
-    if (DB.cars[code]) return Promise.resolve({ car: DB.cars[code] });
     return apiCall('GET', '/park/api/car?code=' + encodeURIComponent(code)).then(function (r) {
-      if (r.ok && r.data && r.data.car) { DB.cars[code] = r.data.car; save(); return { car: r.data.car }; }
+      var d = r.data || {};
+      if (r.ok && d.car) {
+        var prev = DB.cars[code] || {};
+        var merged = Object.assign({}, prev, d.car);
+        /* 서버는 이름을 마스킹해 내려줄 수 있다 — 내 기기에 실제 이름이 있으면 그대로 둔다 */
+        if (prev.name && d.car.name && String(d.car.name).indexOf('○') >= 0 && String(prev.name).indexOf('○') < 0) merged.name = prev.name;
+        DB.cars[code] = merged; save();
+        return { car: merged };
+      }
+      if (r.ok && d.registered === false) return { car: null, unregistered: true };
+      if (r.status === 404 && (!d.error || d.error === 'unknown_car' || d.error === 'unregistered')) return { car: null, unregistered: true };
       return { car: null, offline: !!r.offline };
     });
   }
   function loadCar() {
-    if (!S.code) { render(); return; }    S.loading = true; render();
+    if (!S.code) { render(); return; }
+    S.loading = true; render();
     getCar(S.code).then(function (res) {
       S.loading = false;
       S.car = res.car || null;
-      S.offline = !!res.offline && !res.car;
+      if (!S.car && isOwner(S.code) && DB.cars[S.code]) S.car = DB.cars[S.code];   /* 내 차는 기기에 남아 있음 */
+      S.offline = !!res.offline && !S.car;
+      if (S.car) S.carType = carTypeKey(S.car.carType);
       render();
       startPolling();
     });
   }
   function openByCode(code, fromSheet) {
     if (fromSheet) closeSheet();
+    code = normCode(code);
     S.code = code; S.car = null; S.loading = false; S.offline = false; S.preview = false;
     try { history.replaceState(null, '', location.pathname + '?code=' + code); } catch (err) {}
     loadCar(); window.scrollTo(0, 0);
@@ -557,23 +710,27 @@
   function sheetX() { return '<button class="sheet-x" data-act="close" aria-label="닫기">' + ic('x') + '</button>'; }
 
   function sheetRegister() {
+    S.carType = 'sedan';
     sheet('<div class="sheet-head"><div><h2>내 무료 안심주차 QR 만들기</h2>' +
-      '<p class="cap">차량번호·연락처·이름·주소만 넣으면 바로 발급됩니다. 주소를 남기면 실물 스티커를 무료로 보내드려요.</p></div>' + sheetX() + '</div>' +
-      '<div class="field"><label>차량번호</label><input id="rPlate" placeholder="12가 3456" maxlength="12"></div>' +
-      '<div class="field"><label>연락처</label><input id="rPhone" inputmode="tel" placeholder="010-0000-0000" maxlength="14"></div>' +
-      '<div class="field"><label>이름</label><input id="rName" placeholder="홍길동" autocomplete="name" maxlength="20"></div>' +
-      '<div class="field"><label>우편주소 <em>선택</em></label><input id="rAddr" placeholder="실물 스티커를 받으실 주소" maxlength="120"></div>' +
-      '<div class="field" style="margin-bottom:12px"><label>가입 보험사 <em>선택</em></label><select id="rIns">' +
-      '<option value="">보험사를 선택하세요</option>' +
-      INSURERS.map(function (x) { return '<option>' + x[0] + '</option>'; }).join('') + '</select></div>' +
-      agreeBox('register') +
-      '<button class="btn primary" data-act="register-submit">무료 QR 만들기</button>');
+      '<p class="cap">차량번호·연락처·이름·차종만 넣으면 바로 발급됩니다. 주소를 남기면 실물 스티커를 무료로 보내드려요.</p></div>' + sheetX() + '</div>' +
+      regFormHtml('new'));
+  }
+
+  function sheetRecover() {
+    if (!S.code) { toast('QR 코드가 필요해요'); return; }
+    sheet('<div class="sheet-head"><div><h2>차주 본인 확인</h2>' +
+      '<p class="cap">등록할 때 쓴 연락처와 차량번호로 본인 확인을 해요. 새 폰·다른 브라우저에서도 내 QR을 열 수 있습니다.</p></div>' + sheetX() + '</div>' +
+      '<div class="notice">' + ic('info') + ' QR 코드 <b>' + esc(S.code) + '</b>의 차주인지 확인합니다.</div>' +
+      '<div class="field mt-12"><label>연락처</label><input id="rcPhone" inputmode="tel" placeholder="010-0000-0000 또는 뒤 4자리" maxlength="14"></div>' +
+      '<div class="field"><label>차량번호</label><input id="rcPlate" placeholder="12가 3456" maxlength="12" autocomplete="off"></div>' +
+      '<div class="field" style="margin-bottom:12px"><label>PIN 4자리 <em>등록 시 넣었다면</em></label><input id="rcPin" inputmode="numeric" placeholder="0000" maxlength="4"></div>' +
+      '<button class="btn primary" data-act="recover-submit">차주 화면 열기</button>');
   }
 
   function sheetCode() {
     sheet('<div class="sheet-head"><div><h2>QR 번호로 열기</h2>' +
       '<p class="cap">스티커에 적힌 번호나 링크를 붙여넣으세요.</p></div>' + sheetX() + '</div>' +
-      '<div class="field"><input id="cIn" placeholder="예) K7M2QP 또는 b.ddudun.kr/q/K7M2QP" maxlength="80"></div>' +
+      '<div class="field"><input id="cIn" placeholder="예) DD7K3M9Z 또는 b.ddudun.kr/q/DD7K3M9Z" maxlength="80"></div>' +
       '<button class="btn primary" data-act="code-submit">열기</button>');
   }
 
@@ -642,78 +799,252 @@
   function sheetPrivacy() {
     sheet('<div class="sheet-head"><div><h2>개인정보 처리 안내</h2></div>' + sheetX() + '</div>' +
       '<div class="terms on" style="display:block">' + esc(
-        '수집 항목: 차량번호, 휴대폰번호, 이름(신청 시), 우편주소(선택), 가입 보험사\n' +
+        '수집 항목: 차량번호, 휴대폰번호, 이름, 차종, 안심번호(선택), 우편주소(선택), 가입 보험사(선택)\n' +
         '이용 목적: 안심주차 QR 발급·운영, 이동 요청 알림, 실물 스티커 우편 발송, 보험 비교견적 상담\n' +
         '보유 기간: QR 서비스 해지 시까지 / 상담 종료 후 1년\n' +
         '제3자 제공: QR 운영 대행, 제휴 보험대리점(상담 목적)\n\n' +
-        '이용자는 언제든지 조회·정정·삭제·처리정지를 요청할 수 있고, 동의를 거부하면 QR 발급·상담이 제한됩니다.') +
+        '이용자는 언제든지 조회·정정·삭제·처리정지를 요청할 수 있고, 동의를 거부하면 QR 등록·상담이 제한됩니다.') +
       '</div><button class="btn ghost mt-12" data-act="close">닫기</button>');
   }
 
-  /* ───────── 동작 ───────── */
-  function sendContact(kind, customMsg) {
-    if (!S.car) return;
-    var q = CONTACTS.filter(function (x) { return x.k === kind; })[0];
-    var msg = (customMsg || q.msg || '').trim();
-    if (!msg) return toast('보낼 내용을 입력해 주세요');
-    if (msg.length > 120) msg = msg.slice(0, 120);
+  /* ───────── 등록 / 연락 동작 ───────── */
+  function selectCarType(k, btn) {
+    S.carType = carTypeKey(k);
+    var box = $('carTypes');
+    if (box) {
+      Array.prototype.forEach.call(box.querySelectorAll('.cartype'), function (b) {
+        var on = b.getAttribute('data-k') === S.carType;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    }
+    var prev = $('carPreview');
+    if (prev) {
+      prev.innerHTML = carImgTag(S.carType, 'previmg') +
+        '<span class="lbl">차종 대표 이미지 · ' + esc(carTypeLabel(S.carType)) + '</span>';
+    }
+  }
+
+  function doRegister(mode) {
+    var isNew = mode === 'new';
+    var el = function (id) { return $(id); };
+    if (!el('rPlate') || !el('rName') || !el('rPhone')) return;
+    var plateRaw = plateFmt(el('rPlate').value);
+    var name = (el('rName').value || '').trim();
+    var phone = digits(el('rPhone').value);
+    var safe = digits(el('rSafe') ? el('rSafe').value : '');
+    var pin = digits(el('rPin') ? el('rPin').value : '');
+    var ins = el('rIns') ? el('rIns').value : '';
+    var addr = el('rAddr') ? (el('rAddr').value || '').trim() : '';
+    var agreed = el('agree_register') && el('agree_register').checked;
+    if (!/^\d{2,3}[가-힣]\d{4}$/.test(plateRaw.replace(/\s/g, ''))) return toast('차량번호를 확인해 주세요 (예 12가 3456)');
+    if (!name) return toast('차주 이름을 입력해 주세요');
+    if (phone.length < 10) return toast('연락처를 확인해 주세요');
+    if (safe && (safe.length < 9 || safe.charAt(0) !== '0')) return toast('050 안심번호를 확인해 주세요');
+    if (pin && pin.length !== 4) return toast('PIN은 숫자 4자리로 넣어 주세요');
+    if (!agreed) return toast('[필수] 개인정보 동의에 체크해 주세요');
+
+    var code = isNew ? newSerial() : S.code;
+    if (!code) return;
+    if (!isNew && !isValidParkSerial(code)) return toast('QR 코드를 확인할 수 없어요. 스티커를 다시 찍어 주세요');
+    var token = tok();
+    var carType = carTypeKey(S.carType);
+    var body = {
+      code: code, token: token, plate: plateRaw, phone: phone, name: name, owner_name: name,
+      carType: carType, safeNumber: safe || '', insurer: ins, address: addr
+    };
+    if (pin) { body.pin = pin; body.pin4 = pin; }   /* 서버 필드명 pin/pin4 둘 다 대응 */
+
+    var btn = document.querySelector('[data-act="' + (isNew ? 'new-submit' : 'claim-submit') + '"]');
+    var label = isNew ? '무료 QR 만들기' : '이 QR에 내 차 등록하기';
+    if (btn) { btn.disabled = true; btn.textContent = '등록 중…'; }
+
+    apiCall('POST', '/park/api/register', body, 15000).then(function (r) {
+      var d = r.data || {};
+      if (r.ok) {
+        DB.owner[code] = token;
+        DB.cars[code] = {
+          code: code, plate: plateRaw, phone: phone, name: name, insurer: ins, carType: carType,
+          safeNumber: safe || '', address: addr, status: 'parked', createdAt: Date.now(), registered: true
+        };
+        save();
+        S.code = code; S.car = DB.cars[code]; S.loading = false; S.offline = false; S.preview = false;
+        try { history.replaceState(null, '', location.pathname + '?code=' + code); } catch (e) {}
+        render(); startPolling();
+        sheet(registerDoneHtml(code, addr));
+        return;
+      }
+      if (btn) { btn.disabled = false; btn.textContent = label; }
+      if (r.status === 409 && d.error === 'plate_taken') { sheet(takenHtml('plate')); return; }
+      if (r.status === 409) {
+        sheet(takenHtml('code'));
+        S.car = null; loadCar();       /* 누가 먼저 등록했으면 그 차량 화면으로 */
+        return;
+      }
+      if (r.status === 404 && d.error === 'unknown_api') { toast('서버 업데이트가 필요해요. 잠시 후 다시 시도해 주세요'); return; }
+      if (r.offline) { toast('서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요'); return; }
+      toast(d.message || '등록에 실패했어요. 잠시 후 다시 시도해 주세요');
+    });
+  }
+
+  function registerDoneHtml(code, addr) {
+    return '<div style="text-align:center;padding-top:6px">' +
+      '<div class="ok-ic" style="background:var(--blue-l);color:var(--blue-d)">' + ic('qr') + '</div>' +
+      '<h2 style="margin-bottom:6px;font-size:20px;font-weight:800;letter-spacing:-.03em">내 차 전용 QR이 되었어요</h2>' +
+      '<p class="cap" style="text-align:center">유리 안쪽에 붙이면 방문자가 스캔해서<br>이동 요청을 보낼 수 있어요.</p>' +
+      '<div style="display:inline-block;padding:10px;border:1px solid var(--line);border-radius:16px;width:168px;margin:10px 0 4px;background:#fff">' +
+      qrSvg(visitorUrl(code)) + '</div>' +
+      '<p class="tiny">QR 코드 ' + esc(code) + '</p>' +
+      '<div class="copyline"><input value="' + esc(visitorUrl(code)) + '" readonly><button data-act="copy" data-text="' + esc(visitorUrl(code)) + '">복사</button></div>' +
+      (addr ? '<div class="notice mt-12" style="text-align:left">주소를 남겨 주셔서 실물 스티커를 무료로 보내드립니다.</div>' : '') +
+      '<div class="notice mint mt-12" style="text-align:left">' + ic('bell') + ' 받은 요청을 폰 알림으로 받으려면 차주 화면에서 <b>웹푸시 알림 켜기</b>를 눌러 주세요.</div>' +
+      '<button class="btn primary mt-14" data-act="close">확인</button></div>';
+  }
+
+  function takenHtml(kind) {
+    return '<div style="text-align:center;padding-top:6px">' +
+      '<div class="ok-ic" style="background:#FEF6E7;color:var(--amber)">' + ic('info') + '</div>' +
+      '<h2 style="margin-bottom:6px;font-size:19px;font-weight:800;letter-spacing:-.03em">' +
+      (kind === 'plate' ? '이 차량번호는 이미 등록되어 있어요' : '이 QR은 다른 차주가 먼저 등록했어요') + '</h2>' +
+      '<p class="cap" style="text-align:center">' +
+      (kind === 'plate'
+        ? '같은 차량번호로 등록된 QR이 이미 있습니다.<br>기존에 만든 QR을 그대로 사용해 주세요. 차량을 바꾸셨다면 1:1 상담으로 알려 주세요.'
+        : '스티커 한 장은 한 차량에만 등록됩니다.<br>내 차 QR을 새로 만들거나, 본인 QR이라면 ‘차주 본인 관리’로 열어 주세요.') +
+      '</p>' +
+      '<button class="btn primary mt-14" data-act="close">확인</button>' +
+      (kind === 'plate' ? '<button class="btn ghost mt-8" data-act="open-inquiry">1:1 상담</button>' : '') +
+      '</div>';
+  }
+
+  function sendRequest(type, msg) {
+    var c = S.car; if (!c) return;
+    msg = String(msg || '').slice(0, 120);
+    var body = { code: c.code, type: type, msg: msg };
     if (S.preview) {
       if (navigator.vibrate) navigator.vibrate(15);
-      closeSheet();
       sheet('<div style="text-align:center;padding-top:6px">' +
         '<div class="ok-ic" style="background:var(--blue-l);color:var(--blue-d)">' + ic('info') + '</div>' +
         '<h2 style="margin-bottom:6px;font-size:20px;font-weight:800;letter-spacing:-.03em">이렇게 전달돼요</h2>' +
         '<p class="cap" style="text-align:center">' + esc(msg) + '</p>' +
-        '<div class="notice mt-14" style="text-align:left">' + ic('info') +
-        ' 미리보기입니다 · 실제 차주에게 전송되지 않았습니다.</div>' +
+        '<div class="notice mt-14" style="text-align:left">' + ic('info') + ' 미리보기입니다 · 실제 차주에게 전송되지 않았습니다.</div>' +
         '<button class="btn primary mt-14" data-act="close">확인</button></div>');
       return;
     }
+    apiCall('POST', '/park/api/contact', body, 12000).then(function (r) {
+      var d = r.data || {};
+      if (r.ok) return sentOk(type, msg, false, d.id);
+      if (r.status === 404 && d.error === 'unknown_api') {        /* 구버전 서버 */
+        return apiCall('POST', '/park/api/request', body, 12000).then(function (r2) {
+          var d2 = r2.data || {};
+          if (r2.ok) return sentOk(type, msg, false, d2.id);
+          if (r2.status === 429) return toast(d2.message || '잠시 후 다시 시도해 주세요');
+          if (r2.offline) return sentQueued(type, msg);
+          toast(d2.message || '전송에 실패했어요. 잠시 후 다시 시도해 주세요');
+        });
+      }
+      if (r.status === 429) return toast(d.message || '잠시 후 다시 시도해 주세요');
+      if (r.status === 404) return toast(d.message || '아직 등록된 차량이 아니에요');
+      if (r.offline) return sentQueued(type, msg);
+      toast(d.message || '전송에 실패했어요. 잠시 후 다시 시도해 주세요');
+    });
+  }
+
+  function sentQueued(type, msg) {
+    if (S.car) pushOut('/park/api/request', { code: S.car.code, type: type, msg: msg });
+    if (navigator.vibrate) navigator.vibrate(15);
+    sheet('<div style="text-align:center;padding-top:6px">' +
+      '<div class="ok-ic" style="background:var(--amber-l);color:var(--amber)">' + ic('info') + '</div>' +
+      '<h2 style="margin-bottom:6px;font-size:20px;font-weight:800;letter-spacing:-.03em">연결되면 차주에게 전달돼요</h2>' +
+      '<p class="cap" style="text-align:center">' + esc(msg) + '</p>' +
+      '<div class="notice mt-14" style="text-align:left">' + ic('info') + ' 지금 서버 연결이 원활하지 않아 기기에 보관했고, 연결되면 자동으로 보냅니다.</div>' +
+      '<button class="btn primary mt-14" data-act="close">확인</button></div>');
+  }
+
+  function sentOk(type, msg, queued, id) {
     var c = S.car;
-    var rec = { id: rnd(10).toLowerCase(), code: c.code, type: q.type, msg: msg, at: Date.now(), status: 'sent', by: 'visitor' };
-    DB.req.push(rec); save();
-    pushOut('/park/api/request', { code: c.code, type: q.type, msg: msg });
+    if (c) {
+      DB.req.push({ id: id || rnd(10).toLowerCase(), code: c.code, type: type, msg: msg, at: Date.now(), status: 'sent', by: 'visitor' });
+      save();
+    }
     if (navigator.vibrate) navigator.vibrate(25);
-    closeSheet();
     sheet('<div style="text-align:center;padding-top:6px">' +
       '<div class="ok-ic" style="background:var(--mint-l);color:var(--mint-d)">' + ic('check') + '</div>' +
-      '<h2 style="margin-bottom:6px;font-size:20px;font-weight:800;letter-spacing:-.03em">차주에게 전달했어요</h2>' +
+      '<h2 style="margin-bottom:6px;font-size:20px;font-weight:800;letter-spacing:-.03em">' +
+      (type === 'move' ? '차주에게 이동 요청을 보냈어요' : '차주에게 알렸어요') + '</h2>' +
       '<p class="cap" style="text-align:center">' + esc(msg) + '</p>' +
       '<div class="notice mint mt-14" style="text-align:left">' + ic('lock') + ' 내 번호는 차주에게 표시되지 않습니다.</div>' +
       '<button class="btn primary mt-14" data-act="close">확인</button></div>');
     render();
   }
 
-  function doRegister() {
-    var plate = plateFmt($('rPlate').value);
-    var phone = $('rPhone').value.replace(/[^0-9]/g, '');
-    var name = $('rName').value.trim();
-    var addr = $('rAddr').value.trim();
-    var ins = $('rIns').value;
-    var ok = $('agree_register').checked;
+  function doRecover() {
+    var code = S.code;
+    var phone = digits(($('rcPhone') || {}).value || '');
+    var plate = plateFmt(($('rcPlate') || {}).value || '');
+    var pin = digits(($('rcPin') || {}).value || '');
+    if (phone.length < 4) return toast('연락처를 입력해 주세요');
     if (!/^\d{2,3}[가-힣]\d{4}$/.test(plate.replace(/\s/g, ''))) return toast('차량번호를 확인해 주세요');
-    if (phone.length < 10) return toast('연락처를 확인해 주세요');
-    if (!name) return toast('이름을 입력해 주세요');
-    if (!ok) return toast('[필수] 개인정보 동의에 체크해 주세요');
-    if (ins && !DB.insurer) { DB.insurer = ins; save(); }
-    var code = rnd(6), token = tok();
-    var car = { code: code, plate: plate, phone: phone, insurer: ins, name: name, address: addr, status: 'parked', createdAt: Date.now() };
-    DB.cars[code] = car; DB.owner[code] = token; save();
-    pushOut('/park/api/register', { code: code, token: token, plate: plate, phone: phone, insurer: ins, owner_name: name, address: addr });
-    S.code = code; S.car = car; S.loading = false; S.offline = false; S.preview = false;
-    try { history.replaceState(null, '', location.pathname + '?code=' + code); } catch (e) {}
-    render();
-    sheet('<div style="text-align:center;padding-top:6px">' +
-      '<div class="ok-ic" style="background:var(--blue-l);color:var(--blue-d)">' + ic('qr') + '</div>' +
-      '<h2 style="margin-bottom:6px;font-size:20px;font-weight:800;letter-spacing:-.03em">QR이 만들어졌어요</h2>' +
-      '<p class="cap" style="text-align:center">유리 안쪽에 붙이면 방문자가 스캔해서 연락할 수 있어요.</p>' +
-      '<div style="display:inline-block;padding:10px;border:1px solid var(--line);border-radius:16px;width:160px;margin:10px 0 4px;background:#fff">' + qrSvg(visitorUrl(code)) + '</div>' +
-      '<div class="copyline"><input value="' + esc(visitorUrl(code)) + '" readonly><button data-act="copy" data-text="' + esc(visitorUrl(code)) + '">복사</button></div>' +
-      (addr ? '<div class="notice mt-12" style="text-align:left">주소를 남겨 주셔서 실물 스티커를 무료로 보내드립니다.</div>' : '') +
-      '<button class="btn primary mt-14" data-act="close">확인</button></div>');
-    if (isOwner(code)) startPolling();
+    var body = { code: code, phone: phone, plate: plate };
+    if (pin) { body.pin = pin; body.pin4 = pin; }
+    apiCall('POST', '/park/api/recover', body, 12000).then(function (r) {
+      var d = r.data || {};
+      if (r.ok && d.token) {
+        DB.owner[code] = d.token; save();
+        closeSheet();
+        S.car = null; S.loading = false; S.offline = false;
+        toast('차주 화면으로 열었어요');
+        loadCar();
+        return;
+      }
+      if (r.status === 404 && d.error === 'unknown_api') return toast('서버 업데이트가 필요해요. 잠시 후 다시 시도해 주세요');
+      if (r.offline) return toast('서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요');
+      if (r.status === 403 || r.status === 404) return toast(d.message || '입력한 정보가 등록 정보와 일치하지 않아요');
+      toast(d.message || '본인 확인에 실패했어요');
+    });
   }
 
+  function b64ToU8(base64) {
+    var pad = '='.repeat((4 - base64.length % 4) % 4);
+    var s = (base64 + pad).replace(/-/g, '+').replace(/_/g, '/');
+    var raw = atob(s), out = new Uint8Array(raw.length);
+    for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out;
+  }
+
+  function enablePush() {
+    if (!S.code || !isOwner(S.code)) return;
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+      return toast('이 브라우저는 웹푸시를 지원하지 않아요');
+    }
+    apiCall('GET', '/park/api/push/key').then(function (r) {
+      var d = r.data || {};
+      var key = d.key || d.publicKey || '';
+      if (!r.ok || !key) return toast('서버 알림 설정이 아직 준비되지 않았어요');
+      return navigator.serviceWorker.ready.then(function (reg) {
+        return reg.pushManager.getSubscription().then(function (sub) {
+          if (sub) return sub;
+          return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(key) });
+        });
+      }).then(function (sub) {
+        var json = sub.toJSON ? sub.toJSON() : { endpoint: sub.endpoint, keys: {} };
+        return apiCall('POST', '/park/api/push', {
+          code: S.code, token: DB.owner[S.code] || '', subscription: json
+        });
+      }).then(function (r2) {
+        if (r2 && r2.ok) {
+          if (S.car) { S.car.hasPush = true; if (DB.cars[S.code]) DB.cars[S.code].hasPush = true; save(); }
+          toast('알림을 켰어요');
+          render();
+        } else {
+          toast('알림 등록에 실패했어요. 잠시 후 다시 시도해 주세요');
+        }
+      });
+    }).catch(function () {
+      toast('알림 권한이 꺼져 있어요. 브라우저 설정에서 알림을 허용해 주세요');
+    });
+  }
+
+  /* ───────── 기타 동작 ───────── */
   function saveQuote() {
     var name = $('qName').value.trim();
     var phone = $('qPhone').value.replace(/[^0-9]/g, '');
@@ -779,20 +1110,30 @@
     var a = el.getAttribute('data-act');
     switch (a) {
       case 'open-register': sheetRegister(); break;
-      case 'register-submit': doRegister(); break;
+      case 'claim-submit': doRegister('claim'); break;
+      case 'new-submit': doRegister('new'); break;
+      case 'pick-type': selectCarType(el.getAttribute('data-k'), el); break;
       case 'find-submit': findSubmit(); break;
       case 'preview': openPreview(); break;
       case 'open-code': sheetCode(); break;
+      case 'open-recover': sheetRecover(); break;
+      case 'recover-submit': doRecover(); break;
+      case 'push-on': enablePush(); break;
+      case 'move-now': sendRequest('move', CONTACTS[0].msg); break;
       case 'code-submit':
         var v = ($('cIn').value || '').trim();
         var m = v.match(/(?:q|d)\/([A-Za-z0-9]{4,16})/) || v.match(/\b([A-Za-z0-9]{4,16})\b/);
         if (!m) return toast('QR 번호를 확인해 주세요');
-        openByCode(m[1].toUpperCase(), true); break;
+        openByCode(m[1], true); break;
       case 'contact':
         var k = el.getAttribute('data-k');
-        if (k === 'etc') sheetEtc(); else sendContact(k);
+        if (k === 'etc') sheetEtc();
+        else {
+          var q = CONTACTS.filter(function (x) { return x.k === k; })[0];
+          if (q) sendRequest(q.type, q.msg);
+        }
         break;
-      case 'etc-submit': sendContact('etc', $('eMsg').value); break;
+      case 'etc-submit': sendRequest('note', $('eMsg').value); break;
       case 'open-ai': sheetAI(); break;
       case 'ai-send': sendAI($('chatIn').value); break;
       case 'ai-chip': sendAI(el.getAttribute('data-q')); break;
@@ -802,7 +1143,7 @@
       case 'call': location.href = 'tel:' + el.getAttribute('data-tel'); break;
       case 'need-insurer': toast('보험사를 먼저 선택해 주세요'); break;
       case 'open-mine':
-        S.code = el.getAttribute('data-code'); S.car = DB.cars[S.code] || null; S.loading = false; S.preview = false;
+        S.code = normCode(el.getAttribute('data-code')); S.car = DB.cars[S.code] || null; S.loading = false; S.preview = false;
         try { history.replaceState(null, '', location.pathname + '?code=' + S.code); } catch (err) {}
         loadCar(); window.scrollTo(0, 0); break;
       case 'home':

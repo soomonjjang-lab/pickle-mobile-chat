@@ -1,6 +1,6 @@
 /* 안심주차 서비스워커 — 셸 캐시 + 웹 푸시 표시 (단일 심플 앱) */
-/* v14: 사무실 PC 퀵터널 주소 교체(2026-12-05)에 맞춰 셸 캐시 갱신 */
-var CACHE = 'park-v14';
+/* v15: A안 개편(2026-12-07) — 미등록 QR 등록폼 · 차종 대표 이미지 · 원탭 이동요청 · 웹푸시 */
+var CACHE = 'park-v15';
 var SHELL = ['./', './index.html', './app.css', './app.js', './vendor/qrcode.js', './manifest.json', './img/hero-car.jpg', './img/visitor-car.jpg'];
 
 self.addEventListener('install', function (e) {
