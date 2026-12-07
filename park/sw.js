@@ -1,6 +1,6 @@
 /* 안심주차 서비스워커 — 셸 캐시 + 웹 푸시 표시 (단일 심플 앱) */
-/* v16: A안 개편(2026-12-07) — 푸시 payload {title,body,tag,code,id,type,url} · 알림 탭 시 차주 화면(?view=owner) */
-var CACHE = 'park-v16';
+/* v17: 성공(2xx) 응답만 캐시 — 404를 굳히지 않는다(차종 이미지 추가 전 404 캐시 문제) */
+var CACHE = 'park-v17';
 var SHELL = ['./', './index.html', './app.css', './app.js', './vendor/qrcode.js', './manifest.json', './img/hero-car.jpg', './img/visitor-car.jpg'];
 
 self.addEventListener('install', function (e) {
@@ -20,16 +20,21 @@ self.addEventListener('fetch', function (e) {
   var netFirst = /\/(app\.(css|js)|index\.html)$/.test(u.pathname) || u.pathname.slice(-1) === '/';
   if (netFirst) {
     e.respondWith(fetch(e.request).then(function (res) {
-      var cp = res.clone();
-      caches.open(CACHE).then(function (c) { c.put(e.request, cp); });
+      if (res && res.ok) {
+        var cp = res.clone();
+        caches.open(CACHE).then(function (c) { c.put(e.request, cp); });
+      }
       return res;
     }).catch(function () { return caches.match(e.request).then(function (h) { return h || caches.match('./index.html'); }); }));
     return;
   }
   e.respondWith(caches.match(e.request).then(function (hit) {
-    return hit || fetch(e.request).then(function (res) {
-      var cp = res.clone();
-      caches.open(CACHE).then(function (c) { c.put(e.request, cp); });
+    if (hit) return hit;
+    return fetch(e.request).then(function (res) {
+      if (res && res.ok) {
+        var cp = res.clone();
+        caches.open(CACHE).then(function (c) { c.put(e.request, cp); });
+      }
       return res;
     }).catch(function () { return caches.match('./index.html'); });
   }));
