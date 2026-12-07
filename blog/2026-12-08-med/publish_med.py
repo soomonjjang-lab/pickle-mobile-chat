@@ -19,8 +19,9 @@ def dl(url, path):
         print("DLERR", path, repr(e), flush=True)
         return False
 
-dl(BASE + "/article_med.py", r"C:\Temp\article.py")
+dl(BASE + "/article_med.py?v=2", r"C:\Temp\article.py")
 import article
+print("TAGDEF", json.dumps(article.TAGS, ensure_ascii=True), flush=True)
 
 HERO = r"C:\Temp\med-hero.png"
 CARD = r"C:\Temp\med-card.png"
