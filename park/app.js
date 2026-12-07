@@ -548,10 +548,10 @@
           '<p class="safen mt-6">' + esc(safe) + '</p>' +
           '<button class="btn mint mt-10" data-act="call" data-tel="' + esc(tel) + '">' + ic('phone') + '<span>050 안심번호로 전화</span></button>' +
           '<p class="tiny mt-8" style="color:rgba(255,255,255,.55)">전화가 어려우면 아래 요청 버튼 한 번으로도 알릴 수 있어요.</p>' +
-          '<button class="btn white mt-8" data-act="move-now">' + ic('car') + '<span>🚗 차 빼달라고 요청하기</span></button>'
+          '<button class="btn white mt-8" data-act="move-now"><span>🚗 차 빼달라고 요청하기</span></button>'
         : '<div class="protect mt-12">' + ic('shield') +
           '<div><b>안심연결 보호 중</b><span>차주 실번호는 비공개 · 아래 버튼 한 번이면 바로 전달돼요</span></div></div>' +
-          '<button class="btn primary bigcta mt-12" data-act="move-now">' + ic('car') + '<span>🚗 차 빼달라고 요청하기</span></button>' +
+          '<button class="btn primary bigcta mt-12" data-act="move-now"><span>🚗 차 빼달라고 요청하기</span></button>' +
           '<p class="tiny mt-8" style="color:rgba(255,255,255,.55)">탭 한 번이면 차주 폰으로 요청이 가요. 내 번호는 표시되지 않습니다.</p>') +
       '<div class="two mt-10" style="gap:8px">' +
       '<button class="btn ghost sm" data-act="contact" data-k="scratch" style="width:100%">접촉·스크래치 알림</button>' +
