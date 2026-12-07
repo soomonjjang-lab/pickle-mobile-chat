@@ -10,7 +10,7 @@
 
   var DEFAULT_API = 'https://newer-following-option-boston.trycloudflare.com';
   var SHORT = 'https://b.ddudun.kr';
-  var VERSION = '2026-12-07.4';
+  var VERSION = '2026-12-07.5';
 
   /* ───────── 시리얼 v1 (4번 확정) ───────── */
   var ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';   /* 0·1·I·O·L 제외 31자 */
@@ -109,7 +109,7 @@
   DB.chat = DB.chat || []; DB.out = DB.out || [];
   function save() { try { localStorage.setItem(LSKEY, JSON.stringify(DB)); } catch (e) {} }
 
-  var S = { code: null, car: null, loading: false, offline: false, api: null, apiTried: false, preview: false, carType: 'sedan' };
+  var S = { code: null, car: null, loading: false, offline: false, api: null, apiTried: false, preview: false, carType: 'sedan', side: '' };  /* side: 'q' 앞면(방문자) · 'd' 뒷면(운전석) */
   var PREVIEW_CAR = { code: 'DD7K3M9Z', plate: '12가 3456', insurer: '', status: 'parked', carType: 'sedan', name: '홍길동' };
 
   /* ───────── 유틸 ───────── */
@@ -252,9 +252,10 @@
     var h = (location.hash || '').replace(/^#\/?/, '');
     var hm = h.match(/^(?:q|d)\/([A-Za-z0-9]{4,16})$/);
     var c = q.get('code') || q.get('q') || q.get('d');
-    if (c && /^[A-Za-z0-9]{4,16}$/.test(normCode(c))) S.code = normCode(c);
-    else if (m) S.code = normCode(m[1]);
-    else if (hm) S.code = normCode(hm[1]);
+    S.side = '';
+    if (c && /^[A-Za-z0-9]{4,16}$/.test(normCode(c))) { S.code = normCode(c); S.side = q.get('d') ? 'd' : 'q'; }
+    else if (m) { S.code = normCode(m[1]); S.side = /\/d\//.test(m[0]) ? 'd' : 'q'; }
+    else if (hm) { S.code = normCode(hm[1]); S.side = /^d\//.test(hm[0]) ? 'd' : 'q'; }
     else S.code = null;
     if (q.get('api')) setBase(q.get('api'));
   }
@@ -338,10 +339,10 @@
   function emergencyCard() {
     var mine = ownCar();
     var ins = DB.insurer || (S.car && S.car.insurer) || (mine && mine.insurer) || '';
-    return '<section class="card">' +
+    return '<section class="card" id="emCard" style="scroll-margin-top:70px">' +
       '<div class="block-head"><span class="bi">' + ic('phone') + '</span>' +
-      '<div class="grow"><b class="h-card" style="font-size:15px">내 보험사 24시 긴급출동</b>' +
-      '<p class="cap-sm" style="margin-top:2px">사고·고장·배터리·타이어 — 가입 보험사로 바로</p></div></div>' +
+      '<div class="grow"><b class="h-card" style="font-size:15px">내 보험사 확인하기</b>' +
+      '<p class="cap-sm" style="margin-top:2px">24시 긴급출동 — 사고·고장·배터리·타이어</p></div></div>' +
       '<div class="field" style="margin-bottom:10px"><select id="emIns" data-sel="insurer" aria-label="내 보험사">' +
       '<option value="">보험사를 선택하세요</option>' +
       INSURERS.map(function (x) { return '<option' + (x[0] === ins ? ' selected' : '') + '>' + x[0] + '</option>'; }).join('') +
@@ -357,9 +358,9 @@
   }
   function quoteCard() {
     var mine = ownCar();
-    return '<section class="card">' +
+    return '<section class="card" id="quoteCard" style="scroll-margin-top:70px">' +
       '<div class="block-head"><span class="bi blue">' + ic('doc') + '</span>' +
-      '<div class="grow"><b class="h-card" style="font-size:15px">자동차·운전자 다이렉트 비교견적</b>' +
+      '<div class="grow"><b class="h-card" style="font-size:15px">자동차보험 다이렉트 비교견적</b>' +
       '<p class="cap-sm" style="margin-top:2px">이름·연락처·차량명만 남기면 담당자가 비교해 드려요</p></div></div>' +
       '<div class="field"><input id="qName" placeholder="이름" autocomplete="name" maxlength="20"></div>' +
       '<div class="field"><input id="qPhone" inputmode="tel" placeholder="연락처 010-0000-0000" value="' + esc(mine ? phoneFmt(mine.phone) : '') + '"></div>' +
@@ -405,7 +406,7 @@
       if (r.ok && d.car) {
         var car = d.car;
         DB.cars[car.code] = Object.assign({}, DB.cars[car.code] || {}, car); save();
-        S.code = car.code; S.car = car; S.loading = false; S.offline = false; S.preview = false;
+        S.code = car.code; S.car = car; S.loading = false; S.offline = false; S.preview = false; S.side = '';
         try { history.replaceState(null, '', location.pathname + '?code=' + car.code); } catch (e) {}
         render(); window.scrollTo(0, 0);
         return;
@@ -594,16 +595,23 @@
     var list = reqOf(c.code);
     var unread = list.filter(function (r) { return r.status === 'sent'; }).length;
     return '<section class="card navy">' +
-      '<div class="between"><span class="eyebrow"><i></i>차주 전용 QR</span></div>' +
+      '<div class="between"><span class="eyebrow"><i></i>운전석 QR · 차주 전용</span></div>' +
       '<h2 class="h-card mt-10" style="font-size:20px;color:#fff">' + esc(plateFmt(c.plate)) + '</h2>' +
-      '<p class="tiny mt-6" style="color:rgba(255,255,255,.55)">방문자가 이 QR을 찍으면 이동 요청을 보낼 수 있어요.</p>' +
-      '<div class="qrbox mt-12"><div class="qr" style="background:#fff">' + qrSvg(visitorUrl(c.code)) + '</div>' +
+      '<p class="tiny mt-6" style="color:rgba(255,255,255,.55)">앞면 QR은 방문자 이동 요청 · 이 화면은 내 보험사와 비교견적을 바로 확인하는 곳이에요.</p>' +
+      '<div class="two mt-12" style="gap:8px">' +
+      '<button class="btn xs white" data-act="goto" data-to="emCard" style="width:100%">' + ic('phone') + '내 보험사 확인</button>' +
+      '<button class="btn xs white" data-act="goto" data-to="quoteCard" style="width:100%">' + ic('doc') + '비교견적</button>' +
+      '</div>' +
+      (unread ? '<button class="btn xs white mt-8" data-act="goto" data-to="reqCard" style="width:100%">' + ic('bell') + '새 이동요청 ' + unread + '건 보기</button>' : '') +
+      '<div class="qrbox mt-14"><div class="qr" style="background:#fff">' + qrSvg(visitorUrl(c.code)) + '</div>' +
       '<div class="grow"><p class="cap-sm" style="color:rgba(255,255,255,.7)">방문자가 스캔하는 주소</p>' +
       '<p class="tiny" style="word-break:break-all">' + esc(visitorUrl(c.code)) + '</p>' +
       '<button class="btn xs white mt-10" data-act="copy" data-text="' + esc(visitorUrl(c.code)) + '" style="width:auto">' + ic('copy') + '링크 복사</button>' +
       '</div></div></section>' +
 
-      '<section class="card">' +
+      emergencyCard() + quoteCard() +
+
+      '<section class="card" id="reqCard" style="scroll-margin-top:70px">' +
       '<div class="between" style="margin-bottom:10px"><b style="font-size:14.5px;letter-spacing:-.02em">받은 이동요청</b>' +
       '<span class="tiny">' + (unread ? '새 ' + unread + '건 · ' : '') + list.length + '건</span></div>' +
       pushRow(c) +
@@ -622,7 +630,26 @@
       '<div class="kv"><span>차종</span><b>' + esc(carTypeLabel(c.carType)) + '</b></div>' +
       '<p class="tiny mt-8">실제 연락처는 방문자에게 표시되지 않습니다. 다른 폰에서 열려면 아래 ‘차주 본인 관리’로 본인 확인을 해 주세요.</p>' +
       '</section>' +
-      emergencyCard() + quoteCard() + footer();
+      footer();
+  }
+
+  /* 등록된 QR — 운전석(뒷면) QR을 차주 기기가 아닌 폰으로 열었을 때 */
+  function driverBody() {
+    var c = S.car;
+    return '<section class="card navy">' +
+      '<div class="between"><span class="eyebrow"><i></i>운전석 QR · 차주 전용</span></div>' +
+      '<h2 class="h-card mt-10" style="font-size:20px;color:#fff">' + esc(plateFmt(c.plate)) + '</h2>' +
+      '<p class="tiny mt-6" style="color:rgba(255,255,255,.55)">내 보험사 24시 긴급출동과 자동차보험 다이렉트 비교견적을 여기서 바로 확인해요.</p>' +
+      '<div class="two mt-12" style="gap:8px">' +
+      '<button class="btn xs white" data-act="goto" data-to="emCard" style="width:100%">' + ic('phone') + '내 보험사 확인</button>' +
+      '<button class="btn xs white" data-act="goto" data-to="quoteCard" style="width:100%">' + ic('doc') + '비교견적</button>' +
+      '</div></section>' +
+      emergencyCard() + quoteCard() +
+      '<section class="card flat"><button class="contact" data-act="open-recover" style="border:0;box-shadow:none;padding:2px 0">' +
+      '<span class="ci mint">' + ic('lock') + '</span>' +
+      '<span class="ct"><b>이 차의 차주이신가요?</b><span>본인 확인하면 받은 이동요청·내 QR을 관리할 수 있어요</span></span>' +
+      '<span class="ar">' + ic('arrow') + '</span></button></section>' +
+      footer();
   }
   function reqCard(r) {
     var q = CONTACTS.filter(function (x) { return x.type === r.type; })[0];
@@ -641,7 +668,7 @@
       if (S.loading) body = skeleton();
       else if (!S.car) body = S.offline ? unknownBody() : (isValidParkSerial(S.code) ? registerBody() : invalidCodeBody());
       else if (isOwner(S.code)) body = ownerBody();
-      else body = visitorBody();
+      else body = S.side === 'd' ? driverBody() : visitorBody();
     } else body = homeBody();
     $('app').innerHTML = header() + '<main>' + body + '</main>';
     var ch = $('chatBox'); if (ch) ch.scrollTop = ch.scrollHeight;
@@ -681,7 +708,7 @@
   function openByCode(code, fromSheet) {
     if (fromSheet) closeSheet();
     code = normCode(code);
-    S.code = code; S.car = null; S.loading = false; S.offline = false; S.preview = false;
+    S.code = code; S.car = null; S.loading = false; S.offline = false; S.preview = false; S.side = '';
     try { history.replaceState(null, '', location.pathname + '?code=' + code); } catch (err) {}
     loadCar(); window.scrollTo(0, 0);
   }
@@ -916,7 +943,7 @@
           address: addr, status: 'parked', createdAt: Date.now(), registered: true
         };
         save();
-        S.code = code; S.car = DB.cars[code]; S.loading = false; S.offline = false; S.preview = false;
+        S.code = code; S.car = DB.cars[code]; S.loading = false; S.offline = false; S.preview = false; S.side = '';
         try { history.replaceState(null, '', location.pathname + '?code=' + code); } catch (e) {}
         render(); startPolling();
         sheet(registerDoneHtml(code, addr));
@@ -1101,7 +1128,14 @@
     if (phone.length < 10) return toast('연락처를 확인해 주세요');
     if (!car) return toast('차량명을 입력해 주세요');
     if (!ok) return toast('[필수] 개인정보 동의에 체크해 주세요');
-    pushOut('/park/api/quote', { id: rnd(10).toLowerCase(), name: name, phone: phone, car: car, type: '자동차+운전자', at: Date.now() });
+    var mine = ownCar();          /* 시트(차량번호·차종·QR 시리얼·유입경로) 채우기 */
+    pushOut('/park/api/quote', {
+      id: rnd(10).toLowerCase(), name: name, phone: phone, car: car, type: '자동차+운전자', at: Date.now(),
+      code: S.code || (mine && mine.code) || '',
+      plate: (mine && mine.plate) || '',
+      carType: (mine && mine.carType) ? carTypeKey(mine.carType) : '',
+      source: S.code ? 'park-qr' : 'park-web'
+    });
     sheet('<div style="text-align:center;padding-top:6px">' +
       '<div class="ok-ic" style="background:var(--mint-l);color:var(--mint-d)">' + ic('check') + '</div>' +
       '<h2 style="margin-bottom:6px;font-size:20px;font-weight:800;letter-spacing:-.03em">신청이 접수됐어요</h2>' +
@@ -1172,6 +1206,10 @@
       case 'open-inquiry': sheetInquiry(); break;
       case 'inquiry-submit': saveInquiry(); break;
       case 'quote-submit': saveQuote(); break;
+      case 'goto':
+        var gt = $(el.getAttribute('data-to'));
+        if (gt) { try { gt.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (err) { gt.scrollIntoView(); } }
+        break;
       case 'call': location.href = 'tel:' + el.getAttribute('data-tel'); break;
       case 'need-insurer': toast('보험사를 먼저 선택해 주세요'); break;
       case 'open-mine':
@@ -1179,7 +1217,7 @@
         try { history.replaceState(null, '', location.pathname + '?code=' + S.code); } catch (err) {}
         loadCar(); window.scrollTo(0, 0); break;
       case 'home':
-        S.code = null; S.car = null; S.loading = false; S.offline = false; S.preview = false; stopPolling();
+        S.code = null; S.car = null; S.loading = false; S.offline = false; S.preview = false; S.side = ''; stopPolling();
         try { history.replaceState(null, '', location.pathname); } catch (err) {}
         render(); window.scrollTo(0, 0); break;
       case 'retry': S.apiTried = false; discoverP = null; discover(true).then(loadCar); break;
