@@ -2,7 +2,8 @@
 /* v18: 페이지(index)는 HTTP 캐시를 건너뛰고 매번 원본 확인(no-cache) — 새 app.js 버전이 바로 반영 */
 /* v19: 알림 탭 주소를 항상 이 서비스워커 scope(…/park/) 기준으로 정규화 — 서버가 '/park/?code=…'
          같은 사이트 루트 경로를 보내도 GitHub Pages 하위 경로에서 404가 나지 않게 */
-var CACHE = 'park-v19';
+/* v20: 알림 소리·진동 — silent:false·renotify:true·requireInteraction:true·vibrate [200,100,200] */
+var CACHE = 'park-v20';
 var SHELL = ['./', './index.html', './app.css', './app.js', './vendor/qrcode.js', './manifest.json', './img/hero-car.jpg', './img/visitor-car.jpg'];
 
 self.addEventListener('install', function (e) {
@@ -97,8 +98,10 @@ self.addEventListener('push', function (e) {
     badge: '../icons/icon-192.png',
     tag: d.tag || ('park-' + (d.id || Date.now())),
     renotify: true,
+    silent: false,
+    requireInteraction: true,
     data: { url: pushTarget(d), code: d.code || '', id: d.id || '', type: d.type || '' },
-    vibrate: [80, 40, 80]
+    vibrate: [200, 100, 200]
   }));
 });
 self.addEventListener('notificationclick', function (e) {
@@ -121,6 +124,6 @@ self.addEventListener('notificationclick', function (e) {
 });
 self.addEventListener('message', function (e) {
   if (e.data && e.data.type === 'test') {
-    self.registration.showNotification('안심주차 알림 테스트', { body: '이 알림이 보이면 설정이 정상입니다.', icon: '../icons/icon-192.png' });
+    self.registration.showNotification('안심주차 알림 테스트', { body: '이 알림이 보이면 설정이 정상입니다.', icon: '../icons/icon-192.png', silent: false, vibrate: [200, 100, 200] });
   }
 });

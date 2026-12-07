@@ -10,7 +10,7 @@
 
   var DEFAULT_API = 'https://newer-following-option-boston.trycloudflare.com';
   var SHORT = 'https://b.ddudun.kr';
-  var VERSION = '2026-12-07.2';
+  var VERSION = '2026-12-07.3';
 
   /* ───────── 시리얼 v1 (4번 확정) ───────── */
   var ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';   /* 0·1·I·O·L 제외 31자 */
