@@ -3,8 +3,9 @@
 /* v19: 알림 탭 주소를 항상 이 서비스워커 scope(…/park/) 기준으로 정규화 — 서버가 '/park/?code=…'
          같은 사이트 루트 경로를 보내도 GitHub Pages 하위 경로에서 404가 나지 않게 */
 /* v20: 알림 소리·진동 — silent:false·renotify:true·requireInteraction:true·vibrate [200,100,200] */
+/* v22: 차주 받은 이동요청 개별·전체 삭제 — POST /park/api/request/delete, 기기 숨김+재전송 큐 */
 /* v21: 운전석(/d/) QR 차주 화면 — 내 보험사 확인·다이렉트 비교견적 우선 배치, 비교견적 시트 payload(code·plate·carType·source) */
-var CACHE = 'park-v21';
+var CACHE = 'park-v22';
 var SHELL = ['./', './index.html', './app.css', './app.js', './vendor/qrcode.js', './manifest.json', './img/hero-car.jpg', './img/visitor-car.jpg'];
 
 self.addEventListener('install', function (e) {

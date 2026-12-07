@@ -10,7 +10,7 @@
 
   var DEFAULT_API = 'https://newer-following-option-boston.trycloudflare.com';
   var SHORT = 'https://b.ddudun.kr';
-  var VERSION = '2026-12-07.5';
+  var VERSION = '2026-12-07.6';
 
   /* ───────── 시리얼 v1 (4번 확정) ───────── */
   var ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';   /* 0·1·I·O·L 제외 31자 */
@@ -107,6 +107,7 @@
   var DB = load();
   DB.cars = DB.cars || {}; DB.owner = DB.owner || {}; DB.req = DB.req || [];
   DB.chat = DB.chat || []; DB.out = DB.out || [];
+  DB.del = DB.del || [];   /* 서버 삭제 대기 — {code, id, all, at, n} (삭제한 요청은 목록에서 계속 숨김) */
   function save() { try { localStorage.setItem(LSKEY, JSON.stringify(DB)); } catch (e) {} }
 
   var S = { code: null, car: null, loading: false, offline: false, api: null, apiTried: false, preview: false, carType: 'sedan', side: '' };  /* side: 'q' 앞면(방문자) · 'd' 뒷면(운전석) */
@@ -266,8 +267,17 @@
     return null;
   }
   function reqOf(code) {
-    return DB.req.filter(function (r) { return r.code === code; })
+    return DB.req.filter(function (r) { return r.code === code && !delJobOf(code, r); })
       .sort(function (a, b) { return b.at - a.at; });
+  }
+  /* 이 요청이 삭제 대기(서버 미반영 포함)면 그 job 을 돌려준다 — 목록에서 숨길 기준 */
+  function delJobOf(code, r) {
+    for (var i = 0; i < DB.del.length; i++) {
+      var d = DB.del[i];
+      if (d.code !== code) continue;
+      if (d.all ? r.at <= d.at : (d.id && d.id === r.id)) return d;
+    }
+    return null;
   }
 
   /* ───────── 아이콘 ───────── */
@@ -285,6 +295,7 @@
     copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8.6" y="8.6" width="11.8" height="11.8" rx="2.4"/><path d="M15.4 5.6H6.2a2 2 0 0 0-2 2v9.2"/></svg>',
     send: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.4 3.6 10.6 13.4"/><path d="M20.4 3.6 14 20.4l-3.4-7L3.6 10z"/></svg>',
     x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6.4 6.4l11.2 11.2M17.6 6.4 6.4 17.6"/></svg>',
+    trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.6 6.8h14.8"/><path d="M9.6 6.8V4.9a1.6 1.6 0 0 1 1.6-1.6h1.6a1.6 1.6 0 0 1 1.6 1.6v1.9"/><path d="M6.6 6.8l.9 12.4a1.8 1.8 0 0 0 1.8 1.7h5.4a1.8 1.8 0 0 0 1.8-1.7l.9-12.4"/><path d="M10.4 10.6v6.4M13.6 10.6v6.4"/></svg>',
     lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.6" y="10.2" width="14.8" height="10.2" rx="2.6"/><path d="M8.2 10.2V7.8a3.8 3.8 0 0 1 7.6 0v2.4"/></svg>',
     spark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3.4 1.9 4.9 4.9 1.9-4.9 1.9-1.9 4.9-1.9-4.9L5.2 10.2l4.9-1.9z"/><path d="M18.4 16.4l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>'
   };
@@ -614,6 +625,8 @@
       '<section class="card" id="reqCard" style="scroll-margin-top:70px">' +
       '<div class="between" style="margin-bottom:10px"><b style="font-size:14.5px;letter-spacing:-.02em">받은 이동요청</b>' +
       '<span class="tiny">' + (unread ? '새 ' + unread + '건 · ' : '') + list.length + '건</span></div>' +
+      (list.length ? '<div class="reqbar"><button class="reqdel all' + (armDelAll ? ' armed' : '') + '" data-act="del-all">' +
+        ic('trash') + (armDelAll ? '한 번 더 누르면 전체 삭제' : '전체 삭제') + '</button></div>' : '') +
       pushRow(c) +
       (list.length ? '<p class="cap-sm" style="margin:0 0 10px">방문자에게 답장이 바로 전달되지는 않아요 · 확인 후 차를 이동해 주세요.</p>' +
         list.slice(0, 8).map(reqCard).join('')
@@ -657,6 +670,8 @@
     return '<div class="req ' + (r.status === 'sent' ? 'new' : '') + '">' +
       '<div class="top"><b>' + esc(title) + '</b><time>' + ago(r.at) + '</time></div>' +
       '<p>' + esc(r.msg) + '</p>' +
+      '<div class="reqfoot"><button class="reqdel" data-act="del-one" data-id="' + esc(r.id) + '" aria-label="이 이동요청 삭제">' +
+      ic('trash') + '삭제</button></div>' +
       '</div>';
   }
 
@@ -762,17 +777,93 @@
   }
   function pullInbox() {
     if (!S.code || !isOwner(S.code)) return;
+    flushDel();
     apiCall('GET', '/park/api/inbox?code=' + encodeURIComponent(S.code) + '&token=' + encodeURIComponent(DB.owner[S.code] || ''))
       .then(function (r) {
         if (!r.ok || !r.data || !r.data.requests) return;
         var changed = false, fresh = false;
         r.data.requests.forEach(function (x) {
+          if (delJobOf(S.code, x)) return;      /* 삭제한 요청은 서버가 아직 가지고 있어도 다시 넣지 않는다 */
           var have = DB.req.filter(function (a) { return a.id === x.id; })[0];
           if (!have) { DB.req.push(x); changed = true; if (x.status === 'sent') fresh = true; }
           else if (x.reply && !have.reply) { have.reply = x.reply; changed = true; }
         });
         if (changed) { save(); render(); if (fresh && document.visibilityState === 'visible') beep(); }
       });
+  }
+
+  /* ───────── 받은 이동요청 삭제 (개별·전체) ───────── */
+  var armDelAll = false, armDelAllT = null;
+  function armAllDelete() {
+    armDelAll = true;
+    clearTimeout(armDelAllT);
+    armDelAllT = setTimeout(function () {
+      armDelAll = false;
+      if (S.code && isOwner(S.code)) render();
+    }, 5000);
+    render();
+    toast('전체 삭제를 한 번 더 누르면 지워집니다');
+  }
+  function queueDel(code, id, all) {
+    if (!code || !DB.owner[code]) return null;
+    var job = { code: code, id: all ? '' : String(id || ''), all: !!all, at: Date.now(), n: 0 };
+    if (!all && !job.id) return null;
+    DB.del = DB.del.filter(function (x) { return !(x.code === job.code && x.id === job.id && !!x.all === job.all); });
+    DB.del.push(job);
+    if (DB.del.length > 200) DB.del = DB.del.slice(-200);
+    save();
+    return job;
+  }
+  function pruneReq(job) {
+    DB.req = DB.req.filter(function (r) {
+      if (r.code !== job.code) return true;
+      return job.all ? r.at > job.at : r.id !== job.id;
+    });
+    save();
+  }
+  function dropDel(job) { DB.del = DB.del.filter(function (x) { return x !== job; }); save(); }
+  function sendDel(job) {
+    return apiCall('POST', '/park/api/request/delete', {
+      code: job.code, token: DB.owner[job.code] || '', id: job.id || '', all: !!job.all
+    });
+  }
+  /* 서버에 밀린 삭제를 차례로 보낸다 — 실패/구버전이면 큐에 남겨 다음 폴링에 재시도(최대 40회) */
+  function flushDel() {
+    if (!DB.del.length) return Promise.resolve();
+    var jobs = DB.del.filter(function (j) { return (j.n || 0) < 40; }).slice(0, 10);
+    return jobs.reduce(function (p, job) {
+      return p.then(function () {
+        if (DB.del.indexOf(job) < 0) return;
+        return sendDel(job).then(function (r) {
+          job.n = (job.n || 0) + 1;
+          if (r.ok) {
+            dropDel(job); pruneReq(job);
+            if (S.code === job.code && isOwner(S.code)) render();
+          } else save();
+        });
+      });
+    }, Promise.resolve());
+  }
+  function deleteRequest(id) {
+    if (!S.code || !isOwner(S.code)) return;
+    var job = queueDel(S.code, id, false);
+    if (!job) return;
+    pruneReq(job);
+    render();
+    toast('삭제했어요');
+    flushDel();
+  }
+  function deleteAllRequests() {
+    if (!S.code || !isOwner(S.code)) return;
+    var n = reqOf(S.code).length;
+    if (!n) return;
+    var job = queueDel(S.code, '', true);
+    if (!job) return;
+    pruneReq(job);
+    armDelAll = false; clearTimeout(armDelAllT);
+    render();
+    toast('이동요청 ' + n + '건을 삭제했어요');
+    flushDel();
   }
 
   /* ───────── 시트 ───────── */
@@ -1223,6 +1314,8 @@
       case 'retry': S.apiTried = false; discoverP = null; discover(true).then(loadCar); break;
       case 'status': break;   /* 2026-12-07: 상태 전환 UI 제거(남은 클릭 무시) */
       case 'copy': copyText(el.getAttribute('data-text')); break;
+      case 'del-one': deleteRequest(el.getAttribute('data-id')); break;
+      case 'del-all': if (armDelAll) deleteAllRequests(); else armAllDelete(); break;
       case 'terms':
         var t = $('terms_' + el.getAttribute('data-kind'));
         if (t) t.hidden = !t.hidden;
@@ -1250,7 +1343,7 @@
     parseRoute();
     if (S.code) S.loading = true;
     render();
-    discover().then(function () { flushOut(); });
+    discover().then(function () { flushOut(); flushDel(); });
     if (S.code) loadCar();
     else flushOut();
     /* 웹푸시로 들어온 링크(?view=owner) — 토큰이 없으면 본인 확인을 안내 */

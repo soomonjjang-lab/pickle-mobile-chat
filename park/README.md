@@ -30,7 +30,7 @@ QR 주인은 같은 앱에서 "차주에게 연락하기" 대신 **받은 연락
 - QR에 들어가는 주소: `https://b.ddudun.kr/q/<코드>`
 
 ## API (`/park/api/*`, `pickle-pc-control/pams-relay/park_routes.py`)
-`health` · **`find?plate=`(차량번호로 차주 찾기)** · `car` · `inbox` · `register`(이름·우편주소 포함) · `request`(move/note) · `reply` · `status` · `car-update` · `quote` · `inquiry` · `ask` · `login*` · `push`
+`health` · **`find?plate=`(차량번호로 차주 찾기)** · `car` · `inbox` · `register`(이름·우편주소 포함) · `request`(move/note) · **`request/delete`(차주 받은 요청 개별·전체 삭제)** · `reply` · `status` · `car-update` · `quote` · `inquiry` · `ask` · `login*` · `push`
 서버가 없거나 끊기면 기기(`park.v2`)에 저장해 두고 **연결되면 자동 재전송**합니다.
 
 `/park/api/find` 프라이버시: 정확히 일치하는 차량만, 응답은 `code`·`plate`·`status` 뿐(전화번호·이름·주소·보험사 없음), IP당 1분 20회 제한. 실제 알림은 기존 `/park/api/request` 로 보냅니다.
