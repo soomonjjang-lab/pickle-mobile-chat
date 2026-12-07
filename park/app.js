@@ -54,15 +54,18 @@
     { k: 'compact', t: '경차' },
     { k: 'sedan', t: '세단' },
     { k: 'suv', t: 'SUV' },
-    { k: 'rv', t: 'RV·미니밴' },
-    { k: 'van', t: '승합·밴' },
+    { k: 'rv', t: 'RV·승합' },
+    { k: 'van', t: '밴' },
     { k: 'ev', t: '전기차' },
-    { k: 'import', t: '수입차' },
+    { k: 'coupe', t: '쿠페' },
     { k: 'truck', t: '트럭·상용' }
   ];
+  /* 서버가 예전 키를 보내와도 표준 키로 맞춘다 */
+  var CAR_ALIAS = { minivan: 'rv', mpv: 'rv', import: 'coupe', luxury: 'coupe', wagon: 'sedan', hatchback: 'compact' };
   var CAR_IMG = {};            /* 필요하면 차종 키 → 실제 파일명 별칭 */
   function carTypeKey(k) {
     k = String(k || '').toLowerCase();
+    if (CAR_ALIAS[k]) k = CAR_ALIAS[k];
     for (var i = 0; i < CAR_TYPES.length; i++) if (CAR_TYPES[i].k === k) return k;
     return 'sedan';
   }
@@ -148,6 +151,19 @@
     if (d < 3600000) return Math.floor(d / 60000) + '분 전';
     if (d < 86400000) return Math.floor(d / 3600000) + '시간 전';
     return Math.floor(d / 86400000) + '일 전';
+  }
+  function apiErrMsg(d, fallback) {
+    d = d || {};
+    var map = {
+      code_taken: '이 QR은 다른 차주가 먼저 등록했어요.',
+      plate_taken: '이 차량번호는 이미 다른 QR에 등록되어 있어요.',
+      duplicate_plate: '이 차량번호는 이미 다른 QR에 등록되어 있어요.',
+      bad_serial: 'QR 코드 형식이 올바르지 않아요.',
+      not_issued: '아직 발급되지 않은 QR 코드예요.',
+      unregistered: '아직 차주 등록 전인 QR이에요.',
+      not_owner: '차주 본인 확인이 필요해요.'
+    };
+    return map[d.error] || d.message || fallback || '잠시 후 다시 시도해 주세요';
   }
   function toast(msg) {
     var t = $('toast'); t.textContent = msg; t.classList.add('on');
@@ -730,7 +746,7 @@
   function sheetCode() {
     sheet('<div class="sheet-head"><div><h2>QR 번호로 열기</h2>' +
       '<p class="cap">스티커에 적힌 번호나 링크를 붙여넣으세요.</p></div>' + sheetX() + '</div>' +
-      '<div class="field"><input id="cIn" placeholder="예) DD7K3M9Z 또는 b.ddudun.kr/q/DD7K3M9Z" maxlength="80"></div>' +
+      '<div class="field"><input id="cIn" placeholder="DD7K3M9Z" maxlength="8" autocapitalize="characters" autocomplete="off"></div>' +
       '<button class="btn primary" data-act="code-submit">열기</button>');
   }
 
@@ -875,15 +891,16 @@
         return;
       }
       if (btn) { btn.disabled = false; btn.textContent = label; }
-      if (r.status === 409 && d.error === 'plate_taken') { sheet(takenHtml('plate')); return; }
+      if (r.status === 409 && (d.error === 'plate_taken' || d.error === 'duplicate_plate')) { sheet(takenHtml('plate')); return; }
       if (r.status === 409) {
         sheet(takenHtml('code'));
         S.car = null; loadCar();       /* 누가 먼저 등록했으면 그 차량 화면으로 */
         return;
       }
+      if (r.status === 400 && (d.error === 'bad_serial' || d.error === 'not_issued')) { toast(apiErrMsg(d)); return; }
       if (r.status === 404 && d.error === 'unknown_api') { toast('서버 업데이트가 필요해요. 잠시 후 다시 시도해 주세요'); return; }
       if (r.offline) { toast('서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요'); return; }
-      toast(d.message || '등록에 실패했어요. 잠시 후 다시 시도해 주세요');
+      toast(apiErrMsg(d, '등록에 실패했어요. 잠시 후 다시 시도해 주세요'));
     });
   }
 
@@ -943,7 +960,7 @@
         });
       }
       if (r.status === 429) return toast(d.message || '잠시 후 다시 시도해 주세요');
-      if (r.status === 404) return toast(d.message || '아직 등록된 차량이 아니에요');
+      if (r.status === 404) return toast(apiErrMsg(d, '아직 등록된 차량이 아니에요'));
       if (r.offline) return sentQueued(type, msg);
       toast(d.message || '전송에 실패했어요. 잠시 후 다시 시도해 주세요');
     });
@@ -999,7 +1016,7 @@
       if (r.status === 404 && d.error === 'unknown_api') return toast('서버 업데이트가 필요해요. 잠시 후 다시 시도해 주세요');
       if (r.offline) return toast('서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요');
       if (r.status === 403 || r.status === 404) return toast(d.message || '입력한 정보가 등록 정보와 일치하지 않아요');
-      toast(d.message || '본인 확인에 실패했어요');
+      toast(apiErrMsg(d, '본인 확인에 실패했어요'));
     });
   }
 
