@@ -160,6 +160,9 @@
       duplicate_plate: '이 차량번호는 이미 다른 QR에 등록되어 있어요.',
       bad_serial: 'QR 코드 형식이 올바르지 않아요.',
       not_issued: '아직 발급되지 않은 QR 코드예요.',
+      no_match: '입력한 정보가 등록 정보와 일치하지 않아요.',
+      bad_pin: 'PIN 4자리가 맞지 않아요.',
+      bad_input: '입력한 정보를 다시 확인해 주세요.',
       unregistered: '아직 차주 등록 전인 QR이에요.',
       not_owner: '차주 본인 확인이 필요해요.'
     };
@@ -539,24 +542,34 @@
 
   function contactCard(c) {
     var safe = c.safeNumber ? String(c.safeNumber) : '';
-    var tel = digits(safe);
+    var safeTel = digits(safe);
+    var pubTel = (c.phonePublic && c.tel) ? digits(c.tel) : '';
+    var numbers = '';
+    if (safe) {
+      numbers = '<p class="cap-sm mt-12" style="color:rgba(255,255,255,.7)">안심번호(050)</p>' +
+        '<p class="safen mt-6">' + esc(safe) + '</p>' +
+        '<button class="btn mint mt-10" data-act="call" data-tel="' + esc(safeTel) + '">' + ic('phone') + '<span>050 안심번호로 전화</span></button>' +
+        '<p class="tiny mt-8" style="color:rgba(255,255,255,.55)">전화가 어려우면 아래 요청 버튼 한 번으로도 알릴 수 있어요.</p>' +
+        '<button class="btn white mt-8" data-act="move-now"><span>🚗 차 빼달라고 요청하기</span></button>';
+    } else if (pubTel) {
+      numbers = '<p class="cap-sm mt-12" style="color:rgba(255,255,255,.7)">차주 연락처 (차주가 공개)</p>' +
+        '<p class="safen mt-6">' + esc(phoneFmt(pubTel)) + '</p>' +
+        '<button class="btn mint mt-10" data-act="call" data-tel="' + esc(pubTel) + '">' + ic('phone') + '<span>전화 걸기</span></button>' +
+        '<button class="btn white mt-8" data-act="move-now"><span>🚗 차 빼달라고 요청하기</span></button>';
+    } else {
+      numbers = '<div class="protect mt-12">' + ic('shield') +
+        '<div><b>안심연결 보호 중</b><span>차주 실번호는 비공개 · 아래 버튼 한 번이면 바로 전달돼요</span></div></div>' +
+        '<button class="btn primary bigcta mt-12" data-act="move-now"><span>🚗 차 빼달라고 요청하기</span></button>' +
+        '<p class="tiny mt-8" style="color:rgba(255,255,255,.55)">탭 한 번이면 차주 폰으로 요청이 가요. 내 번호는 표시되지 않습니다.</p>';
+    }
     return '<section class="card navy">' +
       '<div class="between"><span class="eyebrow"><i></i>차주에게 연락</span>' +
       '<span class="tiny" style="color:rgba(255,255,255,.5)">' + ic('lock') + ' 실번호 비공개</span></div>' +
-      (safe
-        ? '<p class="cap-sm mt-12" style="color:rgba(255,255,255,.7)">안심번호(050)</p>' +
-          '<p class="safen mt-6">' + esc(safe) + '</p>' +
-          '<button class="btn mint mt-10" data-act="call" data-tel="' + esc(tel) + '">' + ic('phone') + '<span>050 안심번호로 전화</span></button>' +
-          '<p class="tiny mt-8" style="color:rgba(255,255,255,.55)">전화가 어려우면 아래 요청 버튼 한 번으로도 알릴 수 있어요.</p>' +
-          '<button class="btn white mt-8" data-act="move-now"><span>🚗 차 빼달라고 요청하기</span></button>'
-        : '<div class="protect mt-12">' + ic('shield') +
-          '<div><b>안심연결 보호 중</b><span>차주 실번호는 비공개 · 아래 버튼 한 번이면 바로 전달돼요</span></div></div>' +
-          '<button class="btn primary bigcta mt-12" data-act="move-now"><span>🚗 차 빼달라고 요청하기</span></button>' +
-          '<p class="tiny mt-8" style="color:rgba(255,255,255,.55)">탭 한 번이면 차주 폰으로 요청이 가요. 내 번호는 표시되지 않습니다.</p>') +
+      numbers +
       '<div class="two mt-10" style="gap:8px">' +
       '<button class="btn ghost sm" data-act="contact" data-k="scratch" style="width:100%">접촉·스크래치 알림</button>' +
       '<button class="btn ghost sm" data-act="contact" data-k="etc" style="width:100%">기타 문의</button></div>' +
-      (safe ? '' : '<p class="tiny mt-10" style="color:rgba(255,255,255,.45)">차주가 050 안심번호를 등록하면 여기에 전화 버튼이 나타납니다.</p>') +
+      (safe || pubTel ? '' : '<p class="tiny mt-10" style="color:rgba(255,255,255,.45)">차주가 050 안심번호를 등록하면 여기에 전화 버튼이 나타납니다.</p>') +
       '</section>';
   }
 
@@ -683,6 +696,7 @@
       if (S.car) S.carType = carTypeKey(S.car.carType);
       render();
       startPolling();
+      refreshPushState();
     });
   }
   function openByCode(code, fromSheet) {
@@ -691,6 +705,19 @@
     S.code = code; S.car = null; S.loading = false; S.offline = false; S.preview = false;
     try { history.replaceState(null, '', location.pathname + '?code=' + code); } catch (err) {}
     loadCar(); window.scrollTo(0, 0);
+  }
+  function refreshPushState() {
+    if (!S.code || !isOwner(S.code) || !S.car) return;
+    apiCall('GET', '/park/api/push/status?code=' + encodeURIComponent(S.code) + '&token=' + encodeURIComponent(DB.owner[S.code] || ''))
+      .then(function (r) {
+        var d = r.data || {};
+        var on = !!(r.ok && (d.count > 0 || d.hasPush));
+        if (S.car && !!S.car.hasPush !== on) {
+          S.car.hasPush = on;
+          if (DB.cars[S.code]) DB.cars[S.code].hasPush = on;
+          save(); render();
+        }
+      });
   }
   var pollTimer = null;
   function startPolling() {
@@ -866,8 +893,9 @@
     var token = tok();
     var carType = carTypeKey(S.carType);
     var body = {
-      code: code, token: token, plate: plateRaw, phone: phone, name: name, owner_name: name,
-      carType: carType, safeNumber: safe || '', insurer: ins, address: addr
+      code: code, token: token, plate: plateRaw, phone: phone,
+      owner_name: name, carType: carType, carColor: '', safeNumber: safe || '',
+      insurer: ins, address: addr, phonePublic: false
     };
     if (pin) { body.pin = pin; body.pin4 = pin; }   /* 서버 필드명 pin/pin4 둘 다 대응 */
 
@@ -1033,9 +1061,9 @@
     if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
       return toast('이 브라우저는 웹푸시를 지원하지 않아요');
     }
-    apiCall('GET', '/park/api/push/key').then(function (r) {
+    apiCall('GET', '/park/api/push/vapid-key').then(function (r) {
       var d = r.data || {};
-      var key = d.key || d.publicKey || '';
+      var key = d.publicKey || d.key || '';
       if (!r.ok || !key) return toast('서버 알림 설정이 아직 준비되지 않았어요');
       return navigator.serviceWorker.ready.then(function (reg) {
         return reg.pushManager.getSubscription().then(function (sub) {
@@ -1044,9 +1072,7 @@
         });
       }).then(function (sub) {
         var json = sub.toJSON ? sub.toJSON() : { endpoint: sub.endpoint, keys: {} };
-        return apiCall('POST', '/park/api/push', {
-          code: S.code, token: DB.owner[S.code] || '', subscription: json
-        });
+        return apiCall('POST', '/park/api/push', { code: S.code, subscription: json });
       }).then(function (r2) {
         if (r2 && r2.ok) {
           if (S.car) { S.car.hasPush = true; if (DB.cars[S.code]) DB.cars[S.code].hasPush = true; save(); }
@@ -1201,6 +1227,12 @@
     discover().then(function () { flushOut(); });
     if (S.code) loadCar();
     else flushOut();
+    /* 웹푸시로 들어온 링크(?view=owner) — 토큰이 없으면 본인 확인을 안내 */
+    if (S.code && new URLSearchParams(location.search).get('view') === 'owner' && !isOwner(S.code)) {
+      setTimeout(function () {
+        if (!isOwner(S.code)) sheetRecover();
+      }, 1200);
+    }
   }
   document.addEventListener('DOMContentLoaded', function () {
     boot();

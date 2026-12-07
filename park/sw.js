@@ -1,6 +1,6 @@
 /* 안심주차 서비스워커 — 셸 캐시 + 웹 푸시 표시 (단일 심플 앱) */
-/* v15: A안 개편(2026-12-07) — 미등록 QR 등록폼 · 차종 대표 이미지 · 원탭 이동요청 · 웹푸시 */
-var CACHE = 'park-v15';
+/* v16: A안 개편(2026-12-07) — 푸시 payload {title,body,tag,code,id,type,url} · 알림 탭 시 차주 화면(?view=owner) */
+var CACHE = 'park-v16';
 var SHELL = ['./', './index.html', './app.css', './app.js', './vendor/qrcode.js', './manifest.json', './img/hero-car.jpg', './img/visitor-car.jpg'];
 
 self.addEventListener('install', function (e) {
@@ -34,23 +34,42 @@ self.addEventListener('fetch', function (e) {
     }).catch(function () { return caches.match('./index.html'); });
   }));
 });
-/* 웹 푸시 (서버가 VAPID로 보낼 때) */
+
+/* ───────── 웹 푸시 (서버 payload: {title, body, tag, code, id, type, url, at}) ───────── */
+function pushTarget(d) {
+  var base = self.registration.scope;             /* …/park/ */
+  if (d && d.url) { try { return new URL(d.url, base).href; } catch (e1) {} }
+  if (d && d.code) return base + '?code=' + encodeURIComponent(d.code) + '&view=owner';
+  return base;
+}
 self.addEventListener('push', function (e) {
   var d = {};
   try { d = e.data ? e.data.json() : {}; } catch (err) { d = { body: e.data && e.data.text() }; }
-  e.waitUntil(self.registration.showNotification(d.title || '안심주차', {
-    body: d.body || '새로운 연락이 도착했습니다.',
+  var title = d.title || '안심주차';
+  var body = d.body || (d.type === 'move' ? '차주님, 차량 이동 요청이 도착했어요.' : '새로운 연락이 도착했습니다.');
+  e.waitUntil(self.registration.showNotification(title, {
+    body: body,
     icon: '../icons/icon-192.png',
     badge: '../icons/icon-192.png',
-    data: { url: d.url || './' },
+    tag: d.tag || ('park-' + (d.id || Date.now())),
+    renotify: true,
+    data: { url: pushTarget(d), code: d.code || '', id: d.id || '', type: d.type || '' },
     vibrate: [80, 40, 80]
   }));
 });
 self.addEventListener('notificationclick', function (e) {
   e.notification.close();
-  var url = (e.notification.data && e.notification.data.url) || './';
+  var url = (e.notification.data && e.notification.data.url) || self.registration.scope;
   e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
-    for (var i = 0; i < list.length; i++) { if (list[i].url.indexOf('/park/') >= 0) return list[i].focus(); }
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].url.indexOf('/park/') >= 0) {
+        var win = list[i];
+        return win.focus().then(function () {
+          if (url && win.navigate && win.url !== url) return win.navigate(url).catch(function () {});
+          return win;
+        });
+      }
+    }
     return clients.openWindow(url);
   }));
 });
