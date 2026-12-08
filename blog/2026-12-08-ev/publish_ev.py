@@ -179,11 +179,59 @@ with sync_playwright() as p:
             print("LASTHTML", json.dumps(html_last, ensure_ascii=True)[:300], flush=True)
             linked = "energyv.or.kr" in html_last and ("data-href" in html_last or "se-link" in html_last or "<a" in html_last)
     print("LINKED", linked, flush=True)
+
+    def overlay_state(pg):
+        return pg.evaluate("""() => ({help: document.querySelectorAll('h1.se-help-title').length,
+            dim: document.querySelectorAll('.container__O3PGu').length})""")
+
+    def clear_overlays(pg, why=""):
+        st = overlay_state(pg)
+        print("OVERLAY", why, json.dumps(st, ensure_ascii=True), flush=True)
+        if not st["help"] and not st["dim"]:
+            return True
+        try:
+            pg.keyboard.press("Escape")
+            pg.wait_for_timeout(700)
+        except Exception:
+            pass
+        for sel in ["button[aria-label*='닫기']", "button[class*=close]", ".se-help-close",
+                    "button:has-text('닫기')", "button:has-text('확인')"]:
+            loc = pg.locator(sel)
+            if loc.count():
+                try:
+                    if loc.first.is_visible():
+                        loc.first.click(timeout=3000)
+                        print("OVERLAY_CLICK", sel, flush=True)
+                        pg.wait_for_timeout(800)
+                except Exception:
+                    pass
+            if not overlay_state(pg)["help"]:
+                break
+        st = overlay_state(pg)
+        if st["help"] or st["dim"]:
+            try:
+                pg.evaluate("""() => { document.querySelectorAll('h1.se-help-title').forEach(h => {
+                    let p = h.closest('div[class*=container]'); if (p) p.remove(); });
+                    document.querySelectorAll('.container__O3PGu').forEach(e => e.remove()); }""")
+                print("OVERLAY_REMOVED_JS", flush=True)
+                pg.wait_for_timeout(600)
+            except Exception as e:
+                print("OVERLAY_JSERR", repr(e), flush=True)
+        st = overlay_state(pg)
+        print("OVERLAY_AFTER", why, json.dumps(st, ensure_ascii=True), flush=True)
+        return not st["help"] and not st["dim"]
+
+    clear_overlays(pg, "pre_publish")
     try:
         pg.screenshot(path=r"C:\Temp\ev_body.jpg", quality=50, type="jpeg", timeout=8000)
     except Exception as e:
         print("SHOTERR body", repr(e), flush=True)
-    pg.click("button[class*=publish_btn]")
+    try:
+        pg.click("button[class*=publish_btn]", timeout=15000)
+    except Exception as e:
+        print("PUBBTN_RETRY", repr(e)[:200], flush=True)
+        clear_overlays(pg, "retry_publish")
+        pg.click("button[class*=publish_btn]", timeout=20000)
     pg.wait_for_timeout(2500)
     cat_btn = pg.locator("button[class*=selectbox_button]").first
     print("CATBTN", cat_btn.count(), json.dumps(cat_btn.inner_text() if cat_btn.count() else "", ensure_ascii=True), flush=True)
