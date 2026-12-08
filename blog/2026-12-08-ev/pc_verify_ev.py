@@ -1,15 +1,12 @@
 # -*- coding: utf-8 -*-
-import json, base64, sys
+import json, sys
+sys.path.insert(0, r"C:\Temp")
 from playwright.sync_api import sync_playwright
+import article
 
-LOGN = "224508862283"
-
-
-def out(o):
-    print("===BEGIN===")
-    print(base64.b64encode(json.dumps(o, ensure_ascii=False).encode("utf-8")).decode())
-    print("===END===")
-
+LOGN = sys.argv[1] if len(sys.argv) > 1 else "224508862283"
+HEADS = [v.strip() for k, v in article.ITEMS if k == "h"]
+TEXTS = [v for k, v in article.ITEMS if k != "img"]
 
 R = {}
 try:
@@ -21,16 +18,24 @@ try:
         try:
             pg.goto("https://m.blog.naver.com/aokaij/" + LOGN, wait_until="domcontentloaded", timeout=60000)
             pg.wait_for_timeout(7000)
-            R["url"] = pg.url
-            R["title"] = pg.evaluate("() => (document.querySelector('.se-title-text')||{}).innerText || (document.querySelector('title')||{}).innerText || ''")
-            R["paras"] = pg.evaluate("""() => [...document.querySelectorAll('.se-main-container .se-text-paragraph')].map(p => ({
+            R["title"] = pg.evaluate("() => (document.querySelector('.se-title-text')||{}).innerText || ''")
+            paras = pg.evaluate("""() => [...document.querySelectorAll('.se-main-container .se-text-paragraph')].map(p => ({
                 t: (p.innerText||'').replace(/\\u200b/g,'').trim(),
                 b: !!p.querySelector('b,strong')
             }))""")
+            body = pg.evaluate("() => { const m=document.querySelector('.se-main-container'); return m ? m.innerText : '' }")
+            R["paras"] = len(paras)
+            R["bodylen"] = len(body)
             R["images"] = pg.evaluate("() => document.querySelectorAll('.se-main-container .se-component.se-image').length")
             R["links"] = pg.evaluate("""() => [...document.querySelectorAll('.se-main-container a')].map(a => a.getAttribute('href')||'').filter(h => h.indexOf('http') === 0)""")
-            R["bodylen"] = pg.evaluate("() => { const m=document.querySelector('.se-main-container'); return m ? m.innerText.length : 0 }")
-            R["tags"] = pg.evaluate("""() => [...document.querySelectorAll('.post_tag a, .wrap_tag a, a[href*="tagName"]')].map(a => (a.innerText||'').trim()).filter(Boolean)""")
+            flat = body.replace("\u200b", "").replace("\n", " ")
+            R["missing"] = [t[:20] for t in TEXTS if t.replace("\n", " ")[:30] not in flat]
+            got_heads = [x["t"] for x in paras if x["b"]]
+            exp = set(HEADS)
+            R["bold_count"] = len(got_heads)
+            R["bold_not_heading"] = [t[:20] for t in got_heads if t not in exp]
+            R["heading_not_bold"] = [t[:20] for t in HEADS if t not in got_heads]
+            R["tag_chips"] = pg.evaluate("""() => [...document.querySelectorAll('.post_tag a, .wrap_tag a')].map(a => (a.innerText||'').trim()).length""")
         except Exception as e:
             R["err"] = str(e)[:300]
         try:
@@ -40,4 +45,4 @@ try:
             pass
 except Exception as e:
     R["error"] = str(e)[:300]
-out(R)
+print("VERIFY_JSON " + json.dumps(R, ensure_ascii=True))
