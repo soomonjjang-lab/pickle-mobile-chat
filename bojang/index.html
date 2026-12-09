@@ -193,7 +193,7 @@
       <div class="field" id="codefield">
         <label class="fl" for="agent_code">KB 취급자코드</label>
         <input id="agent_code" type="text" inputmode="numeric" placeholder="예: 1234567" maxlength="7" autocomplete="off" autocapitalize="off" spellcheck="false">
-        <div class="hint">KB스마트비서 아이디에서 <b>r을 뺀 숫자 7자리</b>입니다. (예: r4523312 &rarr; 4523312 · 본인 코드면 1회, 타 설계사 코드면 본인 코드로 한 번 더 접수합니다)</div>
+        <div class="hint">KB스마트비서 아이디에서 <b>r을 뺀 숫자 7자리</b>입니다. (본인 코드면 1회, 타 설계사 코드면 본인 코드로 한 번 더 접수합니다)</div>
         <div class="bad" id="codebad">숫자 7자리로 입력해 주세요.</div>
       </div>
 
@@ -266,8 +266,8 @@
       </div>
       <div class="field">
         <label class="fl" for="mz_code">메리츠 취급자코드</label>
-        <input id="mz_code" type="text" inputmode="numeric" value="725053368" maxlength="9" autocomplete="off" autocapitalize="off" spellcheck="false">
-        <div class="hint">메리츠 취급자코드 <b>숫자 9자리</b>입니다. (KB 취급자코드와 다릅니다)</div>
+        <input id="mz_code" type="text" inputmode="numeric" value="" placeholder="숫자 9자리" maxlength="9" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <div class="hint">메리츠 취급자코드 <b>숫자 9자리</b>입니다. (KB 취급자코드와 다릅니다) 링크에 지정되어 있으면 자동으로 채워지고, 비어 있으면 직접 입력해 주세요.</div>
         <div class="bad" id="mz_codebad">취급자코드를 숫자 9자리로 입력해 주세요.</div>
       </div>
       <div class="field" id="mz_faxfield">
@@ -789,7 +789,7 @@
       stopPoll();
       var gd = j.godeung || {};
       var parts = [];
-      if(gd.passes >= 2){ parts.push('본인 코드(4523312) 서류와 입력한 취급자코드 서류를 각각 만들었습니다.'); }
+      if(gd.passes >= 2){ parts.push('본인 코드 서류와 입력한 취급자코드 서류를 각각 만들었습니다.'); }
       parts.push(gd.signed ? '서명까지 마쳤습니다.' : '서명 확인이 필요합니다.');
       $('gdonemsg').textContent = parts.join(' ');
       show('view-gdone');
@@ -810,7 +810,8 @@
       stopPoll(); stopSlowPoll();
       // 신규 PC bojang_server /status 는 j.fallback_offer(reason·message·yes_label·no_label·parts·queue_note)를,
       // 구버전은 j.fallback 을 내려준다. 둘을 한 모양으로 정규화해 아래에서 한 번에 읽는다.
-      kbFail = { code: j.code || '', msg: j.msg || '', fallback: kbOfferOf(j), mode: j.mode || '' };   // j.fallback || j.fallback_offer || null 수용
+      kbFail = { code: j.code || '', msg: j.msg || '', fallback: kbOfferOf(j), mode: j.mode || '',
+                 meritz_code: j.meritz_code || j.mz_code || '' };   // j.fallback || j.fallback_offer || null 수용
       if(kbCanFallback(kbFail)){ renderKbFail(); show('view-kbfail'); return; }
       $('errmsg').textContent = errText(j.code, j.msg);
       show('view-err');
@@ -1019,7 +1020,8 @@
     LOGIN_REQUIRED:1, BAD_AGENT_CODE:1, WORKER_SILENT:1 };
   var KB_MSG_2M = /2\s*개월/;
   var KB_OFFER_KEYS = ['reason','message','yes_label','no_label','parts','parts_label','default_parts',
-                       'queue_note','issue_url','mtoken','available','meritz'];
+                       'queue_note','issue_url','mtoken','available','meritz',
+                       'agent_code','meritz_code','mz_code','designer_code','code'];
 
   // fallback_offer(신규) / fallback(구버전) → 하나의 객체. 신규 값이 있으면 그 값이 우선.
   function kbOfferOf(j){
@@ -1188,6 +1190,20 @@
   }
   function mzNameOk(){ return $('mz_name').value.trim().length > 0; }
   function mzCodeOk(){ return /^\d{9}$/.test(digits($('mz_code').value)); }
+  // KB→메리츠 전환: 서버(fallback_offer 등)가 메리츠 취급자코드를 주면 채우고,
+  // 없으면 빈칸으로 두어 설계사가 직접 입력한다 — 특정 설계사 코드를 기본값으로 박지 않는다 (범용, 2026-12-09)
+  function mzCodeFromOffer(o){
+    var cands = [];
+    if(o){ cands.push(o.meritz_code, o.mz_code, o.agent_code, o.designer_code, o.code); }
+    if(kbFail){ cands.push(kbFail.meritz_code); }
+    for(var i = 0; i < cands.length; i++){
+      var raw = String(cands[i] == null ? '' : cands[i]);
+      if(/^\d{9}$/.test(raw)) return raw;
+      var dg = digits(raw);
+      if(!/[A-Za-z]/.test(raw) && /^\d{9}$/.test(dg)) return dg;
+    }
+    return '';
+  }
   function mzFaxOk(){ return digits($('mz_fax').value).length >= 8; }
   function mzValidate(bad){
     var rr = digits($('mz_rrn').value);
@@ -1209,7 +1225,7 @@
     var opMode = kbOfferedMode(o);
     $('mz_name').value = f.name || '';
     $('mz_rrn').value = fmt(f.rrn || '');
-    $('mz_code').value = '725053368';
+    $('mz_code').value = mzCodeFromOffer(o);
     $('mz_fax').value = '0505-048-1000';
     $('mz_consent').checked = false;
     setMzMode(opMode || ((m === 'existing' || m === 'bojang') ? 'bojang'

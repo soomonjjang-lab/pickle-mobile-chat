@@ -40,10 +40,11 @@
   .agree input{margin:3px 0 0;width:18px;height:18px;accent-color:var(--mz)}
   .agree p{margin:0;font-size:12.5px;line-height:1.55;color:#4a4a52}
   .agree b{color:var(--ink)}
-  .dry{display:flex;gap:10px;align-items:flex-start;background:#fbfbfd;border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 16px}
-  .dry input{margin:3px 0 0;width:18px;height:18px;accent-color:var(--mz)}
-  .dry p{margin:0;font-size:12.5px;line-height:1.55;color:#5a5a62}
-  .dry b{color:var(--ink)}
+  .info{width:54px;height:54px;margin:6px auto 14px;border-radius:50%;background:#FDF2F2;color:var(--mz);
+    font-size:26px;line-height:54px;font-weight:700;text-align:center}
+  .now{margin:14px 0 0;background:#FDF2F2;border:1px solid #f6dede;border-radius:12px;padding:12px 14px;
+    font-size:12.5px;color:#4a4a52;line-height:1.6;text-align:left}
+  .now b{color:var(--mz)}
   button.go{width:100%;height:52px;border:0;border-radius:14px;background:var(--mz);color:#fff;
     font-size:16px;font-weight:700;letter-spacing:-.01em;cursor:pointer}
   button.go:disabled{background:#e3b6b6;cursor:default}
@@ -125,7 +126,7 @@
   <!-- 이미 사용한 링크 -->
   <div id="view-used" class="card hide">
     <h1>이미 사용이 끝난 링크입니다</h1>
-    <p class="lead">이 링크로는 팩스 발송까지 마쳤습니다.<br><b>새 링크를 요청해 주세요.</b></p>
+    <p class="lead">이 링크로는 이미 진행을 마쳤습니다.<br><b>새 링크를 요청해 주세요.</b></p>
   </div>
 
   <!-- 연결 확인 중 -->
@@ -153,7 +154,11 @@
       </div>
       <div class="field">
         <label class="fl" for="designer">설계사 성함</label>
-        <input id="designer" type="text" value="" placeholder="링크를 발급한 설계사" readonly>
+        <input id="designer" type="text" value="" placeholder="설계사 성함" maxlength="20" autocomplete="off">
+        <div class="hint">링크에 설계사가 지정되어 있으면 자동으로 채워집니다. 비어 있으면 직접 입력해 주세요.</div>
+      </div>
+      <div class="field mzhide" id="f-needagent">
+        <div class="hint" style="margin:0;color:#b4451f;font-weight:700">취급자코드와 설계사 이름을 입력해 주세요. 입력한 정보로 동의서가 발행됩니다.</div>
       </div>
       <div class="field">
         <label class="fl" for="name">고객 이름</label>
@@ -170,6 +175,17 @@
         <div class="hint">13자리 모두 입력해 주세요. 동명이인 구분과 전산 접수 목적에만 사용하며 서버에 저장하지 않습니다.</div>
         <div class="warnline">주민등록번호를 정확히 입력하지 않으면 전산 접수가 되지 않습니다.</div>
         <div class="bad" id="rrnbad">주민등록번호 13자리를 정확히 입력해 주세요.</div>
+      </div>
+      <!-- 일회용 비밀번호: 보장분석 PDF를 받는 진행(고등+보장분석 · 보장분석만)에서만 필요 -->
+      <div class="field" id="f-pin">
+        <label class="fl" for="pin">일회용 비밀번호 (숫자 4~6자리)</label>
+        <div class="box">
+          <input id="pin" class="masked" type="text" inputmode="numeric" placeholder="예: 1234"
+                 maxlength="6" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <button id="pinpeek" class="peek" type="button" aria-label="일회용 비밀번호 보기">보기</button>
+        </div>
+        <div class="hint">리포트를 열 때 쓸 비밀번호 4자리를 직접 정해 주세요. 이 화면을 닫으면 다시 볼 수 없습니다.</div>
+        <div class="bad" id="pinbad">숫자 4~6자리로 정해 주세요.</div>
       </div>
       <div class="field">
         <label class="fl" for="code">취급자코드</label>
@@ -199,15 +215,12 @@
         <label class="fl" for="insurer">보험사</label>
         <input id="insurer" type="text" value="메리츠화재" readonly>
       </div>
-      <div class="dry" id="f-dry">
-        <input id="dry" type="checkbox">
-        <p><b>드라이런(테스트)</b><br>체크하면 <b>팩스를 보내지 않고</b> 동의서 PDF·서명·보장분석까지만 확인합니다. 기본은 꺼짐 = 실제 발송입니다.</p>
-      </div>
       <label class="agree">
         <input id="consent" type="checkbox">
         <p id="consent-p"><b>가입설계동의 및 보장분석 진행 동의</b><br>
         위 고객의 <b>메리츠화재 가입설계동의(고등) 서류</b>를 만들어 접수하고, 같은 취급자코드로 <b>보장분석</b>을 조회합니다.
-        입력한 주민등록번호는 동명이인 확인과 이 접수 목적에만 사용하고 <b>접수 후 즉시 파기</b>합니다.</p>
+        입력한 주민등록번호는 동명이인 확인과 이 접수 목적에만 사용하고 <b>접수 후 즉시 파기</b>합니다.
+        보장분석 PDF는 정한 <b>일회용 비밀번호</b>로 이 링크에서 내려받습니다.</p>
       </label>
       <button id="go" class="go" type="submit" disabled>실행</button>
     </form>
@@ -237,9 +250,43 @@
       <p class="lead" id="donemsg" style="text-align:left"></p>
       <div id="donesum" style="text-align:left;margin-top:8px"></div>
       <ul class="steps" id="steps-done" style="margin-top:12px;text-align:left"></ul>
-      <button class="go hide" id="btn-live" style="margin-top:14px">실제 발송으로 다시 실행</button>
+      <div id="dlwrap" class="hide" style="text-align:left;margin-top:14px">
+        <p class="hint" id="dlh" style="margin:0 0 8px"></p>
+        <button id="dl" class="go" type="button">보장분석 PDF 내려받기</button>
+        <div class="hint" style="margin-top:6px">PDF는 준비된 뒤 24시간 동안 받을 수 있습니다.</div>
+      </div>
       <div class="row"><button id="close" class="ghost" type="button">닫기</button></div>
       <div class="meta">서류는 담당 설계사가 보관합니다.<br>이 링크는 1회용입니다.</div>
+    </div>
+  </div>
+
+  <!-- 보장분석 준비 완료 → 일회용 비밀번호로 PDF 내려받기 -->
+  <div id="view-pin" class="card hide">
+    <h1>일회용 비밀번호</h1>
+    <p class="lead" id="pinlead">보장분석이 준비되었습니다.<br>접수할 때 정한 일회용 비밀번호를 입력해 주세요.</p>
+    <form id="pf" autocomplete="off">
+      <div class="field">
+        <label class="fl" for="pin2">일회용 비밀번호</label>
+        <div class="box">
+          <input id="pin2" class="masked" type="text" inputmode="numeric" placeholder="숫자 4~6자리"
+                 maxlength="6" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <button id="pin2peek" class="peek" type="button" aria-label="일회용 비밀번호 보기">보기</button>
+        </div>
+        <div class="bad" id="pin2bad"></div>
+      </div>
+      <button id="unlock" class="go" type="submit" disabled>확인</button>
+    </form>
+    <div class="meta">비밀번호를 잊으셨다면 담당 설계사에게 알려 주세요.</div>
+  </div>
+
+  <!-- 고등 접수 완료 · 보장분석 준비 대기 -->
+  <div id="view-waitg" class="card hide">
+    <div class="done">
+      <div class="info">✓</div>
+      <h2 id="waitgh" style="margin:0 0 8px;font-size:18px">고등 접수가 완료되었습니다</h2>
+      <p class="lead" id="waitglead" style="text-align:left">창을 닫으셔도 됩니다. 보장분석이 준비되면 이 링크에서 <b>일회용 비밀번호를 입력해 PDF를 내려받으세요.</b></p>
+      <div class="now" id="waitgnow"></div>
+      <div class="meta">이 링크는 보장분석이 준비된 뒤에도 계속 사용할 수 있습니다.</div>
     </div>
   </div>
 
@@ -305,6 +352,10 @@
   var q = new URLSearchParams(location.search || '');
   var token = (hq.get('t') || (RE_TOKEN.test(rawHash) ? rawHash : '') || q.get('t') || '').trim();
   var endpoint = (hq.get('e') || q.get('e') || DEFAULT_ENDPOINT).trim().replace(/\/+$/, '');
+  // 링크(주소)가 설계사 취급자코드·이름을 실어 오면 그 값을 채운다 (범용 링크, 2026-12-09)
+  // — 비어 있으면 채우지 않고 설계사가 직접 입력한다.
+  var urlCode = String(hq.get('code') || hq.get('agent_code') || q.get('code') || q.get('agent_code') || '').replace(/[^0-9]/g, '');
+  var urlDesigner = String(hq.get('designer') || hq.get('agent_name') || q.get('designer') || q.get('agent_name') || '').trim().slice(0, 20);
   // 주소에 남은 토큰 흔적을 지운다
   try { history.replaceState(null, '', location.pathname + location.search); } catch(e){}
 
@@ -321,7 +372,7 @@
   } catch(e){ CID = ''; }
 
   var $ = function(id){ return document.getElementById(id); };
-  var VIEWS = ['view-bad','view-used','view-load','view-form','view-run','view-done','view-err','view-kbfail'];
+  var VIEWS = ['view-bad','view-used','view-load','view-form','view-run','view-done','view-pin','view-waitg','view-err','view-kbfail'];
   function show(id){
     VIEWS.forEach(function(v){ $(v).classList.toggle('hide', v !== id); });
     try { window.scrollTo(0,0); } catch(e){}
@@ -329,8 +380,12 @@
   if(!token || !RE_TOKEN.test(token) || !/^https?:\/\/[^\s&#]+$/.test(endpoint)){ show('view-bad'); return; }
 
   var nameEl = $('name'), rrnEl = $('rrn'), codeEl = $('code'), signEl = $('sign');
-  var faxEl = $('fax'), consent = $('consent'), goBtn = $('go');
+  var faxEl = $('fax'), consent = $('consent'), goBtn = $('go'), pinEl = $('pin'), designerEl = $('designer');
   var signTouched = false, lastPayload = null;
+  var codeAuto = '', designerTouched = !!urlDesigner, dlUrl = '', pinStatus = null;
+  // 주소가 준 값만 먼저 깔아 둔다(서버 값이 오면 그것으로 채움).
+  if(urlCode && /^\d{9}$/.test(urlCode)){ codeEl.value = urlCode; codeAuto = urlCode; }
+  if(urlDesigner){ designerEl.value = urlDesigner; }
 
   // ---- 3모드: 고등만 / 고등+보장분석 / 보장분석만 (2026-12-09) ------------------
   // 서버(/m/run)는 parts 배열로 받는다 — ["godeung"], ["godeung","bojang"], ["bojang"]
@@ -392,10 +447,12 @@
           ? '<b>가입설계동의(고등) 진행 동의</b><br>위 고객의 <b>메리츠화재 가입설계동의 서류</b>를 만들어 접수합니다. 입력한 주민등록번호는 이 접수 목적에만 사용하고 <b>접수 후 즉시 파기</b>합니다.'
           : '<b>가입설계동의 및 보장분석 진행 동의</b><br>위 고객의 <b>메리츠화재 가입설계동의(고등) 서류</b>를 만들어 접수하고, 같은 취급자코드로 <b>보장분석</b>을 조회합니다. 입력한 주민등록번호는 동명이인 확인과 이 접수 목적에만 사용하고 <b>접수 후 즉시 파기</b>합니다.';
     }
-    // 보장분석만일 때는 서명·모집경로·국적·팩스·드라이런이 필요 없다
-    ['f-sign','f-route','f-nation','f-fax','f-dry'].forEach(function(id){
+    // 보장분석만일 때는 서명·모집경로·국적·팩스가 필요 없다
+    ['f-sign','f-route','f-nation','f-fax'].forEach(function(id){
       var el = $(id); if(el){ el.classList.toggle('mzhide', m === 'bojang'); }
     });
+    // 일회용 비밀번호는 보장분석 PDF를 받는 모드(고등+보장분석·보장분석만)에서만 필요하다
+    if($('f-pin')){ $('f-pin').classList.toggle('mzhide', m === 'godeung'); }
     validate(false);
   }
 
@@ -422,14 +479,15 @@
   function codeOk(){ return /^\d{9}$/.test(digits(codeEl.value)); }
   function nameOk(){ return nameEl.value.trim().length > 0; }
   function faxOk(){ return digits(faxEl.value).length >= 8; }
+  function pinValid(d){ return /^\d{4,6}$/.test(d); }
 
-  // 링크를 발급한 설계사의 이름·취급자코드를 쓴다 (2026-12-09)
-  // — 고정 코드(725053368)를 박지 않고, 사용자가 직접 고친 코드는 덮지 않는다.
-  var codeAuto = '';
+  // 링크에 실린 설계사 이름·취급자코드를 쓴다 (2026-12-09, 범용화)
+  // — 특정 설계사를 기본값으로 박지 않는다. 서버·주소가 준 값만 채우고,
+  //   설계사가 직접 고친 값은 덮지 않는다.
   function applyAgent(j){
     if(!j) return;
     var nm = j.designer || j.agent_name || j.designer_name || '';
-    if(nm){ $('designer').value = String(nm); }
+    if(nm && !designerTouched && !designerEl.value.trim()){ designerEl.value = String(nm).slice(0, 20); }
     // 1번 백엔드는 /m/info·/m/status 의 취급자코드를 code 키로도 내려준다(agent_code·meritz_code 키도 수용).
     // error 상태의 code 는 오류 코드일 수 있으므로 '숫자 9자리'인 값만 취급자코드로 쓴다.
     var ac = '';
@@ -446,18 +504,31 @@
         validate(false);
       }
     }
+    updateAgentHint();
+  }
+
+  // 범용 링크: 설계사 정보(이름·취급자코드)가 비어 있을 때만 입력 안내를 보여 준다
+  function updateAgentHint(){
+    var el = $('f-needagent');
+    if(!el) return;
+    var filled = !!(designerEl.value.trim() && codeOk());
+    el.classList.toggle('mzhide', filled);
   }
 
   function validate(bad){
     var ok = rrnValid(digits(rrnEl.value));
+    var needFax = (mode !== 'bojang');
+    var needPin = (mode !== 'godeung');
     if(bad){
       $('namebad').classList.toggle('on', nameEl.value.length > 0 && !nameOk());
       $('rrnbad').classList.toggle('on', digits(rrnEl.value).length > 0 && !ok);
       $('codebad').classList.toggle('on', codeEl.value.length > 0 && !codeOk());
       $('faxbad').classList.toggle('on', faxEl.value.length > 0 && !faxOk());
+      $('pinbad').classList.toggle('on', needPin && pinEl.value.length > 0 && !pinValid(digits(pinEl.value)));
     }
-    var needFax = (mode !== 'bojang');
-    goBtn.disabled = !( nameOk() && ok && codeOk() && (!needFax || faxOk()) && consent.checked );
+    goBtn.disabled = !( nameOk() && ok && codeOk() && (!needFax || faxOk())
+      && (!needPin || pinValid(digits(pinEl.value))) && consent.checked );
+    updateAgentHint();
   }
 
   rrnEl.addEventListener('input', function(){
@@ -469,6 +540,17 @@
   rrnEl.addEventListener('blur', function(){ validate(true); });
   codeEl.addEventListener('input', function(){ codeEl.value = digits(codeEl.value).slice(0,9); validate(true); });
   faxEl.addEventListener('input', function(){ faxEl.value = fmtFax(faxEl.value); validate(true); });
+  pinEl.addEventListener('input', function(){ pinEl.value = digits(pinEl.value).slice(0,6); validate(true); });
+  designerEl.addEventListener('input', function(){ designerTouched = true; updateAgentHint(); });
+  $('pinpeek').addEventListener('click', function(){
+    var masked = pinEl.classList.toggle('masked');
+    this.textContent = masked ? '보기' : '숨기기';
+  });
+  $('pin2').addEventListener('input', function(){ $('pin2').value = digits($('pin2').value).slice(0,6); pin2ok(); });
+  $('pin2peek').addEventListener('click', function(){
+    var masked = $('pin2').classList.toggle('masked');
+    this.textContent = masked ? '보기' : '숨기기';
+  });
   nameEl.addEventListener('input', function(){
     if(!signTouched || !signEl.value.trim()){ signEl.value = nameEl.value.trim().charAt(0); }
     validate(true);
@@ -519,6 +601,7 @@
   // 고객 화면에는 이 안내만 보여 준다(고객이 할 수 있는 일이 없다).
   var AGENT_CODE = { AGENT_CODE_REQUIRED:1, AGENT_CODE_NOT_APPLIED:1, AGENT_MISMATCH_PDF:1 };
   var AGENT_CODE_MSG = '취급자코드가 확인되지 않아 진행할 수 없습니다. 설계사님께 코드를 확인해 주세요.';
+  var BOJANG_FAIL_MSG = '고등 접수는 완료되었지만 보장분석 리포트를 만들지 못했습니다. 잠시 후 다시 시도하거나 설계사님께 알려 주세요.';
   function agentCodeErr(j){
     var c = String((j && (j.code_err || j.code)) || '');
     return AGENT_CODE[c] ? AGENT_CODE_MSG : '';
@@ -642,6 +725,13 @@
     if(!raw) return 'KB 전환 링크를 받지 못했습니다. 담당 설계사에게 알려 주세요.';
     return raw;
   }
+  function formForKb(){
+    var f = lastPayload;
+    if(!f) return null;
+    var o = {};
+    for(var k in f){ if(k !== 'pin') o[k] = f[k]; }
+    return o;
+  }
   function kbFailGo(){
     if(kbBusy) return;
     kbBusy = true;
@@ -653,7 +743,7 @@
     // 1번 백엔드는 mtoken 키를 읽는다 — token 키도 함께 보내 양쪽 규격을 모두 만족시킨다.
     var body = {
       mtoken: token, token: token, client_id: CID, parts: partsOf(mode),
-      reason: kbCode(kbErr), form: lastPayload || null
+      reason: kbCode(kbErr), form: formForKb()
     };
     fetch(url, {
       method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)
@@ -693,22 +783,65 @@
   });
   $('kbfail-back').addEventListener('click', function(){ try { window.close(); } catch(e){} location.href = 'about:blank'; });
 
+  function pdfTicket(j, r){
+    var vals = [j && j.dl, j && j.pdf_ticket, j && j.ticket, j && j.pdf_url,
+                r && r.dl, r && r.pdf_ticket, r && r.pdf_url];
+    for(var i = 0; i < vals.length; i++){
+      if(vals[i]) return String(vals[i]);
+    }
+    return '';
+  }
+  // 내려받기 주소: 서버가 완전한 URL을 주면 그대로, 티켓을 주면 /m/pdf 로 만든다.
+  function fileUrl(ticket){
+    var s = String(ticket || '');
+    if(/^https?:\/\//.test(s)) return s;
+    return endpoint + '/m/pdf?t=' + encodeURIComponent(token) + (s ? '&d=' + encodeURIComponent(s) : '');
+  }
+  function setDownload(ticket, label){
+    dlUrl = fileUrl(ticket);
+    if($('dl')){ $('dl').onclick = function(){ window.location.href = dlUrl; }; }
+    if($('dlh')){ $('dlh').textContent = label || '보장분석 리포트가 준비되었습니다. 아래 버튼으로 내려받으실 수 있습니다.'; }
+    if($('dlwrap')){ $('dlwrap').classList.remove('hide'); }
+  }
+  function hideDownload(){
+    dlUrl = '';
+    if($('dlwrap')){ $('dlwrap').classList.add('hide'); }
+  }
+  function pin2ok(){
+    if(!$('pin2bad')) return;
+    $('pin2bad').classList.remove('on');
+    $('unlock').disabled = !pinValid(digits($('pin2').value));
+  }
+  // 보장분석이 준비되어 일회용 비밀번호로 PDF를 내려받는 화면 (bojang 과 같은 흐름)
+  function showPin(j){
+    pinStatus = j || null;
+    $('pin2').value = '';
+    $('pin2bad').textContent = '';
+    $('pin2bad').classList.remove('on');
+    $('unlock').disabled = true;
+    $('pinlead').innerHTML = '보장분석이 준비되었습니다.<br>접수할 때 정한 일회용 비밀번호를 입력해 주세요.';
+    show('view-pin');
+  }
+
   function renderDone(j){
     var r = (j && j.result) || {};
-    var dry = (j.state === 'dry_done') || (r.mode !== 'live' && !(r.fax && r.fax.ts));
+    // 예전 테스트(미발송) 실행으로 끝난 링크는 실제 접수로 보이지 않게 알린다
+    var legacyDry = (j && j.state === 'dry_done') && !(r.mode === 'live') && !(r.fax && r.fax.ts);
     renderSteps(j);
     // 진행 단계 목록은 완료 화면에도 그대로 보여 준다
     $('steps-done').innerHTML = $('steps').innerHTML;
     $('doneh').textContent = (mode === 'bojang') ? '보장분석이 끝났습니다'
-      : (dry ? '드라이런이 끝났습니다' : (mode === 'godeung' ? '가입설계동의 접수가 끝났습니다' : '가입설계동의 접수가 끝났습니다'));
-    $('donemsg').textContent = j.msg || (mode === 'bojang' ? '보장분석 리포트를 만들었습니다.'
-      : (dry ? '동의서 PDF·서명까지 끝났습니다. 팩스는 보내지 않았습니다.'
-             : (mode === 'godeung' ? '동의서 서명과 팩스 접수까지 마쳤습니다.'
-                                   : '동의서 서명과 팩스 접수, 보장분석까지 마쳤습니다.')));
+      : (mode === 'godeung' ? '가입설계동의 접수가 끝났습니다'
+                            : '가입설계동의 접수와 보장분석이 끝났습니다');
+    $('donemsg').textContent = legacyDry
+      ? '예전 테스트(미발송) 실행으로 끝난 링크입니다. 실제 접수는 새 링크로 진행해 주세요.'
+      : (j && j.msg) || (mode === 'bojang' ? '보장분석 리포트를 만들었습니다.'
+        : (mode === 'godeung' ? '동의서 서명과 팩스 접수까지 마쳤습니다.'
+                              : '동의서 서명·팩스 접수와 보장분석까지 마쳤습니다.'));
     var rows = [];
     if(r.name) rows.push(['고객', esc(r.name) + (r.rrn_mask ? ' · ' + esc(r.rrn_mask) : '')]);
     if(r.pages) rows.push(['동의서', r.pages + '페이지 · ' + kb(r.bytes)]);
-    if(!dry && r.fax && r.fax.ts){
+    if(r.fax && r.fax.ts){
       rows.push(['팩스', esc(r.fax.ts)]);
       rows.push(['받는 번호', esc(fmtFax(r.fax.to || '')) + ' · ' + (r.fax.pages || r.pages || 0) + '페이지']);
     }
@@ -719,16 +852,16 @@
       html += '<div class="kv note"><b>팩스 중복 방지 — 이 링크로는 이미 발송을 마쳐 다시 보내지 않았습니다.</b></div>';
     }
     if(r.bojang === 'manual' || (r.bojang && r.bojang.ok === false)){
-      html += '<div class="kv note"><b>보장분석 — ' + esc(r.bojang_msg || '전산 화면에서 수동 저장이 필요합니다.') + '</b></div>';
+      html += '<div class="kv note"><b>고등 접수는 완료되었지만 보장분석 리포트를 만들지 못했습니다. 잠시 후 다시 시도하거나 설계사님께 알려 주세요.</b></div>';
     }
-    // 보장분석만(bojang)은 팩스 자체가 없는 진행 — '미발송' 안내도 두지 않는다
-    if(dry && mode === 'bojang'){
+    // 보장분석만(bojang)은 팩스 자체가 없는 진행
+    if(mode === 'bojang'){
       html += '<div class="kv note"><b>팩스 발송이 없는 진행입니다. 보장분석 리포트만 만들었습니다.</b></div>';
-    } else if(dry){
-      html += '<div class="kv note"><b>팩스 미발송(드라이런) — 실제로 보내려면 아래 버튼을 누르세요.</b></div>';
+    }
+    if(legacyDry){
+      html += '<div class="kv note"><b>예전 테스트(미발송) 실행입니다. 실제 접수된 서류가 아닙니다.</b></div>';
     }
     $('donesum').innerHTML = html;
-    $('btn-live').classList.toggle('hide', !dry || mode === 'bojang');
     show('view-done');
   }
 
@@ -743,9 +876,10 @@
       var pm = modeOfStatus(j);
       if(pm && pm !== mode){ setMode(pm); }
     }
-    if(st === 'expired'){ show('view-bad'); stopPoll(); return; }
-    if(j.used === true || st === 'used'){ show('view-used'); stopPoll(); return; }
+    if(st === 'expired'){ show('view-bad'); stopPoll(); stopSlowPoll(); return; }
+    if(j.used === true || st === 'used'){ show('view-used'); stopPoll(); stopSlowPoll(); return; }
     if(st === 'new'){
+      stopSlowPoll();
       show('view-form');
       return;
     }
@@ -758,29 +892,86 @@
       startPoll();
       return;
     }
-    if(st === 'done' || st === 'dry_done'){ stopPoll(); stopTimer(); renderDone(j); return; }
+    if(st === 'waiting_godeung' || st === 'godeung_done'){
+      // KB 처럼 '고등 접수 완료 → 보장분석 준비'를 따로 알려 준다
+      stopPoll(); stopTimer();
+      var g = j.godeung || {};
+      var fxs = String(g.fax || '');
+      $('waitgh').textContent = '고등 가입설계동의 접수가 완료되었습니다';
+      var gpages = (g.pages || (j.result && j.result.fax && j.result.fax.pages) || (j.result && j.result.pages) || 3);
+      $('waitglead').innerHTML = (fxs === 'pending')
+        ? '동의서 ' + gpages + '쪽이 준비되었습니다. 담당 설계사가 팩스로 접수합니다.<br>보장분석이 준비되면 이 링크에서 <b>일회용 비밀번호를 입력해 PDF를 내려받으세요.</b>'
+        : '동의서 ' + gpages + '쪽이 팩스로 발송되었습니다.<br>보장분석이 준비되면 이 링크에서 <b>일회용 비밀번호를 입력해 PDF를 내려받으세요.</b>';
+      $('waitgnow').innerHTML = '<b>현재 상태</b><br>' +
+        (fxs === 'sent' ? '팩스 전송 완료' : (fxs === 'pending' ? '서류 준비 완료 · 담당 설계사 팩스 접수'
+          : (fxs === 'failed' || !fxs ? '팩스 상태 확인 중' : '팩스 상태 확인 중'))) +
+        '<br>' + esc(j.poll_note || j.step_msg || '보험사 등록 반영을 확인하고 있습니다.') +
+        '<br><span style="color:#6b6b70">보장분석이 준비될 때까지 이 화면을 다시 열어 확인할 수 있습니다.</span>';
+      show('view-waitg');
+      startSlowPoll();
+      return;
+    }
+    if(st === 'done' || st === 'dry_done'){
+      stopPoll(); stopSlowPoll(); stopTimer();
+      // 일회용 비밀번호가 걸린 링크는 먼저 PIN 입력 화면으로 (bojang 과 같은 흐름)
+      if(j.pin_required === true){
+        hideDownload(); showPin(j); return;
+      }
+      var tk = pdfTicket(j, j.result);
+      if(tk || (j.result && j.result.bojang && j.result.bojang.ok)){
+        setDownload(tk, '보장분석 리포트가 준비되었습니다. 아래 버튼으로 내려받으실 수 있습니다.');
+      } else {
+        hideDownload();
+      }
+      renderDone(j); return;
+    }
     if(st === 'error'){
       // 취급자코드 확인 실패는 전환 제안 없이 설계사 확인 안내만 보여 준다
       var acMsg = agentCodeErr(j);
-      if(acMsg){ stopPoll(); stopTimer(); showErr(acMsg); return; }
+      if(acMsg){ stopPoll(); stopSlowPoll(); stopTimer(); showErr(acMsg); return; }
       var o = kbOfferOf(j);
       if(o && kbCanOffer(j, o)){
-        stopPoll(); stopTimer();
+        stopPoll(); stopSlowPoll(); stopTimer();
         kbErr = j; renderKbFail(j); show('view-kbfail'); return;
       }
+      // 팩스(고등)까지 나간 뒤의 보장분석 실패 — 고등은 끝났다고 알려 준다
+      if(j.fax_sent && (j.fax_sent.ts || j.fax_sent.ok)){ showErr(BOJANG_FAIL_MSG); return; }
+      stopSlowPoll();
       showErr(errText(j.code_err, j.msg)); return;
     }
     show('view-form');
   }
 
-  var pollTimer = null;
+  var pollTimer = null, slowTimer = null;
   function startPoll(){
+    stopSlowPoll();
     if(pollTimer) return;
     pollTimer = setInterval(function(){
       fetch(statusUrl()).then(function(r){ return r.json(); }).then(route).catch(function(){});
     }, 2500);
   }
   function stopPoll(){ if(pollTimer){ clearInterval(pollTimer); pollTimer = null; } }
+  // 고등 접수 완료 후 보장분석 준비를 기다리는 동안에는 느리게 확인한다
+  function startSlowPoll(){
+    if(slowTimer) return;
+    slowTimer = setInterval(function(){
+      fetch(statusUrl()).then(function(r){ return r.json(); }).then(route).catch(function(){});
+    }, 30000);
+  }
+  function stopSlowPoll(){ if(slowTimer){ clearInterval(slowTimer); slowTimer = null; } }
+
+  // 첫 확인 전에 /m/info 로 설계사 이름·취급자코드를 먼저 받아 둔다(없는 서버면 무시)
+  function fetchInfo(){
+    if(!token || !endpoint) return;
+    fetch(endpoint + '/m/info?t=' + encodeURIComponent(token) + (CID ? '&c=' + encodeURIComponent(CID) : '') + '&_=' + Date.now())
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        if(!j) return;
+        applyAgent(j);
+        if(j.info && typeof j.info === 'object'){ applyAgent(j.info); }
+      })
+      .catch(function(){});
+  }
 
   // 첫 확인: 일시적인 네트워크 흔들림은 한 번 더 시도하고, 그래도 안 되면 오류 화면
   function firstStatus(){
@@ -795,20 +986,17 @@
     });
   }
 
-  // ---- 확인 모달 (실제 발송일 때만) -------------------------------------------
-  function openModal(live){
+  // ---- 확인 모달 (실제 발송) -----------------------------------------------
+  function openModal(){
     var f = lastPayload;
     if(!f) return;
     var maskRrn = f.rrn.slice(0,6) + '-' + f.rrn.charAt(6) + '******';
-    $('modal-h').textContent = (mode === 'bojang') ? '보장분석을 시작할까요?'
-      : (live ? '팩스까지 실행할까요?' : '드라이런으로 실행할까요?');
+    $('modal-h').textContent = (mode === 'bojang') ? '보장분석을 시작할까요?' : '팩스까지 실행할까요?';
     $('modal-body').innerHTML = (mode === 'bojang')
       ? '<p>동의서 생성·팩스 없이 <b>보장분석 리포트(PDF)</b>만 만듭니다.</p>'
-      : (live
-        ? '<p><b style="color:#B91C1C">팩스 ' + esc(fmtFax(f.fax)) + '으로 실제 발송됩니다.</b></p>' +
-          '<p>' + (mode === 'godeung' ? '동의서 생성 → 서명 → 팩스 접수가 한 번에 돌고, 발송은 되돌릴 수 없습니다.'
-                                     : '동의서 생성 → 서명 → 팩스 접수 → 보장분석이 한 번에 돌고, 발송은 되돌릴 수 없습니다.') + '</p>'
-        : '<p>동의서 PDF·서명' + (mode === 'both' ? '·보장분석' : '') + '까지만 진행하고 <b>팩스는 보내지 않습니다.</b></p>');
+      : '<p><b style="color:#B91C1C">팩스 ' + esc(fmtFax(f.fax)) + '으로 실제 발송됩니다.</b></p>' +
+        '<p>' + (mode === 'godeung' ? '동의서 생성 → 서명 → 팩스 접수가 한 번에 돌고, 발송은 되돌릴 수 없습니다.'
+                                   : '동의서 생성 → 서명 → 팩스 접수 → 보장분석이 한 번에 돌고, 발송은 되돌릴 수 없습니다.') + '</p>';
     $('modal-sum').innerHTML = [
       ['진행', esc(mode === 'godeung' ? '고등만' : (mode === 'bojang' ? '보장분석만' : '고등 + 보장분석'))],
       ['고객명', esc(f.name)],
@@ -816,10 +1004,10 @@
       ['취급자코드', esc(f.code)],
       ['서명', esc(f.sign)],
       ['모집경로', esc(f.route) + ' / ' + esc(f.nation)],
-      ['팩스', mode === 'bojang' ? '보내지 않음' : esc(fmtFax(f.fax))]
+      ['팩스', mode === 'bojang' ? '보내지 않음' : esc(fmtFax(f.fax))],
+      ['일회용 비밀번호', mode === 'godeung' ? '사용 안 함' : '입력한 비밀번호']
     ].map(function(x){ return '<div class="kv"><span>' + x[0] + '</span><b>' + x[1] + '</b></div>'; }).join('');
-    $('modal-yes').textContent = (mode === 'bojang') ? '확인, 보장분석 시작'
-      : (live ? '확인, 팩스까지 실행' : '확인, 드라이런 실행');
+    $('modal-yes').textContent = (mode === 'bojang') ? '확인, 보장분석 시작' : '확인, 팩스까지 실행';
     $('modal').classList.remove('hide');
   }
   function closeModal(){ $('modal').classList.add('hide'); }
@@ -834,7 +1022,8 @@
     if(!rrnValid(rrn)){ $('rrnbad').classList.add('on'); rrnEl.focus(); return null; }
     if(!codeOk()){ $('codebad').classList.add('on'); codeEl.focus(); return null; }
     if(mode !== 'bojang' && !faxOk()){ $('faxbad').classList.add('on'); faxEl.focus(); return null; }
-    return {
+    if(mode !== 'godeung' && !pinValid(digits(pinEl.value))){ $('pinbad').classList.add('on'); pinEl.focus(); return null; }
+    var f = {
       name: name,
       rrn: rrn,
       code: digits(codeEl.value),
@@ -843,6 +1032,8 @@
       nation: $('nation').value.trim() || '한국',
       fax: digits(faxEl.value) || '05050481000'
     };
+    if(mode !== 'godeung'){ f.pin = digits(pinEl.value); }
+    return f;
   }
 
   $('f').addEventListener('submit', function(ev){
@@ -850,21 +1041,15 @@
     var f = collect();
     if(!f) return;
     lastPayload = f;
-    openModal((mode === 'bojang') ? true : !$('dry').checked);
+    openModal();
   });
 
   $('modal-yes').addEventListener('click', function(){
-    var live = (mode === 'bojang') ? true : !$('dry').checked;
     closeModal();
-    submit(lastPayload, live ? 'live' : 'dry');
+    submit(lastPayload);
   });
 
-  $('btn-live').addEventListener('click', function(){
-    if(!lastPayload){ show('view-form'); return; }
-    openModal(true);
-  });
-
-  function submit(f, runMode){
+  function submit(f){
     if(!f){ show('view-form'); return; }
     goBtn.disabled = true;
     $('runh').textContent = '실행하고 있습니다';
@@ -874,13 +1059,17 @@
     $('stepmsg').textContent = '전산을 준비하고 있습니다';
     $('steps').innerHTML = '';
     setTimer(0);
+    hideDownload();
     show('view-run');
     var body = {
-      token: token, client_id: CID, mode: runMode,
+      token: token, client_id: CID, mode: 'live',
       parts: partsOf(mode),
       skip_fax: (mode === 'bojang'),
       form: f
     };
+    if(f.pin){ body.pin = f.pin; }   // 백엔드 규격 확정 전까지 form.pin 과 본문 pin 을 함께 보낸다
+    // 제출 뒤에는 폼의 비밀번호를 지운다(화면에 남기지 않음)
+    if(pinEl && f.pin){ pinEl.value = ''; validate(false); }
     fetch(endpoint + '/m/run', {
       method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify(body)
@@ -899,10 +1088,45 @@
     });
   }
 
+  // 일회용 비밀번호 확인 → 보장분석 PDF 내려받기 (bojang 과 같은 흐름)
+  // ⚠ 엔드포인트(/m/unlock)와 응답 키(dl)는 1번 백엔드 PIN PDF 규격 확정 시 맞춰 조정한다.
+  $('pf').addEventListener('submit', function(ev){
+    ev.preventDefault();
+    var val = digits($('pin2').value);
+    if(!pinValid(val)){ return; }
+    $('unlock').disabled = true;
+    fetch(endpoint + '/m/unlock', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ token: token, pin: val })
+    }).then(function(r){ return r.json().then(function(j){ return { s:r.status, j:j }; }); })
+      .then(function(res){
+        var j = res.j || {};
+        var tk = String(j.dl || j.ticket || j.pdf_ticket || j.d || j.url || '');
+        if(res.s === 200 && (tk || j.ok === true)){
+          $('unlock').disabled = false;
+          setDownload(tk);
+          renderDone(pinStatus || {});
+          return;
+        }
+        $('unlock').disabled = false;
+        var m = j.error || '비밀번호를 확인해 주세요.';
+        if(typeof j.left === 'number'){ m += ' (남은 시도 ' + j.left + '회)'; }
+        if(j.retryIn){ m += ' (' + Math.ceil(j.retryIn/60) + '분 뒤 다시)'; }
+        $('pin2bad').textContent = m;
+        $('pin2bad').classList.add('on');
+      })
+      .catch(function(){
+        $('unlock').disabled = false;
+        $('pin2bad').textContent = errText('NETWORK');
+        $('pin2bad').classList.add('on');
+      });
+  });
+
   $('retry').addEventListener('click', function(){ validate(false); show('view-form'); });
   $('close').addEventListener('click', function(){ try { window.close(); } catch(e){} location.href = 'about:blank'; });
 
   show('view-load');
+  fetchInfo();
   firstStatus();
 })();
 </script>
