@@ -318,6 +318,7 @@
   };
   var MZ_GO = { godeung: '고등 접수 시작', both: '실행', bojang: '보장분석 시작' };
   function partsOf(m){ return m === 'godeung' ? ['godeung'] : (m === 'bojang' ? ['bojang'] : ['godeung','bojang']); }
+  var modePicked = false;
   function setMode(m){
     mode = m;
     $('p-godeung').classList.toggle('on', m === 'godeung');
@@ -391,9 +392,9 @@
   });
   signEl.addEventListener('input', function(){ signTouched = signEl.value.length > 0; });
   consent.addEventListener('change', function(){ validate(false); });
-  $('p-godeung').addEventListener('click', function(){ setMode('godeung'); });
-  $('p-both').addEventListener('click', function(){ setMode('both'); });
-  $('p-bojang').addEventListener('click', function(){ setMode('bojang'); });
+  $('p-godeung').addEventListener('click', function(){ modePicked = true; setMode('godeung'); });
+  $('p-both').addEventListener('click', function(){ modePicked = true; setMode('both'); });
+  $('p-bojang').addEventListener('click', function(){ modePicked = true; setMode('bojang'); });
   setMode('both');
   $('peek').addEventListener('click', function(){
     var masked = rrnEl.classList.toggle('masked');
@@ -495,7 +496,17 @@
     var st = j.state;
     if(st === 'expired'){ show('view-bad'); stopPoll(); return; }
     if(j.used === true || st === 'used'){ show('view-used'); stopPoll(); return; }
-    if(st === 'new'){ show('view-form'); return; }
+    if(st === 'new'){
+      // 서버가 링크에 실어 준 3모드(parts)가 있으면 그 모드로 열어 준다 (KB 전환 링크 등)
+      if(j.parts && !modePicked){
+        var ps = (j.parts || []).map(function(x){ return String(x); });
+        setMode((ps.length === 1 && ps[0] === 'bojang') ? 'bojang'
+              : (ps.indexOf('bojang') < 0 ? 'godeung' : 'both'));
+      }
+      if(j.designer){ $('designer').value = j.designer; }
+      show('view-form');
+      return;
+    }
     if(st === 'running' || st === 'processing' || st === 'queued'){
       $('runh').textContent = '실행하고 있습니다';
       if(j.step_msg){ $('stepmsg').textContent = j.step_msg; }
