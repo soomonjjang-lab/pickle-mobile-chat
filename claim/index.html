@@ -143,10 +143,20 @@
   body.is-locked .tabs, body.is-locked .actions, body.is-locked .step{display:none !important}
   body.is-locked .locked{display:block}
   body.is-locked .chip{background:#fdeceb;color:#7f1d18}
-  /* 복수 보험사 선택 */
-  .pickwrap{max-height:300px;overflow:auto;border:1.4px solid var(--line);border-radius:12px;background:#fff;margin-top:2px}
-  .pickrow{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line)}
-  .pickrow:last-child{border-bottom:0}
+  /* 복수 보험사 선택 — 손해보험사 / 생명보험사 구분 */
+  .pickwrap{max-height:340px;overflow:auto;border:1.4px solid var(--line);border-radius:12px;background:#fff;margin-top:2px}
+  .pickgroup{border-bottom:1px solid var(--line)}
+  .pickgroup:last-child{border-bottom:0}
+  .pickhead{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:7px;padding:8px 12px;
+    background:#f3f6fa;border-bottom:1px solid var(--line);font-size:12.5px;line-height:1.4}
+  .pickhead .gdot{width:8px;height:8px;border-radius:50%;flex:0 0 auto}
+  .pickhead b{font-weight:700;color:#12202f;flex:0 0 auto}
+  .pickhead .gsub{color:var(--sub);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pickhead .cnt{margin-left:auto;flex:0 0 auto;color:var(--sub);font-size:11.5px;font-variant-numeric:tabular-nums}
+  .pickhead .cnt.sel{color:var(--brand2);font-weight:700}
+  .pickrow{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-bottom:1px solid #edf1f6}
+  .pickgroup .pickrow:last-child{border-bottom:0}
+  .pickempty{padding:14px 12px;text-align:center;font-size:12.3px;color:var(--sub);line-height:1.5}
   .pickrow input{width:19px;height:19px;margin:1px 0 0;accent-color:var(--accent);flex:0 0 auto}
   .pickrow .nm{flex:1;min-width:0;font-size:13.5px}
   .pickrow .nm b{font-weight:600}
@@ -208,9 +218,10 @@
       </div>
 
       <div class="card">
-        <h2><i class="dot"></i>보험사 선택 <small>여러 곳 동시 선택 가능</small></h2>
-        <input type="text" id="carrierSearch" placeholder="보험사 이름으로 찾기 (예: 삼성, 메리츠, DB)" autocomplete="off">
+        <h2><i class="dot"></i>보험사 선택 <small>손해·생명 구분 · 여러 곳 동시 선택</small></h2>
+        <input type="text" id="carrierSearch" placeholder="보험사 이름으로 찾기 (예: 삼성, 메리츠, DB, 생명)" autocomplete="off">
         <div class="pickwrap" id="carrierList"></div>
+        <div class="pickempty" id="carrierEmpty" style="display:none"></div>
         <label class="row-same" style="margin:10px 0 0 2px"><input type="checkbox" id="etcChk">목록에 없는 보험사 (직접 입력)</label>
         <label class="f" id="customWrap" style="display:none;margin-top:8px"><span>보험회사명</span>
           <input type="text" id="carrierName" placeholder="예: ○○손해보험" autocomplete="organization">
@@ -555,12 +566,46 @@
   });
 
   // ── 보험사 목록
+  // 손해보험사 / 생명보험사 / 공제·기타. 서버·로컬 표에 kind 가 있어도 없어도 빠짐없이 나뉘도록 id 표를 함께 둔다.
+  var KIND_GROUPS = [
+    {key:"손해", label:"손해보험사", sub:"화재·자동차·상해·질병", dot:"#2f6bd8"},
+    {key:"생명", label:"생명보험사", sub:"생명·연금·저축성", dot:"#1f9d6b"},
+    {key:"공제", label:"공제·기타", sub:"우체국보험 등", dot:"#a8813f"}
+  ];
+  var KIND_BY_ID = {
+    hyundai_nonlife:"손해", samsung_nonlife:"손해", kb_nonlife:"손해", db_nonlife:"손해", meritz_nonlife:"손해",
+    hanwha_nonlife:"손해", lotte_nonlife:"손해", heungkuk_nonlife:"손해", mg_nonlife:"손해", nh_nonlife:"손해",
+    hana_nonlife:"손해", aig_nonlife:"손해", chubb_nonlife:"손해", lina_nonlife:"손해", "shinhan-ez":"손해",
+    kakaopay_nonlife:"손해", carrot_nonlife:"손해",
+    "life-kyobo":"생명", "life-samsung":"생명", "life-hanwha":"생명", shinhanlife:"생명", "life-hana":"생명",
+    "life-heungkuk":"생명", "life-metlife":"생명", "life-abl":"생명", "life-aia":"생명", "life-cardif":"생명",
+    "life-chubb":"생명", "life-lina":"생명", "life-db":"생명", "life-kdb":"생명", "life-nh":"생명",
+    "life-kb":"생명", "life-im":"생명", "life-lifeplanet":"생명", "life-fubon-hyundai":"생명",
+    "life-ibk-pension":"생명", "life-miraeasset":"생명", "life-dongyang":"생명",
+    "우체국":"공제"
+  };
+  function kindOf(c){
+    if (!c) return "공제";
+    var k = String(c.kind == null ? "" : c.kind);
+    if (k.indexOf("생명") >= 0 || k === "life") return "생명";
+    if (k.indexOf("손해") >= 0 || k === "nonlife") return "손해";
+    if (k.indexOf("공제") >= 0) return "공제";
+    if (KIND_BY_ID[c.id]) return KIND_BY_ID[c.id];
+    if (/(^|-)life/i.test(String(c.id || ""))) return "생명";
+    return "공제";
+  }
   function fillCarrierSelect(sel, items){
-    items.forEach(function(it){
-      var o = document.createElement("option");
-      var tail = it.virtualFaxRequired ? " (가상팩스 발급)" : (it.fax ? "" : " (팩스 없음)");
-      o.value = it.id; o.textContent = it.name + tail;
-      sel.appendChild(o);
+    KIND_GROUPS.forEach(function(g){
+      var list = items.filter(function(it){ return kindOf(it) === g.key; });
+      if (!list.length) return;
+      var og = document.createElement("optgroup"); og.label = g.label;
+      list.forEach(function(it){
+        var o = document.createElement("option");
+        var tail = it.virtualFaxRequired ? " (가상팩스 발급)" : (it.fax ? "" : " (팩스 없음)");
+        o.value = it.id; o.textContent = it.name + tail;
+        og.appendChild(o);
+      });
+      sel.appendChild(og);
     });
     var etc = document.createElement("option"); etc.value = "__custom"; etc.textContent = "기타 (직접 입력)";
     sel.appendChild(etc);
@@ -603,31 +648,80 @@
     var cb = document.querySelector('#carrierList input[value="' + id + '"]');
     if (cb) { cb.checked = !!on; var row = cb.closest(".pickrow"); if (row) row.classList.toggle("on", !!on); }
   }
+  // 검색어 보조 — 이름만으로 찾기 어려운 별칭(개명·브랜드명)
+  var SEARCH_ALIAS = {
+    shinhanlife:"신한생명 라이프", "life-im":"DGB생명 디지비 dgb 라이프", "life-miraeasset":"미래에셋 라이프",
+    "life-lifeplanet":"라이프플래닛 교보", mg_nonlife:"MG 예별", "shinhan-ez":"신한 이지",
+    "life-fubon-hyundai":"푸본", "life-ibk-pension":"IBK 기업은행 연금", "우체국":"우체국 epost 공제"
+  };
+  function carrierRow(c){
+    var vreq = !!c.virtualFaxRequired;
+    var sub = [];
+    if (vreq) sub.push("가상팩스번호 발급 필요" + (c.cs ? " · 고객센터 " + c.cs : ""));
+    else sub.push(c.fax ? "청구 팩스 " + c.fax : "대표 팩스 없음 — 고객센터 문의");
+    if (c.idCheck && c.idCheck.required) sub.push("신분증 정보 필요");
+    if (c.limit) sub.push("한도 " + c.limit);
+    var row = document.createElement("label");
+    row.className = "pickrow";
+    row.dataset.k = [c.name, kindOf(c) + "보험사", c.id || "", SEARCH_ALIAS[c.id] || ""].join(" ").toLowerCase();
+    row.innerHTML = '<input type="checkbox" value="' + esc(c.id) + '">' +
+      '<span class="nm"><b>' + esc(c.name) + '</b><small>' + esc(sub.join(" · ")) + '</small></span>';
+    row.querySelector("input").addEventListener("change", function(){
+      row.classList.toggle("on", this.checked);
+      syncSel();
+    });
+    return row;
+  }
   function buildCarrierList(){
     var box = $("carrierList"); box.innerHTML = "";
-    state.carriers.forEach(function(c){
-      var vreq = !!c.virtualFaxRequired;
-      var sub = [];
-      if (vreq) sub.push("가상팩스번호 발급 필요" + (c.cs ? " · 고객센터 " + c.cs : ""));
-      else sub.push(c.fax ? "청구 팩스 " + c.fax : "대표 팩스 없음 — 고객센터 문의");
-      if (c.idCheck && c.idCheck.required) sub.push("신분증 정보 필요");
-      if (c.limit) sub.push("한도 " + c.limit);
-      var row = document.createElement("label");
-      row.className = "pickrow";
-      row.innerHTML = '<input type="checkbox" value="' + esc(c.id) + '">' +
-        '<span class="nm"><b>' + esc(c.name) + '</b><small>' + esc(sub.join(" · ")) + '</small></span>';
-      box.appendChild(row);
-      row.querySelector("input").addEventListener("change", function(){
-        row.classList.toggle("on", this.checked);
-        syncSel();
-      });
+    var groups = {}; KIND_GROUPS.forEach(function(g){ groups[g.key] = []; });
+    state.carriers.forEach(function(c){ groups[kindOf(c)].push(c); });
+    KIND_GROUPS.forEach(function(g){
+      var items = groups[g.key];
+      if (!items.length) return;
+      var sec = document.createElement("div");
+      sec.className = "pickgroup"; sec.setAttribute("data-kind", g.key);
+      var hd = document.createElement("div");
+      hd.className = "pickhead";
+      hd.innerHTML = '<i class="gdot" style="background:' + g.dot + '"></i><b>' + esc(g.label) + '</b>' +
+        '<span class="gsub">' + esc(g.sub) + '</span>' +
+        '<span class="cnt">' + items.length + '곳</span>';
+      sec.appendChild(hd);
+      items.forEach(function(c){ sec.appendChild(carrierRow(c)); });
+      box.appendChild(sec);
     });
+    filterCarrierList();     // 남아 있는 검색어를 그대로 다시 적용
+    updateGroupCounts();
   }
   function filterCarrierList(){
     var q = ($("carrierSearch").value || "").trim().toLowerCase();
-    document.querySelectorAll("#carrierList .pickrow").forEach(function(row){
-      var nm = row.querySelector(".nm b").textContent.toLowerCase();
-      row.style.display = (!q || nm.indexOf(q) >= 0) ? "" : "none";
+    var hit = 0;
+    document.querySelectorAll("#carrierList .pickgroup").forEach(function(sec){
+      var vis = 0;
+      sec.querySelectorAll(".pickrow").forEach(function(row){
+        var hay = row.dataset.k || row.querySelector(".nm b").textContent.toLowerCase();
+        var on = !q || hay.indexOf(q) >= 0;
+        row.style.display = on ? "" : "none";
+        if (on) vis++;
+      });
+      sec.style.display = vis ? "" : "none";
+      hit += vis;
+    });
+    var empty = $("carrierEmpty");
+    if (empty){
+      var show = !!q && hit === 0;
+      empty.style.display = show ? "" : "none";
+      if (show) empty.textContent = "‘" + $("carrierSearch").value.trim() + "’ 검색 결과가 없습니다. 아래 ‘목록에 없는 보험사’로 직접 입력할 수 있습니다.";
+    }
+  }
+  // 그룹 헤더에 총갯수·선택 수 표시
+  function updateGroupCounts(){
+    document.querySelectorAll("#carrierList .pickgroup").forEach(function(sec){
+      var total = sec.querySelectorAll(".pickrow").length;
+      var n = sec.querySelectorAll("input:checked").length;
+      var el = sec.querySelector(".cnt"); if (!el) return;
+      if (n) { el.textContent = "선택 " + n + " / " + total + "곳"; el.classList.add("sel"); }
+      else { el.textContent = total + "곳"; el.classList.remove("sel"); }
     });
   }
   // 선택 상태를 모아 화면(요약·가상팩스·신분확인)을 다시 그린다.
@@ -653,6 +747,7 @@
         (sel.length > 1 ? "<br>보험사별로 청구서를 따로 만들어 각 보험사 팩스로 보냅니다." : "");
     renderVfaxBoxes();
     renderIdCheckMerged();
+    updateGroupCounts();
     // 보험사를 바꿨는데 이미 만든 PDF가 있으면 그건 무효(보험사별 양식·팩스가 다르므로)
     if (state.built && state.built._selKey && state.built._selKey !== after){
       state.built = null; $("pdfResult").innerHTML = "";
@@ -706,14 +801,14 @@
       .catch(function(){});
   }
   var defaultCarriers = [
-    {id:"samsung_nonlife",name:"삼성화재",fax:"0505-162-0872"},
-    {id:"kb_nonlife",name:"KB손해보험",fax:"0505-136-6500"},
-    {id:"db_nonlife",name:"DB손해보험",fax:"0505-181-4862"},
-    {id:"hyundai_nonlife",name:"현대해상",fax:"0507-774-6060"},
-    {id:"meritz_nonlife",name:"메리츠화재",fax:"0505-021-3400"},
-    {id:"life-samsung",name:"삼성생명",fax:"",virtualFaxRequired:true,cs:"1588-3114",
+    {id:"samsung_nonlife",name:"삼성화재",kind:"손해",fax:"0505-162-0872"},
+    {id:"kb_nonlife",name:"KB손해보험",kind:"손해",fax:"0505-136-6500"},
+    {id:"db_nonlife",name:"DB손해보험",kind:"손해",fax:"0505-181-4862"},
+    {id:"hyundai_nonlife",name:"현대해상",kind:"손해",fax:"0507-774-6060"},
+    {id:"meritz_nonlife",name:"메리츠화재",kind:"손해",fax:"0505-021-3400"},
+    {id:"life-samsung",name:"삼성생명",kind:"생명",fax:"",virtualFaxRequired:true,cs:"1588-3114",
      virtualFaxGuide:"삼성생명 고객센터 1588-3114 또는 삼성생명 앱에서 1회용 가상팩스번호를 발급받아 입력하세요."},
-    {id:"life-kyobo",name:"교보생명",fax:"",virtualFaxRequired:true,cs:"1588-1001",
+    {id:"life-kyobo",name:"교보생명",kind:"생명",fax:"",virtualFaxRequired:true,cs:"1588-1001",
      virtualFaxGuide:"교보생명 고객센터 1588-1001 또는 교보생명 앱에서 1회용 가상팩스번호를 발급받아 입력하세요."}
   ];
 
