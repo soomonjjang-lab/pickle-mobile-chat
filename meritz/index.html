@@ -98,6 +98,14 @@
   .kv b{color:var(--ink);font-weight:800;text-align:right;word-break:break-all}
   .kv.note{display:block}
   .kv.note b{display:block;text-align:left;font-weight:700;color:var(--warn)}
+  /* 3모드(고등만 / 고등+보장분석 / 보장분석만) — 2026-12-09 */
+  .seg{display:flex;gap:6px;background:#f1f1f5;border-radius:12px;padding:4px}
+  .seg button{flex:1;min-height:42px;border:0;border-radius:9px;background:transparent;color:#55555c;
+    font-size:12.5px;font-weight:700;line-height:1.25;cursor:pointer;padding:6px 4px}
+  .seg button.on{background:#fff;color:var(--mz);box-shadow:0 1px 4px rgba(20,20,40,.10)}
+  .seghint{margin:7px 2px 0;font-size:12px;color:var(--sub);line-height:1.55}
+  .seghint b{color:var(--mz)}
+  .mzonly .field.mzhide{display:none}
 </style>
 </head>
 <body>
@@ -127,9 +135,18 @@
 
   <!-- 입력 폼 -->
   <div id="view-form" class="card hide">
-    <h1>가입설계동의 신청</h1>
-    <p class="lead">고객 정보를 입력하고 동의에 체크해 주세요.<br>메리츠 전산에서 <b>동의서 생성 → 서명 → 팩스 접수 → 보장분석</b>까지 진행합니다.</p>
+    <h1>메리츠화재 신청</h1>
+    <p class="lead" id="formlead">고객 정보를 입력하고 동의에 체크해 주세요.<br>메리츠 전산에서 <b>동의서 생성 → 서명 → 팩스 접수 → 보장분석</b>까지 진행합니다.</p>
     <form id="f" autocomplete="off">
+      <div class="field">
+        <label class="fl">진행할 업무</label>
+        <div class="seg seg3">
+          <button id="p-godeung" type="button">고등만</button>
+          <button id="p-both" type="button" class="on">고등 + 보장분석</button>
+          <button id="p-bojang" type="button">보장분석만</button>
+        </div>
+        <p class="seghint" id="seghint">고등 + 보장분석 &mdash; 동의서를 만들어 <b>팩스 접수</b>한 뒤, 보장분석 리포트까지 만듭니다.</p>
+      </div>
       <div class="field">
         <label class="fl" for="designer">설계사 성함</label>
         <input id="designer" type="text" value="박성현" readonly>
@@ -157,19 +174,19 @@
         <div class="hint">메리츠 취급자코드 <b>숫자 9자리</b>입니다.</div>
         <div class="bad" id="codebad">취급자코드를 숫자 9자리로 입력해 주세요.</div>
       </div>
-      <div class="field">
+      <div class="field" id="f-sign">
         <label class="fl" for="sign">서명 글자</label>
         <input id="sign" type="text" placeholder="비우면 고객 이름의 성(첫 글자)" maxlength="1" autocomplete="off">
       </div>
-      <div class="field">
+      <div class="field" id="f-route">
         <label class="fl" for="route">모집경로</label>
         <input id="route" type="text" value="소개" maxlength="10" autocomplete="off">
       </div>
-      <div class="field">
+      <div class="field" id="f-nation">
         <label class="fl" for="nation">국적</label>
         <input id="nation" type="text" value="한국" maxlength="10" autocomplete="off">
       </div>
-      <div class="field">
+      <div class="field" id="f-fax">
         <label class="fl" for="fax">팩스 수신번호</label>
         <input id="fax" type="tel" inputmode="numeric" value="0505-048-1000" maxlength="13" autocomplete="off">
         <div class="hint">실행하면 이 번호로 <b>실제 팩스가 발송</b>됩니다. 메리츠 접수 팩스(0505-048-1000)입니다.</div>
@@ -179,7 +196,7 @@
         <label class="fl" for="insurer">보험사</label>
         <input id="insurer" type="text" value="메리츠화재" readonly>
       </div>
-      <div class="dry">
+      <div class="dry" id="f-dry">
         <input id="dry" type="checkbox">
         <p><b>드라이런(테스트)</b><br>체크하면 <b>팩스를 보내지 않고</b> 동의서 PDF·서명·보장분석까지만 확인합니다. 기본은 꺼짐 = 실제 발송입니다.</p>
       </div>
@@ -250,7 +267,7 @@
 
 <script>
 (function(){
-  var DEFAULT_ENDPOINT = 'https://node.tail092813.ts.net';
+  var DEFAULT_ENDPOINT = 'https://johnny-prefer-achieving-attachments.trycloudflare.com';
   var RE_TOKEN = /^[A-Za-z0-9_-]{6,64}$/;
 
   // 토큰은 #t=...&e=... 로 받는다(짧은 주소가 해시로 넘겨준다). 예전 ?t=... 주소도 그대로 받아 준다.
@@ -286,6 +303,36 @@
   var faxEl = $('fax'), consent = $('consent'), goBtn = $('go');
   var signTouched = false, lastPayload = null;
 
+  // ---- 3모드: 고등만 / 고등+보장분석 / 보장분석만 (2026-12-09) ------------------
+  // 서버(/m/run)는 parts 배열로 받는다 — ["godeung"], ["godeung","bojang"], ["bojang"]
+  var mode = 'both';
+  var MZ_HINT = {
+    godeung: '고등만 &mdash; 가입설계동의서를 만들어 <b>팩스 접수</b>까지만 합니다. 보장분석은 하지 않습니다.',
+    both: '고등 + 보장분석 &mdash; 동의서를 만들어 <b>팩스 접수</b>한 뒤, 보장분석 리포트까지 만듭니다.',
+    bojang: '보장분석만 &mdash; 이미 동의(고등)가 접수된 고객의 <b>보장분석 리포트</b>만 만듭니다. 팩스는 보내지 않습니다.'
+  };
+  var MZ_LEAD = {
+    godeung: '메리츠 전산에서 <b>동의서 생성 → 서명 → 팩스 접수</b>까지 진행합니다.',
+    both: '메리츠 전산에서 <b>동의서 생성 → 서명 → 팩스 접수 → 보장분석</b>까지 진행합니다.',
+    bojang: '메리츠 전산에서 <b>보장분석 리포트(PDF)</b>를 만듭니다. 팩스 발송은 없습니다.'
+  };
+  var MZ_GO = { godeung: '고등 접수 시작', both: '실행', bojang: '보장분석 시작' };
+  function partsOf(m){ return m === 'godeung' ? ['godeung'] : (m === 'bojang' ? ['bojang'] : ['godeung','bojang']); }
+  function setMode(m){
+    mode = m;
+    $('p-godeung').classList.toggle('on', m === 'godeung');
+    $('p-both').classList.toggle('on', m === 'both');
+    $('p-bojang').classList.toggle('on', m === 'bojang');
+    $('seghint').innerHTML = MZ_HINT[m];
+    $('formlead').innerHTML = '고객 정보를 입력하고 동의에 체크해 주세요.<br>' + MZ_LEAD[m];
+    $('go').textContent = MZ_GO[m] || '실행';
+    // 보장분석만일 때는 서명·모집경로·국적·팩스·드라이런이 필요 없다
+    ['f-sign','f-route','f-nation','f-fax','f-dry'].forEach(function(id){
+      var el = $(id); if(el){ el.classList.toggle('mzhide', m === 'bojang'); }
+    });
+    validate(false);
+  }
+
   function digits(v){ return (v||'').replace(/[^0-9]/g, ''); }
   function kb(b){ b = Number(b||0); return b >= 1048576 ? (b/1048576).toFixed(1) + 'MB' : Math.round(b/1024) + 'KB'; }
   function esc(v){ return String(v==null?'':v).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
@@ -318,7 +365,8 @@
       $('codebad').classList.toggle('on', codeEl.value.length > 0 && !codeOk());
       $('faxbad').classList.toggle('on', faxEl.value.length > 0 && !faxOk());
     }
-    goBtn.disabled = !( nameOk() && ok && codeOk() && faxOk() && consent.checked );
+    var needFax = (mode !== 'bojang');
+    goBtn.disabled = !( nameOk() && ok && codeOk() && (!needFax || faxOk()) && consent.checked );
   }
 
   rrnEl.addEventListener('input', function(){
@@ -336,6 +384,10 @@
   });
   signEl.addEventListener('input', function(){ signTouched = signEl.value.length > 0; });
   consent.addEventListener('change', function(){ validate(false); });
+  $('p-godeung').addEventListener('click', function(){ setMode('godeung'); });
+  $('p-both').addEventListener('click', function(){ setMode('both'); });
+  $('p-bojang').addEventListener('click', function(){ setMode('bojang'); });
+  setMode('both');
   $('peek').addEventListener('click', function(){
     var masked = rrnEl.classList.toggle('masked');
     this.textContent = masked ? '보기' : '숨기기';
@@ -362,6 +414,11 @@
 
   function renderSteps(j){
     var el = $('steps'), rows = (j && j.steps) || [];
+    // 진행 중인 모드에 포함된 단계만 보여 준다
+    if(rows.length && mode !== 'both'){
+      var hide = (mode === 'godeung') ? ['bojang'] : ['agree','pdf','sign','fax'];
+      rows = rows.filter(function(s){ return hide.indexOf(s.k) < 0; });
+    }
     if(!rows.length){ el.innerHTML = ''; return; }
     el.innerHTML = rows.map(function(s){
       var st = s.st === 'done' ? 'done' : (s.st === 'run' ? 'run' : (s.st === 'skip' ? 'skip' : 'wait'));
@@ -398,9 +455,12 @@
     renderSteps(j);
     // 진행 단계 목록은 완료 화면에도 그대로 보여 준다
     $('steps-done').innerHTML = $('steps').innerHTML;
-    $('doneh').textContent = dry ? '드라이런이 끝났습니다' : '가입설계동의 접수가 끝났습니다';
-    $('donemsg').textContent = j.msg || (dry ? '동의서 PDF·서명까지 끝났습니다. 팩스는 보내지 않았습니다.'
-                                             : '동의서 서명과 팩스 접수, 보장분석까지 마쳤습니다.');
+    $('doneh').textContent = (mode === 'bojang') ? '보장분석이 끝났습니다'
+      : (dry ? '드라이런이 끝났습니다' : (mode === 'godeung' ? '가입설계동의 접수가 끝났습니다' : '가입설계동의 접수가 끝났습니다'));
+    $('donemsg').textContent = j.msg || (mode === 'bojang' ? '보장분석 리포트를 만들었습니다.'
+      : (dry ? '동의서 PDF·서명까지 끝났습니다. 팩스는 보내지 않았습니다.'
+             : (mode === 'godeung' ? '동의서 서명과 팩스 접수까지 마쳤습니다.'
+                                   : '동의서 서명과 팩스 접수, 보장분석까지 마쳤습니다.')));
     var rows = [];
     if(r.name) rows.push(['고객', esc(r.name) + (r.rrn_mask ? ' · ' + esc(r.rrn_mask) : '')]);
     if(r.pages) rows.push(['동의서', r.pages + '페이지 · ' + kb(r.bytes)]);
@@ -471,20 +531,26 @@
     var f = lastPayload;
     if(!f) return;
     var maskRrn = f.rrn.slice(0,6) + '-' + f.rrn.charAt(6) + '******';
-    $('modal-h').textContent = live ? '팩스까지 실행할까요?' : '드라이런으로 실행할까요?';
-    $('modal-body').innerHTML = live
-      ? '<p><b style="color:#B91C1C">팩스 ' + esc(fmtFax(f.fax)) + '으로 실제 발송됩니다.</b></p>' +
-        '<p>동의서 생성 → 서명 → 팩스 접수 → 보장분석이 한 번에 돌고, 발송은 되돌릴 수 없습니다.</p>'
-      : '<p>동의서 PDF·서명·보장분석까지만 진행하고 <b>팩스는 보내지 않습니다.</b></p>';
+    $('modal-h').textContent = (mode === 'bojang') ? '보장분석을 시작할까요?'
+      : (live ? '팩스까지 실행할까요?' : '드라이런으로 실행할까요?');
+    $('modal-body').innerHTML = (mode === 'bojang')
+      ? '<p>동의서 생성·팩스 없이 <b>보장분석 리포트(PDF)</b>만 만듭니다.</p>'
+      : (live
+        ? '<p><b style="color:#B91C1C">팩스 ' + esc(fmtFax(f.fax)) + '으로 실제 발송됩니다.</b></p>' +
+          '<p>' + (mode === 'godeung' ? '동의서 생성 → 서명 → 팩스 접수가 한 번에 돌고, 발송은 되돌릴 수 없습니다.'
+                                     : '동의서 생성 → 서명 → 팩스 접수 → 보장분석이 한 번에 돌고, 발송은 되돌릴 수 없습니다.') + '</p>'
+        : '<p>동의서 PDF·서명' + (mode === 'both' ? '·보장분석' : '') + '까지만 진행하고 <b>팩스는 보내지 않습니다.</b></p>');
     $('modal-sum').innerHTML = [
+      ['진행', esc(mode === 'godeung' ? '고등만' : (mode === 'bojang' ? '보장분석만' : '고등 + 보장분석'))],
       ['고객명', esc(f.name)],
       ['주민번호', esc(maskRrn)],
       ['취급자코드', esc(f.code)],
       ['서명', esc(f.sign)],
       ['모집경로', esc(f.route) + ' / ' + esc(f.nation)],
-      ['팩스', esc(fmtFax(f.fax))]
+      ['팩스', mode === 'bojang' ? '보내지 않음' : esc(fmtFax(f.fax))]
     ].map(function(x){ return '<div class="kv"><span>' + x[0] + '</span><b>' + x[1] + '</b></div>'; }).join('');
-    $('modal-yes').textContent = live ? '확인, 팩스까지 실행' : '확인, 드라이런 실행';
+    $('modal-yes').textContent = (mode === 'bojang') ? '확인, 보장분석 시작'
+      : (live ? '확인, 팩스까지 실행' : '확인, 드라이런 실행');
     $('modal').classList.remove('hide');
   }
   function closeModal(){ $('modal').classList.add('hide'); }
@@ -498,7 +564,7 @@
     if(!name){ $('namebad').classList.add('on'); nameEl.focus(); return null; }
     if(!rrnValid(rrn)){ $('rrnbad').classList.add('on'); rrnEl.focus(); return null; }
     if(!codeOk()){ $('codebad').classList.add('on'); codeEl.focus(); return null; }
-    if(!faxOk()){ $('faxbad').classList.add('on'); faxEl.focus(); return null; }
+    if(mode !== 'bojang' && !faxOk()){ $('faxbad').classList.add('on'); faxEl.focus(); return null; }
     return {
       name: name,
       rrn: rrn,
@@ -506,7 +572,7 @@
       sign: signEl.value.trim() || name.charAt(0),
       route: $('route').value.trim() || '소개',
       nation: $('nation').value.trim() || '한국',
-      fax: digits(faxEl.value)
+      fax: digits(faxEl.value) || '05050481000'
     };
   }
 
@@ -515,11 +581,11 @@
     var f = collect();
     if(!f) return;
     lastPayload = f;
-    openModal(!$('dry').checked);
+    openModal((mode === 'bojang') ? true : !$('dry').checked);
   });
 
   $('modal-yes').addEventListener('click', function(){
-    var live = !$('dry').checked;
+    var live = (mode === 'bojang') ? true : !$('dry').checked;
     closeModal();
     submit(lastPayload, live ? 'live' : 'dry');
   });
@@ -529,18 +595,26 @@
     openModal(true);
   });
 
-  function submit(f, mode){
+  function submit(f, runMode){
     if(!f){ show('view-form'); return; }
     goBtn.disabled = true;
     $('runh').textContent = '실행하고 있습니다';
-    $('runmsg').innerHTML = '메리츠 전산을 열고 동의서를 만드는 중입니다.<br>보통 2~3분 걸립니다. 이 화면을 닫지 마세요.';
+    $('runmsg').innerHTML = (mode === 'bojang')
+      ? '메리츠 전산에서 보장분석 리포트를 만드는 중입니다.<br>보통 1~2분 걸립니다. 이 화면을 닫지 마세요.'
+      : '메리츠 전산을 열고 동의서를 만드는 중입니다.<br>보통 2~3분 걸립니다. 이 화면을 닫지 마세요.';
     $('stepmsg').textContent = '전산을 준비하고 있습니다';
     $('steps').innerHTML = '';
     setTimer(0);
     show('view-run');
+    var body = {
+      token: token, client_id: CID, mode: runMode,
+      parts: partsOf(mode),
+      skip_fax: (mode === 'bojang'),
+      form: f
+    };
     fetch(endpoint + '/m/run', {
       method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ token: token, client_id: CID, mode: mode, form: f })
+      body: JSON.stringify(body)
     }).then(function(r){
       return r.json().then(function(j){ return { s: r.status, j: j }; });
     }).then(function(res){
