@@ -1,1 +1,0 @@
-{"state":"running","insurer":"메리츠화재","mode":"live","parts":["godeung","bojang"],"parts_key":"both","parts_label":"고등+보장분석","elapsed_sec":0,"step":"agree","step_msg":"가입설계동의서를 만들고 있습니다","designer":"자동점검","steps":[{"k":"open","label":"전산 열기","st":"done"},{"k":"agree","label":"가입설계동의서 생성","st":"run"},{"k":"pdf","label":"동의서 PDF 저장","st":"wait"}]}
