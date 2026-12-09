@@ -1197,7 +1197,8 @@
   function mzIssue(f){
     fetch(endpoint + '/m/fallback', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token: token, client_id: CID })
+      body: JSON.stringify({ token: token, client_id: CID, parts: mzParts(),
+                             reason: (kbFail && kbFail.code) || '' })
     }).then(function(r){ return r.json().then(function(j){ return { s:r.status, j:j }; }); })
       .then(function(res){
         var t = (res.j && (res.j.mtoken || res.j.token)) || '';
