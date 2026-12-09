@@ -1266,6 +1266,17 @@
   function mzPaint(){
     $('mzsteptime').textContent = '진행 시간 ' + fmtDur(mzBase + (Date.now() - mzStamp)/1000);
   }
+  // 진행 문구: 서버 step_msg 를 그대로 보여 준다
+  //   (예: "팩스 동의 전산 반영 대기 중... (3/8 · 45초 경과)")
+  // step_msg 가 비어 있으면 진행 중(run) 단계의 note 로 대신한다.
+  function mzStepMsgOf(j){
+    if(j && j.step_msg) return String(j.step_msg);
+    var rows = (j && j.steps) || [];
+    for(var i = 0; i < rows.length; i++){
+      if(rows[i] && rows[i].st === 'run' && rows[i].note) return String(rows[i].note);
+    }
+    return '';
+  }
   function mzSetTimer(sec){
     mzBase = Math.max(0, Math.floor(sec || 0)); mzStamp = Date.now();
     mzPaint();
@@ -1337,9 +1348,24 @@
     if(parts.indexOf(kind) >= 0) return true;
     return joined.indexOf(kind) >= 0;
   }
+  // 1번 새 규격(2026-12-09): pdf_ready_kinds = 이번 결과에 실제로 있는 PDF 목록
+  //   ["bojang","godeung"] 둘 다 / ["godeung"] 동의서만 / ["bojang"] 보장분석만 / [] 없음
+  function mzPdfReadyKinds(j){
+    var v = (j && j.pdf_ready_kinds !== undefined) ? j.pdf_ready_kinds
+          : ((j && j.result && j.result.pdf_ready_kinds !== undefined) ? j.result.pdf_ready_kinds : undefined);
+    if(!v || Object.prototype.toString.call(v) !== '[object Array]') return null;
+    return v.map(function(x){ return String(x).toLowerCase(); });
+  }
   // 'ok' | 'skip' | 'unknown'
   function mzBojangState(j){
     var r = (j && j.result) || {};
+    // 1번 새 규격: bojang_ok(bool) 이 가장 확실한 근거 (result.bojang_ok 또는 최상위 bojang_ok)
+    var okv = (j && typeof j.bojang_ok === 'boolean') ? j.bojang_ok
+            : ((r && typeof r.bojang_ok === 'boolean') ? r.bojang_ok : undefined);
+    if(okv !== undefined){ return okv ? 'ok' : 'skip'; }
+    // 다음: pdf_ready_kinds 에 실제로 보장분석 PDF가 있는지
+    var rk = mzPdfReadyKinds(j);
+    if(rk){ return rk.indexOf('bojang') >= 0 ? 'ok' : 'skip'; }
     var ks = mzPdfKindsOf(j);
     if(ks){ return mzPdfKindHas(ks, 'bojang') ? 'ok' : 'skip'; }
     var b = (r.bojang !== undefined && r.bojang !== null) ? r.bojang
@@ -1363,9 +1389,12 @@
     var r = (j && j.result) || {};
     // 실제로 만들어진 PDF 기준 — 보장분석을 요청(mzMode both/bojang)해도 스킵·실패할 수 있다
     var bState = mzBojangState(j);
+    // 1번 새 규격: pdf_ready_kinds 배열이 오면 그 목록대로 버튼을 그린다(없는 PDF는 버튼도 없음)
+    var rk = mzPdfReadyKinds(j);
     var wantBojang = (mzMode !== 'godeung');
-    var showBojang = wantBojang && (bState === 'ok' || bState === 'unknown');
-    var showGodeung = (mzMode !== 'bojang');
+    var showBojang = rk ? (rk.indexOf('bojang') >= 0)
+                        : (wantBojang && (bState === 'ok' || bState === 'unknown'));
+    var showGodeung = rk ? (rk.indexOf('godeung') >= 0) : (mzMode !== 'bojang');
     var rows = [];
     if(r.name){ rows.push(['고객', esc(r.name) + (r.rrn_mask ? ' · ' + esc(r.rrn_mask) : '')]); }
     if(r.pages){ rows.push(['동의서', r.pages + '페이지 · ' + kbFmtB(r.bytes)]); }
@@ -1447,7 +1476,22 @@
       return (j.error || '비밀번호를 여러 번 틀렸습니다.') + ' ' + mins + '분 뒤에 다시 시도해 주세요.';
     }
     if(status === 409){ return 'PDF가 아직 준비되지 않았습니다. 잠시 후 다시 시도해 주세요.'; }
+    if(status === 404){
+      return j.error || j.msg
+        || '보장분석 PDF가 없습니다(전산 미반영). 동의서 PDF만 내려받을 수 있습니다.';
+    }
     return j.error || j.msg || 'PDF를 내려받지 못했습니다. 잠시 후 다시 시도해 주세요.';
+  }
+  // 1번 새 규격: kind=bojang 404 → 보장분석 PDF 없음. 버튼을 숨기고 동의서 PDF 로 유도.
+  function mzBojangGone(msg){
+    if($('mzdl-bojang-row')) $('mzdl-bojang-row').classList.add('mzhide');
+    if($('mzdl-godeung-row') && mzMode !== 'bojang'){ $('mzdl-godeung-row').classList.remove('mzhide'); }
+    if($('mzdlh')){
+      $('mzdlh').textContent = (mzMode !== 'bojang')
+        ? '보장분석 PDF는 만들지 못했습니다. 동의서 PDF를 내려받으실 수 있습니다.'
+        : '보장분석 PDF가 아직 없습니다. 설계사님께 알려 주세요.';
+    }
+    mzDlErr(msg || '보장분석 PDF가 없습니다(전산 미반영). 동의서 PDF만 내려받을 수 있습니다.');
   }
   function mzDownload(kind, btn){
     var raw = digits($('mzpin2').value);
@@ -1479,7 +1523,10 @@
         mzDlErr('PDF를 저장하지 못했습니다. 브라우저에서 다시 시도해 주세요.');
         return;
       }
-      return r.json().then(function(j){ mzDlErr(mzPdfErr(r.status, j)); });
+      return r.json().then(function(j){
+        if(r.status === 404 && kind === 'bojang'){ mzBojangGone((j && (j.error || j.msg)) || ''); return; }
+        mzDlErr(mzPdfErr(r.status, j));
+      });
     }).then(done).catch(function(){ mzDlErr(errText('NETWORK')); done(); });
   }
   $('mzdl-bojang').addEventListener('click', function(){ mzDownload('bojang', this); });
@@ -1497,7 +1544,8 @@
     var st = j.state;
     if(j.pin){ mzPin = String(j.pin); if(j.pin_auto !== undefined){ mzPinAuto = j.pin_auto !== false; } }
     if(st === 'running' || st === 'processing' || st === 'queued'){
-      if(j.step_msg){ $('mzstepmsg').textContent = j.step_msg; }
+      var sm = mzStepMsgOf(j);
+      if(sm){ $('mzstepmsg').textContent = sm; }
       renderMzSteps(j);
       if(typeof j.elapsed_sec === 'number'){ mzSetTimer(j.elapsed_sec); }
       return;

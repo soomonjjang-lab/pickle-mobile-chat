@@ -597,6 +597,17 @@
   }
   function stopTimer(){ if(tick){ clearInterval(tick); tick = null; } }
 
+  // 진행 문구: 서버 step_msg 를 그대로 크게 보여 준다
+  //   (예: "팩스 동의 전산 반영 대기 중... (3/8 · 45초 경과)")
+  // step_msg 가 비어 있으면 진행 중(run) 단계의 note 로 대신한다.
+  function stepMsgOf(j){
+    if(j && j.step_msg) return String(j.step_msg);
+    var rows = (j && j.steps) || [];
+    for(var i = 0; i < rows.length; i++){
+      if(rows[i] && rows[i].st === 'run' && rows[i].note) return String(rows[i].note);
+    }
+    return '';
+  }
   function renderSteps(j){
     var el = $('steps'), rows = (j && j.steps) || [];
     // 진행 중인 모드에 포함된 단계만 보여 준다
@@ -838,7 +849,23 @@
       return (j.error || '비밀번호를 여러 번 틀렸습니다.') + ' ' + mins + '분 뒤에 다시 시도해 주세요.';
     }
     if(status === 409){ return 'PDF가 아직 준비되지 않았습니다. 잠시 후 다시 시도해 주세요.'; }
+    if(status === 404){
+      return j.error || j.msg
+        || '보장분석 PDF가 없습니다(전산 미반영). 동의서 PDF만 내려받을 수 있습니다.';
+    }
     return j.error || j.msg || 'PDF를 내려받지 못했습니다. 잠시 후 다시 시도해 주세요.';
+  }
+  // 1번 새 규격: kind=bojang 인데 이 결과에 보장분석 PDF가 없으면 서버가 404 로 알려 준다.
+  //   → 안내 문구를 띄우고 [보장분석 PDF] 버튼을 숨겨 [동의서 PDF] 로 내려받게 한다.
+  function bojangGone(msg){
+    if($('dl-bojang')) $('dl-bojang').classList.add('hide');
+    if($('dl-godeung') && mode !== 'bojang'){ $('dl-godeung').classList.remove('hide'); }
+    if($('dlh')){
+      $('dlh').textContent = (mode !== 'bojang')
+        ? '보장분석 PDF는 만들지 못했습니다. 동의서 PDF를 내려받으실 수 있습니다.'
+        : '보장분석 PDF가 아직 없습니다. 설계사님께 알려 주세요.';
+    }
+    dlErr(msg || '보장분석 PDF가 없습니다(전산 미반영). 동의서 PDF만 내려받을 수 있습니다.');
   }
   function downloadPdf(kind, btn){
     var pin = String(issuedPin || '');
@@ -874,7 +901,10 @@
         dlErr('PDF를 저장하지 못했습니다. 브라우저에서 다시 시도해 주세요.');
         return;
       }
-      return r.json().then(function(j){ dlErr(pdfErrText(r.status, j)); });
+      return r.json().then(function(j){
+        if(r.status === 404 && kind === 'bojang'){ bojangGone((j && (j.error || j.msg)) || ''); return; }
+        dlErr(pdfErrText(r.status, j));
+      });
     }).then(done).catch(function(){ dlErr(errText('NETWORK')); done(); });
   }
   function updateDlButtons(showBojang, showGodeung){
@@ -916,6 +946,14 @@
     var arr = (Object.prototype.toString.call(pk) === '[object Array]') ? pk : [pk];
     return arr.map(function(x){ return String(x).toLowerCase(); });
   }
+  // 1번 새 규격(2026-12-09): pdf_ready_kinds = 이번 결과에 실제로 있는 PDF 목록
+  //   ["bojang","godeung"] 둘 다 / ["godeung"] 동의서만 / ["bojang"] 보장분석만 / [] 없음
+  function pdfReadyKinds(j){
+    var v = (j && j.pdf_ready_kinds !== undefined) ? j.pdf_ready_kinds
+          : ((j && j.result && j.result.pdf_ready_kinds !== undefined) ? j.result.pdf_ready_kinds : undefined);
+    if(!v || Object.prototype.toString.call(v) !== '[object Array]') return null;
+    return v.map(function(x){ return String(x).toLowerCase(); });
+  }
   function pdfKindHas(kinds, kind){
     if(!kinds) return false;
     var joined = kinds.join(',');
@@ -927,6 +965,13 @@
   // 'ok' | 'skip' | 'unknown'
   function bojangState(j){
     var r = (j && j.result) || {};
+    // 1번 새 규격: bojang_ok(bool) 이 가장 확실한 근거 (result.bojang_ok 또는 최상위 bojang_ok)
+    var okv = (j && typeof j.bojang_ok === 'boolean') ? j.bojang_ok
+            : ((r && typeof r.bojang_ok === 'boolean') ? r.bojang_ok : undefined);
+    if(okv !== undefined){ return okv ? 'ok' : 'skip'; }
+    // 다음: pdf_ready_kinds 에 실제로 보장분석 PDF가 있는지
+    var rk = pdfReadyKinds(j);
+    if(rk){ return rk.indexOf('bojang') >= 0 ? 'ok' : 'skip'; }
     var ks = pdfKindsOf(j);
     if(ks){ return pdfKindHas(ks, 'bojang') ? 'ok' : 'skip'; }
     var b = (r.bojang !== undefined && r.bojang !== null) ? r.bojang
@@ -956,9 +1001,12 @@
     $('steps-done').innerHTML = $('steps').innerHTML;
     // 실제로 만들어진 PDF 기준 — 보장분석을 요청(both/bojang)했지만 스킵·실패했을 수 있다
     var bState = bojangState(j);
+    // 1번 새 규격: pdf_ready_kinds 배열이 오면 그 목록대로 버튼을 그린다(없는 PDF는 버튼도 없음)
+    var rk = pdfReadyKinds(j);
     var wantBojang = (mode !== 'godeung');
-    var showBojang = wantBojang && (bState === 'ok' || bState === 'unknown');
-    var showGodeung = (mode !== 'bojang');
+    var showBojang = rk ? (rk.indexOf('bojang') >= 0)
+                        : (wantBojang && (bState === 'ok' || bState === 'unknown'));
+    var showGodeung = rk ? (rk.indexOf('godeung') >= 0) : (mode !== 'bojang');
     $('doneh').textContent = (mode === 'bojang')
       ? (showBojang ? '보장분석이 끝났습니다' : '보장분석을 마치지 못했습니다')
       : (mode === 'godeung' ? '가입설계동의 접수가 끝났습니다'
@@ -1049,7 +1097,8 @@
     }
     if(st === 'running' || st === 'processing' || st === 'queued'){
       $('runh').textContent = '실행하고 있습니다';
-      if(j.step_msg){ $('stepmsg').textContent = j.step_msg; }
+      var sm = stepMsgOf(j);
+      if(sm){ $('stepmsg').textContent = sm; }
       renderSteps(j);
       setTimer(j.elapsed_sec);
       show('view-run');
