@@ -549,6 +549,8 @@
   function kbCanOffer(j, o){
     if(!o) return false;
     if(KB_OPERATOR[kbCode(j)]) return false;
+    // 이미 팩스가 나간 실행이면 KB로 다시 돌리면 고등이 중복 접수된다 — 제안하지 않는다
+    if(j && j.fax_sent && (j.fax_sent.ts || j.fax_sent.ok)) return false;
     // 서버가 '전환 불가'를 명시했으면 그 판단이 우선한다
     if(o.kb === false || o.available === false) return false;
     if(o.available === true || o.issue_url || o.message || o.reason || o.kbtoken || o.parts) return true;
