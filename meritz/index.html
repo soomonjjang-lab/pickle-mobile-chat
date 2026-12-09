@@ -106,6 +106,10 @@
   .seghint{margin:7px 2px 0;font-size:12px;color:var(--sub);line-height:1.55}
   .seghint b{color:var(--mz)}
   .mzhide{display:none !important}
+  /* KB로 전환 제안 — 2026-12-09 (역방향 폴백) */
+  .kbgo{display:block;width:100%;height:52px;line-height:52px;text-align:center;text-decoration:none;
+    border-radius:14px;background:var(--mz);color:#fff;font-size:16px;font-weight:700}
+  .kbnote{margin-top:12px;font-size:12.5px;color:var(--sub);line-height:1.6;text-align:left}
 </style>
 </head>
 <body>
@@ -149,7 +153,7 @@
       </div>
       <div class="field">
         <label class="fl" for="designer">설계사 성함</label>
-        <input id="designer" type="text" value="박성현" readonly>
+        <input id="designer" type="text" value="" placeholder="링크를 발급한 설계사" readonly>
       </div>
       <div class="field">
         <label class="fl" for="name">고객 이름</label>
@@ -170,8 +174,8 @@
       </div>
       <div class="field">
         <label class="fl" for="code">취급자코드</label>
-        <input id="code" type="text" inputmode="numeric" value="725053368" maxlength="9" autocomplete="off" autocapitalize="off" spellcheck="false">
-        <div class="hint">메리츠 취급자코드 <b>숫자 9자리</b>입니다.</div>
+        <input id="code" type="text" inputmode="numeric" value="" placeholder="숫자 9자리" maxlength="9" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <div class="hint">메리츠 취급자코드 <b>숫자 9자리</b>입니다. 링크를 발급한 설계사 코드가 자동으로 채워집니다.</div>
         <div class="bad" id="codebad">취급자코드를 숫자 9자리로 입력해 주세요.</div>
       </div>
       <div class="field" id="f-sign">
@@ -250,6 +254,32 @@
       <div class="meta">계속 실패하면 담당 설계사에게 알려 주세요.</div>
     </div>
   </div>
+
+  <!-- 메리츠 전산 불가 → KB로 전환 제안 (역방향 폴백, 2026-12-09) -->
+  <div id="view-kbfail" class="card hide">
+    <div class="done">
+      <div class="warnic">!</div>
+      <h2 id="kbfailh" style="margin:0 0 8px;font-size:18px">메리츠 전산에서 진행이 어려웠습니다</h2>
+      <div class="err" id="kbfailwhy" style="text-align:left"></div>
+      <p class="lead" id="kbfailmsg" style="text-align:left;margin:14px 0 0"></p>
+      <div id="kbfailparts" class="kv note mzhide" style="text-align:left;margin-top:10px"></div>
+      <div id="kbfailnote" class="kv note" style="text-align:left;margin-top:8px"></div>
+      <div id="kbfailask" class="mrow" style="margin-top:16px">
+        <button id="kbfail-yes" class="yes" type="button">예, KB로 진행</button>
+        <button id="kbfail-no" class="no" type="button">아니오</button>
+      </div>
+      <div id="kbfaildecl" class="hide">
+        <div class="err" style="text-align:left">KB로 진행하지 않습니다. 담당 설계사에게 알려 주세요.</div>
+        <div class="row"><button id="kbfail-back" class="ghost" type="button">닫기</button></div>
+      </div>
+      <div id="kbfailgo" class="hide" style="margin-top:16px">
+        <div class="kv note" style="text-align:left;margin-bottom:12px"><b id="kbfailgomsg">KB 보장분석 화면이 준비되었습니다.</b></div>
+        <a id="kbfailgolink" class="kbgo" href="#">KB 보장분석 화면 열기</a>
+        <div class="kbnote" id="kbfailgonote">KB 화면에서 <b>고객 이름·주민등록번호</b>를 한 번 더 입력해 주세요. 진행 방식(고등·보장분석)은 그대로 이어집니다.</div>
+      </div>
+      <div class="meta">계속 실패하면 담당 설계사에게 알려 주세요.</div>
+    </div>
+  </div>
 </div>
 
 <div id="modal" class="modal hide">
@@ -292,7 +322,7 @@
   } catch(e){ CID = ''; }
 
   var $ = function(id){ return document.getElementById(id); };
-  var VIEWS = ['view-bad','view-used','view-load','view-form','view-run','view-done','view-err'];
+  var VIEWS = ['view-bad','view-used','view-load','view-form','view-run','view-done','view-err','view-kbfail'];
   function show(id){
     VIEWS.forEach(function(v){ $(v).classList.toggle('hide', v !== id); });
     try { window.scrollTo(0,0); } catch(e){}
@@ -394,6 +424,22 @@
   function nameOk(){ return nameEl.value.trim().length > 0; }
   function faxOk(){ return digits(faxEl.value).length >= 8; }
 
+  // 링크를 발급한 설계사의 이름·취급자코드를 쓴다 (2026-12-09)
+  // — 고정 코드(725053368)를 박지 않고, 사용자가 직접 고친 코드는 덮지 않는다.
+  var codeAuto = '';
+  function applyAgent(j){
+    if(!j) return;
+    var nm = j.designer || j.agent_name || j.designer_name || '';
+    if(nm){ $('designer').value = String(nm); }
+    var ac = digits(j.agent_code || j.designer_code || (j.state === 'new' ? j.code : '') || '');
+    if(/^\d{9}$/.test(ac)){
+      if(!codeEl.value.trim() || codeEl.value === codeAuto){
+        codeEl.value = ac; codeAuto = ac;
+        validate(false);
+      }
+    }
+  }
+
   function validate(bad){
     var ok = rrnValid(digits(rrnEl.value));
     if(bad){
@@ -486,6 +532,132 @@
     show('view-err');
   }
 
+  // ── 메리츠 전산 불가 → KB로 전환 제안 (역방향 폴백, 2026-12-09) ─────────────────
+  //   /m/status 의 fallback_offer(또는 구버전 fallback)를 그대로 쓰고,
+  //   '예'를 누르면 POST /m/fallback-kb 로 KB 토큰·링크를 받아 KB 화면으로 넘긴다.
+  var kbErr = null, kbLink = '', kbBusy = false;
+  var KB_OPERATOR = { SESSION_EXPIRED:1, BAD_AGENT_CODE:1, NO_KB_TAB:1, KB_TAB_CLOSED:1,
+    LOGIN_REQUIRED:1, CODE_NOT_SET:1, WORKER_SILENT:1 };   // 설계사측(운영) 오류 — KB로 옮겨도 그대로 막힌다
+  var KB_REASON = '메리츠화재 전산에서 조회가 원활하지 않습니다.';
+  var KB_REASON_2M = '최근 2개월 이내에 이미 메리츠화재 조회 이력이 있어 추가 진행이 어렵습니다.';
+  var KB_MSG_DEFAULT = '대신 <b>KB손해보험</b>으로 같은 고등·보장분석 절차를 바로 이어서 진행해 드릴까요?';
+  var KB_PARTS_LABEL = { godeung:'고등만', both:'고등+보장분석', bojang:'보장분석만' };
+
+  function mdBold(v){ return esc(v).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>'); }
+  function kbOfferOf(j){ return (j && (j.fallback_offer || j.fallback)) || null; }
+  function kbCode(j){ return String((j && (j.code_err || j.code)) || ''); }
+  function kbCanOffer(j, o){
+    if(!o) return false;
+    if(KB_OPERATOR[kbCode(j)]) return false;
+    // 서버가 '전환 불가'를 명시했으면 그 판단이 우선한다
+    if(o.kb === false || o.available === false) return false;
+    if(o.available === true || o.issue_url || o.message || o.reason || o.kbtoken || o.parts) return true;
+    return false;
+  }
+  function kbPartsLabelText(j, o){
+    if(o && o.parts_label){
+      var l = o.parts_label;
+      if(typeof l === 'string') return l;
+      return String(l[mode] || l.both || '');
+    }
+    if(j && j.parts_label){
+      var s = j.parts_label;
+      return typeof s === 'string' ? s : String(s[mode] || '');
+    }
+    return KB_PARTS_LABEL[mode] || '';
+  }
+  function renderKbFail(j){
+    var o = kbOfferOf(j) || {};
+    var c = kbCode(j);
+    var twoMonth = /2\s*개월/.test(String((j && (j.msg || '')) || ''))
+      || /2MONTH|ALREADY_CONSENTED/.test(c);
+    $('kbfailh').textContent = '메리츠 전산에서 진행이 어려웠습니다';
+    $('kbfailwhy').innerHTML = esc(o.reason || (twoMonth ? KB_REASON_2M : KB_REASON));
+    $('kbfailmsg').innerHTML = o.message ? mdBold(o.message) : KB_MSG_DEFAULT;
+    var plabel = kbPartsLabelText(j, o);
+    if(plabel){
+      $('kbfailparts').innerHTML = '진행 방식: <b>' + esc(plabel) + '</b>';
+      $('kbfailparts').classList.remove('mzhide');
+    } else {
+      $('kbfailparts').innerHTML = '';
+      $('kbfailparts').classList.add('mzhide');
+    }
+    $('kbfailnote').innerHTML = '선택하시면 KB 전산에서 <b>순차적으로 진행됩니다.</b><br>'
+      + '<span style="font-size:12px;color:#8a6a62">' + esc(o.queue_note || 'KB 전산이 다른 작업 중이면 순차적으로 진행됩니다.') + '</span>';
+    $('kbfail-yes').textContent = o.yes_label || '예, KB로 진행';
+    $('kbfail-no').textContent = o.no_label || '아니오';
+    $('kbfail-yes').disabled = false;
+    $('kbfailask').classList.remove('mzhide');
+    $('kbfaildecl').classList.add('mzhide');
+    $('kbfailgo').classList.add('mzhide');
+    kbSetLink('#');
+    kbLink = ''; kbBusy = false;
+  }
+  function kbSetLink(link){
+    var a = $('kbfailgolink');
+    a.setAttribute('href', link);
+    try { a.href = link; } catch(e){}
+  }
+  function kbFailMsg(msg){
+    $('kbfailgomsg').innerHTML = esc(msg);
+    $('kbfailgo').classList.remove('mzhide');
+    kbSetLink('#');
+  }
+  function kbIssueErrText(code, j){
+    var raw = String((j && (j.error || j.msg)) || '');
+    // 서버에 /m/fallback-kb 가 아직 없거나 오류 응답이면 영문 상태 문구를 그대로 보여 주지 않는다
+    if(code === 404 || code === 405 || /not\s*found|method\s*not/i.test(raw)){
+      return 'KB 전환 링크를 받지 못했습니다. KB 전환 서버가 아직 준비되지 않았을 수 있습니다 — 담당 설계사에게 알려 주세요.';
+    }
+    if(!raw) return 'KB 전환 링크를 받지 못했습니다. 담당 설계사에게 알려 주세요.';
+    return raw;
+  }
+  function kbFailGo(){
+    if(kbBusy) return;
+    kbBusy = true;
+    var yes = $('kbfail-yes');
+    yes.disabled = true; yes.textContent = 'KB 링크를 준비하고 있습니다…';
+    var o = kbOfferOf(kbErr) || {};
+    var url = String(o.issue_url || '/m/fallback-kb');
+    if(!/^https?:\/\//.test(url)) url = endpoint + (url.charAt(0) === '/' ? '' : '/') + url;
+    var body = {
+      token: token, client_id: CID, parts: partsOf(mode),
+      reason: kbCode(kbErr), form: lastPayload || null
+    };
+    fetch(url, {
+      method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)
+    }).then(function(r){
+      return r.json().then(function(j){ return { s: r.status, j: j }; }).catch(function(){ return { s: r.status, j: {} }; });
+    }).then(function(res){
+      var j = res.j || {};
+      var kt = String(j.kbtoken || j.token || '');
+      var link = String(j.link || '');
+      if(!link && kt){ link = 'https://b.ddudun.kr/' + encodeURIComponent(kt) + '?e=' + encodeURIComponent(endpoint); }
+      if(res.s >= 400 || j.ok === false || !link){
+        yes.disabled = false; yes.textContent = o.yes_label || '예, KB로 진행';
+        kbBusy = false;
+        kbFailMsg(kbIssueErrText(res.s, j));
+        return;
+      }
+      kbLink = link;
+      $('kbfailask').classList.add('mzhide');
+      $('kbfailgomsg').innerHTML = 'KB 보장분석 화면이 준비되었습니다. 아래 버튼으로 이동해 주세요.';
+      kbSetLink(link);
+      $('kbfailgo').classList.remove('mzhide');
+      kbBusy = false;
+    }).catch(function(){
+      yes.disabled = false; yes.textContent = o.yes_label || '예, KB로 진행';
+      kbBusy = false;
+      kbFailMsg('KB 전환 링크를 받지 못했습니다. 잠시 뒤 다시 시도해 주세요.');
+    });
+  }
+  $('kbfail-yes').addEventListener('click', kbFailGo);
+  $('kbfail-no').addEventListener('click', function(){
+    $('kbfailask').classList.add('mzhide');
+    $('kbfaildecl').classList.remove('mzhide');
+  });
+  $('kbfail-back').addEventListener('click', function(){ try { window.close(); } catch(e){} location.href = 'about:blank'; });
+
   function renderDone(j){
     var r = (j && j.result) || {};
     var dry = (j.state === 'dry_done') || (r.mode !== 'live' && !(r.fax && r.fax.ts));
@@ -528,6 +700,7 @@
   function route(j){
     if(!j) return;
     var st = j.state;
+    applyAgent(j);   // 설계사 이름·취급자코드는 서버가 준 값을 쓰되, 사용자가 고친 코드는 유지
     // 3모드: 서버가 링크에 실어 준 parts 는 어느 상태에서든 먼저 반영한다 (2026-12-09)
     // — dry_done/done 링크를 다시 열어도 '보장분석만' 링크가 '고등+보장분석'으로 보이거나
     //   '실제 발송으로 다시 실행' 버튼이 되살아나지 않게.
@@ -538,7 +711,6 @@
     if(st === 'expired'){ show('view-bad'); stopPoll(); return; }
     if(j.used === true || st === 'used'){ show('view-used'); stopPoll(); return; }
     if(st === 'new'){
-      if(j.designer){ $('designer').value = j.designer; }
       show('view-form');
       return;
     }
@@ -552,7 +724,14 @@
       return;
     }
     if(st === 'done' || st === 'dry_done'){ stopPoll(); stopTimer(); renderDone(j); return; }
-    if(st === 'error'){ showErr(errText(j.code_err, j.msg)); return; }
+    if(st === 'error'){
+      var o = kbOfferOf(j);
+      if(o && kbCanOffer(j, o)){
+        stopPoll(); stopTimer();
+        kbErr = j; renderKbFail(j); show('view-kbfail'); return;
+      }
+      showErr(errText(j.code_err, j.msg)); return;
+    }
     show('view-form');
   }
 
@@ -568,7 +747,6 @@
   // 첫 확인: 일시적인 네트워크 흔들림은 한 번 더 시도하고, 그래도 안 되면 오류 화면
   function firstStatus(){
     fetch(statusUrl()).then(function(r){ return r.json(); }).then(function(j){
-      if(j && j.designer){ $('designer').value = j.designer; }
       route(j);
     }).catch(function(){
       setTimeout(function(){
