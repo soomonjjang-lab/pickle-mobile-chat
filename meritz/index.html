@@ -877,9 +877,9 @@
       return r.json().then(function(j){ dlErr(pdfErrText(r.status, j)); });
     }).then(done).catch(function(){ dlErr(errText('NETWORK')); done(); });
   }
-  function updateDlButtons(){
-    if($('dl-bojang')){ $('dl-bojang').classList.toggle('hide', mode === 'godeung'); }
-    if($('dl-godeung')){ $('dl-godeung').classList.toggle('hide', mode === 'bojang'); }
+  function updateDlButtons(showBojang, showGodeung){
+    if($('dl-bojang')){ $('dl-bojang').classList.toggle('hide', !showBojang); }
+    if($('dl-godeung')){ $('dl-godeung').classList.toggle('hide', !showGodeung); }
   }
   function hideDownload(){
     if($('dlwrap')){ $('dlwrap').classList.add('hide'); }
@@ -900,6 +900,53 @@
     show('view-pin');
   }
 
+  // ── 보장분석 PDF가 실제로 만들어졌는지 (2026-12-09 긴급 수정) ────────────────
+  //   /m/status 의 parts 는 '요청한' 부품 목록이라 보장분석이 스킵·실패해도 그대로 실려 온다.
+  //   완료 화면은 parts(mode)가 아니라 실제 결과로 판단한다:
+  //     result.bojang === 'manual' | 'skip' | 'skipped' | 'failed' | 'none'  → 스킵·실패
+  //     result.bojang = { ok:false } 또는 { ok:true, pages, bytes }            → 성공 여부
+  //     pdf_kind = 'godeung' | ['godeung'] | 'godeung,bojang' …               → 가장 확실한 근거
+  //   아무 근거도 없으면(예전 링크) mode 를 그대로 따른다.
+  var BOJANG_SKIP = { manual:1, skip:1, skipped:1, failed:1, fail:1, none:1, no:1, off:1, fail_pdf:1 };
+  var BOJANG_OK = { ok:1, done:1, true:1, success:1 };
+  function pdfKindsOf(j){
+    var pk = (j && j.pdf_kind !== undefined) ? j.pdf_kind
+           : ((j && j.result && j.result.pdf_kind !== undefined) ? j.result.pdf_kind : undefined);
+    if(pk === undefined || pk === null || pk === '') return null;
+    var arr = (Object.prototype.toString.call(pk) === '[object Array]') ? pk : [pk];
+    return arr.map(function(x){ return String(x).toLowerCase(); });
+  }
+  function pdfKindHas(kinds, kind){
+    if(!kinds) return false;
+    var joined = kinds.join(',');
+    var parts = joined.split(/[^a-z_]+/);
+    if(parts.indexOf('both') >= 0) return true;   // pdf_kind 'both' = 동의서+보장분석 둘 다
+    if(parts.indexOf(kind) >= 0) return true;
+    return joined.indexOf(kind) >= 0;
+  }
+  // 'ok' | 'skip' | 'unknown'
+  function bojangState(j){
+    var r = (j && j.result) || {};
+    var ks = pdfKindsOf(j);
+    if(ks){ return pdfKindHas(ks, 'bojang') ? 'ok' : 'skip'; }
+    var b = (r.bojang !== undefined && r.bojang !== null) ? r.bojang
+          : ((j && j.bojang !== undefined) ? j.bojang : undefined);
+    if(typeof b === 'string'){
+      var s = b.toLowerCase();
+      if(BOJANG_SKIP[s]) return 'skip';
+      if(BOJANG_OK[s]) return 'ok';
+      return 'skip';
+    }
+    if(b === true) return 'ok';
+    if(b === false) return 'skip';
+    if(b && typeof b === 'object'){
+      if(b.ok === false) return 'skip';
+      if(b.ok === true) return 'ok';
+      return (b.pages || b.bytes) ? 'ok' : 'skip';
+    }
+    return 'unknown';
+  }
+
   function renderDone(j){
     var r = (j && j.result) || {};
     // 예전 테스트(미발송) 실행으로 끝난 링크는 실제 접수로 보이지 않게 알린다
@@ -907,14 +954,26 @@
     renderSteps(j);
     // 진행 단계 목록은 완료 화면에도 그대로 보여 준다
     $('steps-done').innerHTML = $('steps').innerHTML;
-    $('doneh').textContent = (mode === 'bojang') ? '보장분석이 끝났습니다'
+    // 실제로 만들어진 PDF 기준 — 보장분석을 요청(both/bojang)했지만 스킵·실패했을 수 있다
+    var bState = bojangState(j);
+    var wantBojang = (mode !== 'godeung');
+    var showBojang = wantBojang && (bState === 'ok' || bState === 'unknown');
+    var showGodeung = (mode !== 'bojang');
+    $('doneh').textContent = (mode === 'bojang')
+      ? (showBojang ? '보장분석이 끝났습니다' : '보장분석을 마치지 못했습니다')
       : (mode === 'godeung' ? '가입설계동의 접수가 끝났습니다'
-                            : '가입설계동의 접수와 보장분석이 끝났습니다');
+        : (showBojang ? '가입설계동의 접수와 보장분석이 끝났습니다'
+                      : '가입설계동의 접수가 완료되었습니다'));
+    var baseMsg = (j && j.msg) ? String(j.msg) : '';
     $('donemsg').textContent = legacyDry
       ? '예전 테스트(미발송) 실행으로 끝난 링크입니다. 실제 접수는 새 링크로 진행해 주세요.'
-      : (j && j.msg) || (mode === 'bojang' ? '보장분석 리포트를 만들었습니다.'
-        : (mode === 'godeung' ? '동의서 서명과 팩스 접수까지 마쳤습니다.'
-                              : '동의서 서명·팩스 접수와 보장분석까지 마쳤습니다.'));
+      : (mode === 'bojang')
+        ? (showBojang ? (baseMsg || '보장분석 리포트를 만들었습니다.')
+                      : '보장분석 리포트를 만들지 못했습니다.')
+        : (mode === 'godeung')
+          ? (baseMsg || '동의서 서명과 팩스 접수까지 마쳤습니다.')
+          : (showBojang ? (baseMsg || '동의서 서명·팩스 접수와 보장분석까지 마쳤습니다.')
+                        : '동의서 서명과 팩스 접수까지 마쳤습니다.');
     var rows = [];
     if(r.name) rows.push(['고객', esc(r.name) + (r.rrn_mask ? ' · ' + esc(r.rrn_mask) : '')]);
     if(r.pages) rows.push(['동의서', r.pages + '페이지 · ' + kb(r.bytes)]);
@@ -928,8 +987,10 @@
     if(r.mode === 'live' && r.fax && r.fax.skipped){
       html += '<div class="kv note"><b>팩스 중복 방지 — 이 링크로는 이미 발송을 마쳐 다시 보내지 않았습니다.</b></div>';
     }
-    if(r.bojang === 'manual' || (r.bojang && r.bojang.ok === false)){
-      html += '<div class="kv note"><b>고등 접수는 완료되었지만 보장분석 리포트를 만들지 못했습니다. 잠시 후 다시 시도하거나 설계사님께 알려 주세요.</b></div>';
+    if(!showBojang && wantBojang && bState === 'skip'){
+      html += '<div class="kv note"><b>' + (mode === 'bojang'
+        ? '보장분석 리포트를 만들지 못했습니다. 잠시 후 다시 시도하거나 설계사님께 알려 주세요.'
+        : BOJANG_FAIL_MSG) + '</b></div>';
     }
     // 보장분석만(bojang)은 팩스 자체가 없는 진행
     if(mode === 'bojang'){
@@ -953,10 +1014,11 @@
     } else {
       $('pinbox').classList.add('hide');
     }
-    $('dlh').textContent = (mode === 'godeung')
-      ? '동의서 PDF가 준비되었습니다. 아래 버튼으로 내려받으실 수 있습니다.'
-      : '보장분석 리포트가 준비되었습니다. 아래 버튼으로 내려받으실 수 있습니다.';
-    updateDlButtons();
+    $('dlh').textContent = showBojang
+      ? '보장분석 리포트가 준비되었습니다. 아래 버튼으로 내려받으실 수 있습니다.'
+      : (showGodeung ? '동의서 PDF가 준비되었습니다. 아래 버튼으로 내려받으실 수 있습니다.'
+                     : '내려받을 PDF가 아직 준비되지 않았습니다.');
+    updateDlButtons(showBojang, showGodeung);
     $('dlwrap').classList.toggle('hide', !pin);
     dlErr('');
     show('view-done');

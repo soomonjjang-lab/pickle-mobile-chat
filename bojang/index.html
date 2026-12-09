@@ -1317,8 +1317,55 @@
     show('view-mzerr');
   }
   function kbFmtB(b){ b = Number(b||0); return b >= 1048576 ? (b/1048576).toFixed(1) + 'MB' : Math.round(b/1024) + 'KB'; }
+  // ── 보장분석 PDF가 실제로 만들어졌는지 (2026-12-09 긴급 수정, meritz/index.html 과 같은 규칙) ──
+  //   parts 는 '요청한' 부품이라 보장분석 스킵·실패 때도 실려 온다 → result.bojang·pdf_kind 로 판단.
+  var MZ_BOJANG_SKIP = { manual:1, skip:1, skipped:1, failed:1, fail:1, none:1, no:1, off:1, fail_pdf:1 };
+  var MZ_BOJANG_OK = { ok:1, done:1, true:1, success:1 };
+  var MZ_BOJANG_FAIL_MSG = '고등 접수는 완료되었지만 보장분석 리포트를 만들지 못했습니다. 잠시 후 다시 시도하거나 설계사님께 알려 주세요.';
+  function mzPdfKindsOf(j){
+    var pk = (j && j.pdf_kind !== undefined) ? j.pdf_kind
+           : ((j && j.result && j.result.pdf_kind !== undefined) ? j.result.pdf_kind : undefined);
+    if(pk === undefined || pk === null || pk === '') return null;
+    var arr = (Object.prototype.toString.call(pk) === '[object Array]') ? pk : [pk];
+    return arr.map(function(x){ return String(x).toLowerCase(); });
+  }
+  function mzPdfKindHas(kinds, kind){
+    if(!kinds) return false;
+    var joined = kinds.join(',');
+    var parts = joined.split(/[^a-z_]+/);
+    if(parts.indexOf('both') >= 0) return true;   // pdf_kind 'both' = 동의서+보장분석 둘 다
+    if(parts.indexOf(kind) >= 0) return true;
+    return joined.indexOf(kind) >= 0;
+  }
+  // 'ok' | 'skip' | 'unknown'
+  function mzBojangState(j){
+    var r = (j && j.result) || {};
+    var ks = mzPdfKindsOf(j);
+    if(ks){ return mzPdfKindHas(ks, 'bojang') ? 'ok' : 'skip'; }
+    var b = (r.bojang !== undefined && r.bojang !== null) ? r.bojang
+          : ((j && j.bojang !== undefined) ? j.bojang : undefined);
+    if(typeof b === 'string'){
+      var s = b.toLowerCase();
+      if(MZ_BOJANG_SKIP[s]) return 'skip';
+      if(MZ_BOJANG_OK[s]) return 'ok';
+      return 'skip';
+    }
+    if(b === true) return 'ok';
+    if(b === false) return 'skip';
+    if(b && typeof b === 'object'){
+      if(b.ok === false) return 'skip';
+      if(b.ok === true) return 'ok';
+      return (b.pages || b.bytes) ? 'ok' : 'skip';
+    }
+    return 'unknown';
+  }
   function renderMzDone(j){
     var r = (j && j.result) || {};
+    // 실제로 만들어진 PDF 기준 — 보장분석을 요청(mzMode both/bojang)해도 스킵·실패할 수 있다
+    var bState = mzBojangState(j);
+    var wantBojang = (mzMode !== 'godeung');
+    var showBojang = wantBojang && (bState === 'ok' || bState === 'unknown');
+    var showGodeung = (mzMode !== 'bojang');
     var rows = [];
     if(r.name){ rows.push(['고객', esc(r.name) + (r.rrn_mask ? ' · ' + esc(r.rrn_mask) : '')]); }
     if(r.pages){ rows.push(['동의서', r.pages + '페이지 · ' + kbFmtB(r.bytes)]); }
@@ -1328,11 +1375,20 @@
       return '<div style="display:flex;justify-content:space-between;gap:12px;font-size:12.5px;line-height:1.9;color:#4a4a52">' +
         '<span style="color:#6b6b70">' + x[0] + '</span><b style="text-align:right;word-break:break-all">' + x[1] + '</b></div>';
     }).join('');
-    $('mzdoneh').textContent = (mzMode === 'bojang') ? '보장분석이 끝났습니다' : '메리츠 고등 접수가 끝났습니다';
-    $('mzdonemsg').textContent = (j && j.msg) || (mzMode === 'bojang'
-      ? '메리츠 보장분석 리포트를 만들었습니다.'
-      : (mzMode === 'godeung' ? '동의서 서명과 팩스 접수까지 마쳤습니다.'
-                              : '동의서 서명·팩스 접수와 보장분석까지 마쳤습니다.'));
+    if(!showBojang && wantBojang && bState === 'skip'){
+      $('mzdonesum').innerHTML += '<div style="margin-top:8px;padding:10px 12px;border-radius:10px;background:#FDF2F2;border:1px solid #f6dede;font-size:12.5px;line-height:1.7;color:#B91C1C"><b>' +
+        (mzMode === 'bojang'
+          ? '보장분석 리포트를 만들지 못했습니다. 잠시 후 다시 시도하거나 설계사님께 알려 주세요.'
+          : MZ_BOJANG_FAIL_MSG) + '</b></div>';
+    }
+    $('mzdoneh').textContent = (mzMode === 'bojang')
+      ? (showBojang ? '보장분석이 끝났습니다' : '보장분석을 마치지 못했습니다')
+      : '메리츠 고등 접수가 끝났습니다';
+    var baseMsg = (j && j.msg) ? String(j.msg) : '';
+    $('mzdonemsg').textContent = (mzMode === 'bojang')
+      ? (showBojang ? (baseMsg || '메리츠 보장분석 리포트를 만들었습니다.') : '메리츠 보장분석 리포트를 만들지 못했습니다.')
+      : ((mzMode === 'godeung' || !showBojang) ? (baseMsg || (mzMode === 'godeung' ? '동의서 서명과 팩스 접수까지 마쳤습니다.' : '동의서 서명·팩스 접수까지 마쳤습니다.'))
+                              : (baseMsg || '동의서 서명·팩스 접수와 보장분석까지 마쳤습니다.'));
     // 1번 최종 규격: 완료된 메리츠 실행도 PIN 으로 PDF를 내려받는다
     var pin = String(mzPin || '');
     if($('mzdlwrap')){
@@ -1342,11 +1398,12 @@
         ? (mzPinAuto ? '위 비밀번호를 메모해 두세요. 리포트를 열 때 한 번만 쓰입니다.'
                      : '리포트를 열 때 쓸 비밀번호입니다.')
         : '링크를 발급한 설계사에게 PDF 비밀번호를 확인해 주세요.';
-      $('mzdl-bojang-row').classList.toggle('mzhide', mzMode === 'godeung');
-      $('mzdl-godeung-row').classList.toggle('mzhide', mzMode === 'bojang');
-      $('mzdlh').textContent = (mzMode === 'godeung')
-        ? '동의서 PDF가 준비되었습니다. 아래 버튼으로 내려받으실 수 있습니다.'
-        : '보장분석 리포트가 준비되었습니다. 아래 버튼으로 내려받으실 수 있습니다.';
+      $('mzdl-bojang-row').classList.toggle('mzhide', !showBojang);
+      $('mzdl-godeung-row').classList.toggle('mzhide', !showGodeung);
+      $('mzdlh').textContent = showBojang
+        ? '보장분석 리포트가 준비되었습니다. 아래 버튼으로 내려받으실 수 있습니다.'
+        : (showGodeung ? '동의서 PDF가 준비되었습니다. 아래 버튼으로 내려받으실 수 있습니다.'
+                       : '내려받을 PDF가 아직 준비되지 않았습니다.');
       $('mzdlerr').textContent = ''; $('mzdlerr').classList.remove('on');
     }
     show('view-mzdone');
