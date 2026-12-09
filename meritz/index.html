@@ -486,7 +486,7 @@
     }
     if(dry) html += '<div class="kv note"><b>팩스 미발송(드라이런) — 실제로 보내려면 아래 버튼을 누르세요.</b></div>';
     $('donesum').innerHTML = html;
-    $('btn-live').classList.toggle('hide', !dry);
+    $('btn-live').classList.toggle('hide', !dry || mode === 'bojang');
     show('view-done');
   }
 
