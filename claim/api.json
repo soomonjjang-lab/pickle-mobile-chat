@@ -1,5 +1,5 @@
 {
- "api": "https://newer-following-option-boston.trycloudflare.com",
- "updated": "2026-12-05T12:45:00+09:00",
- "note": "청구서 링크가 자동으로 붙는 서버 주소. 사무실 PC 공개 퀵터널 주소가 바뀌면 이 파일과 claim/index.html의 DEFAULT_API를 함께 고칩니다."
+ "api": "https://johnny-prefer-achieving-attachments.trycloudflare.com",
+ "updated": "2026-12-09T18:55:00+09:00",
+ "note": "청구서 링크가 자동으로 붙는 서버 주소. 신규 사무실 PC(DESKTOP-HL66D9O) 8798 bojang_server 공개 퀵터널. 주소가 바뀌면 이 파일과 claim/index.html의 DEFAULT_API를 함께 고칩니다."
 }

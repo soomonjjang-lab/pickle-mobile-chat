@@ -143,6 +143,28 @@
   body.is-locked .tabs, body.is-locked .actions, body.is-locked .step{display:none !important}
   body.is-locked .locked{display:block}
   body.is-locked .chip{background:#fdeceb;color:#7f1d18}
+  /* 복수 보험사 선택 */
+  .pickwrap{max-height:300px;overflow:auto;border:1.4px solid var(--line);border-radius:12px;background:#fff;margin-top:2px}
+  .pickrow{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line)}
+  .pickrow:last-child{border-bottom:0}
+  .pickrow input{width:19px;height:19px;margin:1px 0 0;accent-color:var(--accent);flex:0 0 auto}
+  .pickrow .nm{flex:1;min-width:0;font-size:13.5px}
+  .pickrow .nm b{font-weight:600}
+  .pickrow .nm small{display:block;color:var(--sub);font-size:11px;margin-top:2px;line-height:1.45}
+  .pickrow.on{background:#f2f7ff}
+  .picksum{margin:9px 2px 0;font-size:12px;color:var(--sub);line-height:1.55}
+  .picksum b{color:var(--brand2)}
+  .vfax{border:1px solid #f4ddbd;background:#fffdf7;border-radius:12px;padding:11px 12px;margin-top:8px}
+  .vfax .t{font-size:13px;font-weight:700;margin-bottom:3px}
+  .vfax .g{font-size:11.5px;color:var(--warn);line-height:1.5;margin-bottom:7px}
+  .perco{border:1px solid var(--line);border-radius:12px;padding:12px 13px;margin-bottom:10px;background:#fff}
+  .perco .h{display:flex;align-items:center;gap:8px;margin-bottom:9px;flex-wrap:wrap}
+  .perco .h>b{font-size:13.8px}
+  .perco .h .st{margin-left:auto;font-size:11.5px;font-weight:600;color:var(--sub);text-align:right;max-width:58%}
+  .st.queued{color:var(--warn)} .st.done{color:var(--ok)} .st.failed{color:var(--bad)} .st.wait{color:var(--sub)}
+  .multihead{font-size:12px;color:var(--sub);margin:0 2px 8px;line-height:1.5}
+  .cohead{display:flex;align-items:center;gap:8px;margin:14px 2px 8px;font-size:13.5px;font-weight:700}
+  .cohead .flag{margin-left:0}
 </style>
 </head>
 <body>
@@ -186,23 +208,16 @@
       </div>
 
       <div class="card">
-        <h2><i class="dot"></i>보험사 선택 <small>가상팩스는 직접 입력</small></h2>
-        <label class="f"><span>보험회사 <b>*</b></span>
-          <select id="carrier"><option value="">선택해 주세요</option></select>
+        <h2><i class="dot"></i>보험사 선택 <small>여러 곳 동시 선택 가능</small></h2>
+        <input type="text" id="carrierSearch" placeholder="보험사 이름으로 찾기 (예: 삼성, 메리츠, DB)" autocomplete="off">
+        <div class="pickwrap" id="carrierList"></div>
+        <label class="row-same" style="margin:10px 0 0 2px"><input type="checkbox" id="etcChk">목록에 없는 보험사 (직접 입력)</label>
+        <label class="f" id="customWrap" style="display:none;margin-top:8px"><span>보험회사명</span>
+          <input type="text" id="carrierName" placeholder="예: ○○손해보험" autocomplete="organization">
         </label>
-        <div id="carrierBox" style="display:none;margin-top:10px">
-          <label class="f" id="customWrap" style="display:none"><span>보험회사명 직접 입력</span>
-            <input type="text" id="carrierName" placeholder="예: ○○손해보험" autocomplete="organization">
-          </label>
-          <div class="note info" style="margin:10px 0 0">
-            <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap">
-              <span style="font-size:12px">청구 팩스</span>
-              <span class="faxnum" id="faxShow">-</span>
-              <span id="faxFlag"></span>
-            </div>
-            <div id="faxNote" style="margin-top:4px"></div>
-          </div>
-        </div>
+        <div class="picksum" id="pickSummary">선택한 보험사가 없습니다.</div>
+        <div id="vfaxBox"></div>
+        <select id="carrier" style="display:none"><option value="">선택해 주세요</option></select>
       </div>
 
       <div class="card" id="guardianCard" style="display:none">
@@ -383,15 +398,11 @@
     <!-- 5. 팩스 -->
     <section class="step" id="step5">
       <div class="card">
-        <h2><i class="dot"></i>받는 곳 <small>보험사 청구 팩스</small></h2>
-        <label class="f"><span>보험회사</span>
-          <select id="faxCarrier"><option value="">선택해 주세요</option></select>
-        </label>
-        <div class="note warn" id="vfaxBanner" style="display:none;margin-top:10px"></div>
-        <label class="f" style="margin-top:10px"><span>수신 팩스번호 <b>*</b></span>
-          <input type="tel" id="faxTo" inputmode="tel" placeholder="0505-000-0000">
-        </label>
-        <div class="hint" id="faxToHint">보험사를 선택하면 대표 청구 팩스번호가 자동으로 채워집니다. 필요하면 직접 수정할 수 있습니다.</div>
+        <h2><i class="dot"></i>받는 곳 <small>보험사별 청구 팩스</small></h2>
+        <div class="multihead" id="faxHead">선택한 보험사로 발송합니다.</div>
+        <div id="faxTargets"></div>
+        <div class="note warn" id="vfaxBanner" style="display:none"></div>
+        <div class="hint">보험사 대표 청구 팩스번호가 자동으로 채워집니다. 가상팩스 발급 보험사는 발급받은 번호를 넣어 주세요.</div>
       </div>
 
       <div class="card">
@@ -451,7 +462,7 @@
   // ── 서버 주소 자동 연결
   //  링크에 ?api= 가 없어도 ① 링크에 실린 주소 ② 사이트에 올려둔 api.json ③ 이 브라우저에서 마지막으로 정상이던 주소
   //  ④ 기본 주소 순으로 살아 있는 서버를 찾아 붙는다. 링크에 실린 주소가 죽어 있으면 다음 후보로 넘어간다.
-  var DEFAULT_API = "https://newer-following-option-boston.trycloudflare.com";   // 2026-12-05 12:35 퀵터널 교체 확인
+  var DEFAULT_API = "https://johnny-prefer-achieving-attachments.trycloudflare.com";   // 2026-12-09 18:5x 신규 PC(8798) 퀵터널로 교체
   function normUrl(u){ return String(u == null ? "" : u).trim().replace(/\/+$/, ""); }
   var API = normUrl(P.get("api"));
   var lastGood = "";
@@ -497,7 +508,8 @@
   }
 
   var $ = function(id){ return document.getElementById(id); };
-  var state = { step:1, carrier:null, carriers:[], files:[], built:null, apiOk:false, faxMode:"dry_run", minor:false, busy:false, locked:false };
+  var state = { step:1, sel:[], carriers:[], files:[], built:null, apiOk:false, faxMode:"dry_run", minor:false, busy:false, locked:false,
+                vfax:{}, faxTo:{} };
 
   function toast(msg){
     var t = $("toast"); t.textContent = msg; t.classList.add("on");
@@ -528,7 +540,7 @@
     $("nextBtn").textContent = n === 3 ? "서명 확인" : (n === 4 ? "팩스로 보내기" : "다음");
     $("prevBtn").style.flex = n === 5 ? "1" : "";
     if (n === 4) refreshSummary();
-    if (n === 5) { fillFaxFromCarrier(); refreshFax(); }
+    if (n === 5) { fillFaxTargets(); }
     if (n === 3) requestAnimationFrame(function(){ pad.resize(); });
     window.scrollTo({top:0, behavior:"smooth"});
   }
@@ -571,12 +583,111 @@
   }
   function setCarriers(items){
     state.carriers = items;
-    fillCarrierSelect($("carrier"), items);
-    fillCarrierSelect($("faxCarrier"), items);
-    if (P.get("carrier")) { $("carrier").value = P.get("carrier"); onCarrier(); }
+    fillCarrierSelect($("carrier"), items);           // 숨긴 select — 단건 호환용(첫 선택 보험사)
+    buildCarrierList();
+    if (P.get("carrier")) { setChecked(P.get("carrier"), true); }
     if (P.get("claimant")) { $("cl_name").value = P.get("claimant"); }
+    syncSel();
     mergeIdCheck();
   }
+
+  // ── 보험사 복수 선택(체크박스)
+  function keyOf(s){ return (s && s.id) ? s.id : "custom"; }
+  function carrierById(id){
+    if (!id) return null;
+    for (var i = 0; i < state.carriers.length; i++) if (state.carriers[i].id === id) return state.carriers[i];
+    return null;
+  }
+  function selKey(){ return state.sel.map(function(s){ return keyOf(s) + "|" + s.name; }).join(","); }
+  function setChecked(id, on){
+    var cb = document.querySelector('#carrierList input[value="' + id + '"]');
+    if (cb) { cb.checked = !!on; var row = cb.closest(".pickrow"); if (row) row.classList.toggle("on", !!on); }
+  }
+  function buildCarrierList(){
+    var box = $("carrierList"); box.innerHTML = "";
+    state.carriers.forEach(function(c){
+      var vreq = !!c.virtualFaxRequired;
+      var sub = [];
+      if (vreq) sub.push("가상팩스번호 발급 필요" + (c.cs ? " · 고객센터 " + c.cs : ""));
+      else sub.push(c.fax ? "청구 팩스 " + c.fax : "대표 팩스 없음 — 고객센터 문의");
+      if (c.idCheck && c.idCheck.required) sub.push("신분증 정보 필요");
+      if (c.limit) sub.push("한도 " + c.limit);
+      var row = document.createElement("label");
+      row.className = "pickrow";
+      row.innerHTML = '<input type="checkbox" value="' + esc(c.id) + '">' +
+        '<span class="nm"><b>' + esc(c.name) + '</b><small>' + esc(sub.join(" · ")) + '</small></span>';
+      box.appendChild(row);
+      row.querySelector("input").addEventListener("change", function(){
+        row.classList.toggle("on", this.checked);
+        syncSel();
+      });
+    });
+  }
+  function filterCarrierList(){
+    var q = ($("carrierSearch").value || "").trim().toLowerCase();
+    document.querySelectorAll("#carrierList .pickrow").forEach(function(row){
+      var nm = row.querySelector(".nm b").textContent.toLowerCase();
+      row.style.display = (!q || nm.indexOf(q) >= 0) ? "" : "none";
+    });
+  }
+  // 선택 상태를 모아 화면(요약·가상팩스·신분확인)을 다시 그린다.
+  function syncSel(){
+    var sel = [];
+    document.querySelectorAll("#carrierList input:checked").forEach(function(cb){
+      var c = carrierById(cb.value);
+      if (c) sel.push({id: c.id, name: c.name});
+    });
+    if ($("etcChk").checked){
+      var nm = val("carrierName");
+      if (nm) sel.push({id: "", name: nm});
+    }
+    var before = selKey();
+    state.sel = sel;
+    var after = selKey();
+    // 숨긴 select(단건 호환)·칩·요약
+    $("carrier").value = sel.length && sel[0].id ? sel[0].id : (sel.length ? "__custom" : "");
+    $("chip").textContent = !sel.length ? "보험사 선택" : (sel.length === 1 ? sel[0].name : sel.length + "곳 선택");
+    $("pickSummary").innerHTML = !sel.length
+      ? "선택한 보험사가 없습니다. 여러 곳을 체크하면 한 번에 청구서를 만들고 보낼 수 있습니다."
+      : "선택 <b>" + sel.length + "곳</b> — " + sel.map(function(s){ return esc(s.name); }).join(", ") +
+        (sel.length > 1 ? "<br>보험사별로 청구서를 따로 만들어 각 보험사 팩스로 보냅니다." : "");
+    renderVfaxBoxes();
+    renderIdCheckMerged();
+    // 보험사를 바꿨는데 이미 만든 PDF가 있으면 그건 무효(보험사별 양식·팩스가 다르므로)
+    if (state.built && state.built._selKey && state.built._selKey !== after){
+      state.built = null; $("pdfResult").innerHTML = "";
+      if (state.step >= 4) buildMsg("보험사 선택이 바뀌었습니다. 4단계에서 PDF를 다시 만들어 주세요.", "info");
+    }
+    return before !== after;
+  }
+
+  function renderVfaxBoxes(){
+    var box = $("vfaxBox"); box.innerHTML = "";
+    state.sel.forEach(function(s){
+      var c = carrierById(s.id);
+      if (!c || !c.virtualFaxRequired) return;
+      var key = keyOf(s);
+      var guide = c.virtualFaxGuide || ((c.name + (c.cs ? " 고객센터 " + c.cs : " 고객센터") + " 또는 " + c.name + " 앱에서 1회용 가상팩스번호를 발급받아 입력하세요."));
+      var d = document.createElement("div");
+      d.className = "vfax";
+      d.innerHTML = '<div class="t">' + esc(c.name) + ' · 가상팩스번호</div>' +
+        '<div class="g">' + esc(guide) + '</div>' +
+        '<input type="tel" inputmode="tel" data-k="' + esc(key) + '" placeholder="0504-0000-0000" value="' + esc(state.vfax[key] || "") + '">';
+      box.appendChild(d);
+      d.querySelector("input").addEventListener("input", function(){
+        state.vfax[key] = this.value;
+        if (state.faxTo[key] !== undefined && !state.faxTo[key]) state.faxTo[key] = this.value;
+      });
+    });
+  }
+
+  $("carrierSearch").addEventListener("input", filterCarrierList);
+  $("etcChk").addEventListener("change", function(){
+    $("customWrap").style.display = this.checked ? "" : "none";
+    if (this.checked) setTimeout(function(){ $("carrierName").focus(); }, 60);
+    syncSel();
+  });
+  $("carrierName").addEventListener("input", syncSel);
   // 서버가 예전 판이라 idCheck 를 안 내려줘도 신분확인 입력란은 뜨도록 로컬 표에서 보충
   var idMerged = false;
   function mergeIdCheck(){
@@ -590,7 +701,7 @@
         d.items.forEach(function(it){ if (it.idCheck) map[it.id] = it.idCheck; });
         var hit = false;
         state.carriers.forEach(function(c){ if (!c.idCheck && map[c.id]) { c.idCheck = map[c.id]; hit = true; } });
-        if (hit && state.carrier) renderIdCheck(state.carrier);
+        if (hit) renderIdCheckMerged();
       })
       .catch(function(){});
   }
@@ -606,57 +717,7 @@
      virtualFaxGuide:"교보생명 고객센터 1588-1001 또는 교보생명 앱에서 1회용 가상팩스번호를 발급받아 입력하세요."}
   ];
 
-  function onCarrier(){
-    var id = $("carrier").value;
-    var c = state.carriers.filter(function(x){ return x.id === id; })[0] || null;
-    state.carrier = c;
-    $("carrierBox").style.display = c ? "" : "none";
-    $("customWrap").style.display = (id === "__custom") ? "" : "none";
-    $("chip").textContent = c ? c.name : (id === "__custom" ? "기타" : "보험사 선택");
-    if (!c) { renderVfaxBanner(null); return; }
-    var vreq = !!c.virtualFaxRequired;
-    var num = c.fax || "";
-    $("faxShow").textContent = vreq ? "가상팩스 발급 후 입력" : (num || "고객센터 문의");
-    var flag = $("faxFlag");
-    if (vreq) { flag.className = "flag warn"; flag.textContent = "가상팩스 발급 필요"; }
-    else if (c.faxKind === "fixed") { flag.className = "flag ok"; flag.textContent = "대표 청구팩스"; }
-    else if (c.faxKind === "virtual") { flag.className = "flag warn"; flag.textContent = "가상팩스 발급"; }
-    else if (c.faxKind === "app_only") { flag.className = "flag warn"; flag.textContent = "모바일 청구 전용"; }
-    else { flag.className = "flag warn"; flag.textContent = "고객센터 문의"; }
-    var notes = [];
-    if (c.faxNote) notes.push(c.faxNote);
-    if (c.limit) notes.push("팩스 접수 한도 " + c.limit);
-    if (c.cs) notes.push("고객센터 " + c.cs);
-    $("faxNote").innerHTML = notes.map(esc).join(" · ");
-    var fs = $("faxCarrier"); if (fs.value !== id) fs.value = id;
-    renderVfaxBanner(c);
-    if (vreq) {
-      // 가상팩스 필수 생보사 — 대표번호 자동 입력 대신 빈 칸으로 시작(오발송 방지)
-      $("faxTo").value = "";
-      $("faxTo").placeholder = "발급받은 가상팩스번호 입력 (예: 0504-xxxx-xxxx)";
-      $("faxToHint").textContent = "고객센터·앱에서 발급받은 1회용 가상팩스번호를 입력해야 전송됩니다. 대표번호로는 접수가 되지 않는 보험사입니다.";
-    } else {
-      if (num) { $("faxTo").value = num; }
-      $("faxTo").placeholder = "0505-000-0000";
-      $("faxToHint").textContent = num
-        ? "보험사 대표 청구 팩스번호를 자동으로 채웠습니다. 필요하면 직접 수정하세요(가상팩스번호로 바꿔도 됩니다)."
-        : "이 보험사는 대표 팩스가 없습니다. 고객센터에서 번호를 안내받아 입력해 주세요.";
-    }
-    renderIdCheck(c);
-  }
-
-  function renderVfaxBanner(c){
-    var vb = $("vfaxBanner");
-    if (!c || !c.virtualFaxRequired) { vb.style.display = "none"; vb.innerHTML = ""; return; }
-    var guide = c.virtualFaxGuide || (c.name + (c.cs ? " 고객센터 " + c.cs : " 고객센터") + " 또는 " + c.name + " 앱에서 1회용 가상팩스번호를 발급받아 입력하세요.");
-    vb.innerHTML = "<b>가상팩스번호 발급 필요 보험사</b><br>" + esc(guide) +
-      (c.cs ? "<br><b>고객센터 " + esc(c.cs) + "</b>" : "");
-    vb.style.display = "";
-  }
-  $("carrier").addEventListener("change", onCarrier);
-  $("faxCarrier").addEventListener("change", function(){
-    $("carrier").value = this.value; onCarrier();
-  });
+  // (구) 단건 선택 함수 — 복수 선택(syncSel)으로 대체. 호환을 위해 남겨 둔다.
 
   // ── 신분 확인 (생보사 요구)
   var ID_LABEL = {idcard:"주민등록증",license:"운전면허증",passport:"여권",alien:"외국인등록증",residentReport:"국내거소신고증"};
@@ -664,6 +725,61 @@
   var idSpec = null, idVals = {};
   function cacheIdFields(){
     document.querySelectorAll("#idFields input").forEach(function(el){ idVals[el.id] = el.value; });
+  }
+  function renderIdCheckMerged(){
+    var spec = mergedIdSpec();
+    if (!spec){ $("idCard").style.display = "none"; idSpec = null; return; }
+    idSpec = spec;
+    $("idCard").style.display = "";
+    $("idTitle").textContent = state.minor ? "신분 확인 (친권자·법정대리인)" : "신분 확인";
+    var lead = spec.names.length > 1
+      ? (spec.names.join("·") + "에 제출할 신분증 정보 — 선택한 보험사에 모두 맞는 종류만 보입니다.")
+      : (spec.names[0] + " 청구서에 신분증 정보를 요구합니다.");
+    $("idHint").textContent = (state.minor ? "친권자(법정대리인) " : "") + lead +
+      (spec.note ? " " + spec.note : "");
+    var types = spec.types || ["idcard", "license"];
+    var prevEl = document.querySelector('input[name=idtype]:checked');
+    var prev = prevEl ? prevEl.value : "";
+    if (prev) cacheIdFields();
+    var box = $("idTypes"); box.innerHTML = "";
+    types.forEach(function(t, i){
+      var l = document.createElement("label");
+      var on = (types.indexOf(prev) >= 0) ? (t === prev) : (i === 0);
+      l.innerHTML = '<input type="radio" name="idtype" value="'+t+'"'+(on?' checked':'')+'><span>'+esc(ID_LABEL[t]||t)+'</span>';
+      box.appendChild(l);
+      l.querySelector("input").addEventListener("change", function(){ cacheIdFields(); renderIdFields(); });
+    });
+    renderIdFields();
+  }
+  // 선택한 보험사들의 신분확인 요구를 하나로 합친다 — 종류는 모두 허용되는 교집합, 입력칸은 합집합
+  function mergedIdSpec(){
+    var req = [];
+    state.sel.forEach(function(s){
+      var c = carrierById(s.id);
+      if (c && c.idCheck && c.idCheck.required) req.push(c);
+    });
+    if (!req.length) return null;
+    var types = null, fields = {}, notes = [], names = [];
+    req.forEach(function(c){
+      var sp = c.idCheck;
+      var t = (sp.types && sp.types.length) ? sp.types.slice() : ["idcard", "license"];
+      types = (types === null) ? t.slice() : types.filter(function(x){ return t.indexOf(x) >= 0; });
+      Object.keys(sp.fields || {}).forEach(function(k){
+        fields[k] = (fields[k] || []).concat(sp.fields[k] || []);
+      });
+      if (sp.note) notes.push(sp.note);
+      names.push(c.name);
+    });
+    if (!types || !types.length){
+      types = [];
+      req.forEach(function(c){
+        (c.idCheck.types || []).forEach(function(x){ if (types.indexOf(x) < 0) types.push(x); });
+      });
+    }
+    Object.keys(fields).forEach(function(k){
+      fields[k] = fields[k].filter(function(v, i, a){ return a.indexOf(v) === i; });
+    });
+    return {required: true, types: types, fields: fields, note: notes.join(" / "), names: names};
   }
   function renderIdCheck(c){
     var spec = c && c.idCheck;
@@ -743,7 +859,7 @@
     });
   }
   ["cl_rrn","in_rrn"].forEach(function(id){ fmtRRN($(id)); });
-  ["cl_phone","in_phone","faxFromNumber","faxTo","gd_phone"].forEach(function(id){ fmtPhone($(id)); });
+  ["cl_phone","in_phone","faxFromNumber","gd_phone"].forEach(function(id){ fmtPhone($(id)); });
   ["gd_rrn"].forEach(function(id){ fmtRRN($(id)); });
 
   $("ins_same").addEventListener("change", function(){
@@ -803,7 +919,7 @@
       $("in_phone").placeholder = "";
     }
     if (state.step === 4) refreshSummary();
-    if (state.carrier) renderIdCheck(state.carrier);
+    renderIdCheckMerged();
   }
   document.querySelectorAll("input[name=cmode]").forEach(function(r){ r.addEventListener("change", applyMode); });
   ["gd_name","gd_rrn","gd_phone","gd_birth"].forEach(function(id){
@@ -819,8 +935,9 @@
   });
 
   function validateStep1(){
-    if (!$("carrier").value) { toast("보험사를 선택해 주세요."); go(1); return false; }
-    if ($("carrier").value === "__custom" && !$("carrierName").value.trim()) { toast("보험회사명을 입력해 주세요."); return false; }
+    if ($("etcChk").checked && !$("carrierName").value.trim()) { toast("직접 입력할 보험회사명을 입력해 주세요."); return false; }
+    if (!state.sel.length) { toast("보험사를 한 곳 이상 선택해 주세요."); go(1); return false; }
+    if (state.sel.length > 5) { toast("한 번에 최대 5곳까지 보낼 수 있습니다."); return false; }
     if (state.minor){
       if (!val("gd_name")) { toast("친권자(법정대리인) 성명을 입력해 주세요."); return false; }
       if (!val("gd_phone").replace(/\D/g,"")) { toast("친권자(법정대리인) 연락처를 입력해 주세요."); return false; }
@@ -1051,12 +1168,13 @@
     if (!validateStep1()) throw new Error("입력값을 확인해 주세요.");
     if (!state.signature){ var s = pad.isEmpty() ? "" : pad.toDataURL(); state.signature = s; }
     if (!state.signature) throw new Error("자필서명이 없습니다. 3단계에서 서명해 주세요.");
-    var id = $("carrier").value;
     var same = $("ins_same").checked;
+    var companies = state.sel.map(function(s){ return {id: s.id || "", name: s.id ? "" : s.name}; });
     return {
       t: TOKEN,
-      carrier: id === "__custom" ? "" : id,
-      carrierName: id === "__custom" ? val("carrierName") : "",
+      companies: companies,
+      carrier: state.sel.length === 1 ? (state.sel[0].id || "") : "",
+      carrierName: (state.sel.length === 1 && !state.sel[0].id) ? state.sel[0].name : "",
       relationship: val("relationship"),
       minorClaim: !!state.minor,
       guardian: guardianPayload() || {},
@@ -1080,8 +1198,9 @@
     };
   }
   function refreshSummary(){
-    var c = state.carrier;
-    $("sumCarrier").textContent = c ? c.name : ($("carrier").value === "__custom" ? val("carrierName") : "-");
+    $("sumCarrier").textContent = state.sel.length
+      ? (state.sel.map(function(s){ return s.name; }).join(", ") + (state.sel.length > 1 ? " (" + state.sel.length + "곳)" : ""))
+      : "-";
     $("sumClaimant").textContent = val("cl_name") || "-";
     $("sumFiles").textContent = state.files.length + "개";
     var signed = state.signature || (!pad.isEmpty());
@@ -1158,13 +1277,24 @@
           return r.json().catch(function(){ throw new Error("서버 응답을 읽지 못했습니다."); })
             .then(function(d){
               if (r.status === 410 || (d && d.error === "already_completed")){ showLocked(d); throw new Error("__locked__"); }
-              if (!r.ok || d.ok === false) throw new Error(errText(r, d) + (r.status === 503 ? waitingNote(d) : ""));
+              if (!r.ok || (d && d.ok === false && !(d.results && d.results.length))) {
+                throw new Error(errText(r, d) + (r.status === 503 ? waitingNote(d) : ""));
+              }
               return d;
             });
         })
         .then(function(d){
+          d = normBuild(d);
+          d._selKey = selKey();
           state.built = d;
-          buildMsg("PDF 3종을 만들었습니다. 미리보기로 확인한 뒤 팩스로 보내세요." + (d.waited ? " (순서 대기 " + d.waited + "초 후 처리)" : ""), "ok");
+          var n = (d.companies || []).length;
+          var badN = (d.results || []).filter(function(r){ return !r.ok; }).length;
+          if (n){
+            buildMsg("<b>" + n + "곳</b> 청구서를 만들었습니다." + (badN ? " " + badN + "곳은 만들지 못했습니다(아래 사유 참고)." : "") +
+              (d.waited ? " (순서 대기 " + d.waited + "초 후 처리)" : ""), badN ? "warn" : "ok");
+          } else {
+            buildMsg("청구서를 만들지 못했습니다. 아래 보험사별 사유를 확인해 주세요.", "bad");
+          }
           renderPdfResult(d);
           go(4);
         })
@@ -1179,59 +1309,175 @@
     });
   });
 
+  // 응답을 항상 companies[] 형태로 맞춘다(서버가 단건 형식으로 답한 경우 포함)
+  function normBuild(d){
+    if (!d) return d;
+    if (d.companies && d.companies.length){ d.multi = true; return d; }
+    if (d.files && d.job){
+      var s = state.sel[0] || {id: "", name: ""};
+      var one = {carrier: s.id || "custom", carrierName: d.carrierName || s.name || "", job: d.job,
+                 mode: d.mode, official: d.mode === "official", files: d.files, warnings: d.warnings || [],
+                 created: d.created || "", pages: ((d.files.combined || {}).pages) || 0};
+      d.companies = [one];
+      d.results = [one].concat(d.results || []);
+    } else if (!d.companies){
+      d.companies = [];
+    }
+    return d;
+  }
+
   function renderPdfResult(d){
     var box = $("pdfResult");
     var names = {claim:"① 청구서 PDF", docs:"② 청구서류 PDF", combined:"③ 청구서 + 청구서류 합본"};
     var keys = ["claim","docs","combined"];
-    var html = '<div class="card"><h2><i class="dot"></i>생성된 PDF <small>'+esc(d.created||"")+'</small></h2>';
-    if (d.mode === "standard") {
-      html += '<div class="note warn">표준 청구서 양식으로 만들었습니다. 보험사 공식 양식이 준비된 보험사는 자동으로 공식 양식에 작성됩니다.</div>';
-    } else {
-      html += '<div class="note ok">보험사 공식 양식에 자동으로 작성했습니다. 접수 전 담당 설계사가 한 번 더 확인합니다.</div>';
-    }
-    if (d.warnings && d.warnings.length){
-      html += '<div class="note warn">' + d.warnings.map(esc).join("<br>") + '</div>';
-    }
-    keys.forEach(function(k){
-      var f = d.files[k]; if (!f) return;
-      html += '<div class="pdfcard"><div class="top"><div class="ic">PDF</div><div>' +
-        '<b>'+names[k]+'</b><div class="s">'+f.pages+'쪽 · '+bytes(f.bytes)+'</div></div></div>' +
-        '<div class="btns"><a href="'+esc(f.view)+'" target="_blank" rel="noopener">미리보기</a>' +
-        '<a class="pri" href="'+esc(f.download)+'">다운로드</a></div></div>';
+    var list = (d && d.companies) || [];
+    var bad = ((d && d.results) || []).filter(function(r){ return !r.ok; });
+    var html = "";
+    if (!list.length && !bad.length) html = '<div class="note bad">만들어진 PDF가 없습니다.</div>';
+    if (list.length > 1) html += '<div class="multihead">보험사별로 청구서를 따로 만들었습니다. 5단계에서 각 보험사 팩스로 보냅니다.</div>';
+    list.forEach(function(c){
+      html += '<div class="card"><h2><i class="dot"></i>' + esc(c.carrierName || c.company || "보험사") +
+        ' <small>' + esc(c.created || (d && d.created) || "") + '</small></h2>';
+      html += (c.mode === "standard")
+        ? '<div class="note warn">표준 청구서 양식으로 만들었습니다. 공식 양식이 준비된 보험사는 자동으로 공식 양식에 작성됩니다.</div>'
+        : '<div class="note ok">보험사 공식 양식에 자동으로 작성했습니다. 접수 전 담당 설계사가 한 번 더 확인합니다.</div>';
+      if (c.warnings && c.warnings.length){
+        html += '<div class="note warn">' + c.warnings.map(esc).join("<br>") + '</div>';
+      }
+      keys.forEach(function(k){
+        var f = c.files && c.files[k]; if (!f) return;
+        html += '<div class="pdfcard"><div class="top"><div class="ic">PDF</div><div>' +
+          '<b>'+names[k]+'</b><div class="s">'+f.pages+'쪽 · '+bytes(f.bytes)+'</div></div></div>' +
+          '<div class="btns"><a href="'+esc(f.view)+'" target="_blank" rel="noopener">미리보기</a>' +
+          '<a class="pri" href="'+esc(f.download)+'">다운로드</a></div></div>';
+      });
+      html += '</div>';
     });
-    html += '</div>';
+    if (bad.length){
+      html += '<div class="card"><h2><i class="dot"></i>만들지 못한 보험사 <small>' + bad.length + '곳</small></h2>' +
+        bad.map(function(r){
+          return '<div class="note bad"><b>' + esc(r.carrierName || r.company || "보험사") + '</b><br>' +
+            esc(r.message || r.error || "생성 실패") + '</div>';
+        }).join("") +
+        '<div class="hint">입력값(신분증 정보 등)을 고친 뒤 [PDF 3종 만들기]를 다시 눌러 주세요.</div></div>';
+    }
     box.innerHTML = html;
   }
 
-  // ── 팩스
-  // 대표번호 자동 입력은 '탭에 들어올 때'만. 입력 이벤트에서 채우면 빈 칸에 직접 타이핑이 안 된다.
-  function fillFaxFromCarrier(){
-    if (state.carrier && !state.carrier.virtualFaxRequired && state.carrier.fax && !$("faxTo").value) $("faxTo").value = state.carrier.fax;
+  // ── 팩스(보험사별 일괄)
+  function fillFaxTargets(){
+    var box = $("faxTargets");
+    var list = (state.built && state.built.companies) || [];
+    $("faxHead").textContent = list.length > 1
+      ? (list.length + "곳 보험사에 각각 팩스를 보냅니다. 번호를 확인해 주세요.")
+      : (list.length ? "아래 번호로 보냅니다." : "먼저 4단계에서 PDF를 만들어 주세요.");
+    if (!list.length){
+      box.innerHTML = '<div class="hint">보험사를 선택하고 PDF를 만든 뒤 발송 번호가 표시됩니다.</div>';
+      refreshFax(); return;
+    }
+    var html = "";
+    list.forEach(function(c){
+      var key = c.carrier || "custom";
+      var sc = carrierById(c.carrier);
+      var vreq = !!(sc && sc.virtualFaxRequired);
+      if (state.faxTo[key] === undefined){
+        state.faxTo[key] = vreq ? (state.vfax[key] || "") : ((sc && sc.fax) ? sc.fax : "");
+      }
+      var cur = state.faxTo[key] || "";
+      var hint = vreq
+        ? ("가상팩스 발급 필요 — " + ((sc && sc.cs) ? ("고객센터 " + sc.cs + " 또는 앱에서 1회용 번호 발급") : "고객센터에서 1회용 번호 발급"))
+        : ((sc && sc.fax) ? "대표 청구 팩스 자동 입력 — 필요하면 수정" : "대표 팩스 없음 — 고객센터에서 안내받아 입력");
+      html += '<div class="perco">' +
+        '<div class="h"><b>' + esc(c.carrierName || c.company || "보험사") + '</b>' +
+        (vreq ? '<span class="flag warn">가상팩스</span>' : '') +
+        '<span class="st wait" data-stk="' + esc(key) + '">준비</span></div>' +
+        '<label class="f"><span>수신 팩스번호 <b>*</b></span>' +
+        '<input type="tel" class="fto" data-k="' + esc(key) + '" inputmode="tel" value="' + esc(cur) + '" placeholder="0505-000-0000"></label>' +
+        '<div class="hint">' + esc(hint) + '</div></div>';
+    });
+    box.innerHTML = html;
+    box.querySelectorAll("input.fto").forEach(function(el){
+      el.addEventListener("input", function(){
+        state.faxTo[el.getAttribute("data-k")] = el.value;
+        refreshFax();
+      });
+    });
+    refreshFax();
   }
+
   function refreshFax(){
-    var kind = document.querySelector('input[name=kind]:checked').value;
-    var f = state.built && state.built.files ? state.built.files[kind] : null;
-    $("faxPages").textContent = f ? f.pages + "쪽" : "-";
-    $("faxCost").textContent = f ? (f.pages * 76).toLocaleString() + "원 (장당 76원 기준)" : "-";
+    var kindEl = document.querySelector("input[name=kind]:checked");
+    var kind = kindEl ? kindEl.value : "combined";
+    var list = (state.built && state.built.companies) || [];
+    var pages = 0, cost = 0, n = 0;
+    list.forEach(function(c){
+      var f = (c.files || {})[kind]; if (!f) return;
+      pages += f.pages; cost += f.pages * 76; n++;
+    });
+    $("faxPages").textContent = n ? ((n > 1 ? pages + "쪽 (보험사 합계)" : pages + "쪽")) : "-";
+    $("faxCost").textContent = n ? (cost.toLocaleString() + "원 (장당 76원 기준)") : "-";
   }
-  document.querySelectorAll('input[name=kind]').forEach(function(r){ r.addEventListener("change", refreshFax); });
-  $("faxTo").addEventListener("input", refreshFax);
+  document.querySelectorAll("input[name=kind]").forEach(function(r){ r.addEventListener("change", refreshFax); });
+
+  function setFaxState(key, label, cls){
+    var el = document.querySelector('[data-stk="' + key + '"]');
+    if (!el) return;
+    el.className = "st " + cls;
+    el.textContent = label;
+  }
+
+  // 접수 뒤 보험사별 전송 상태를 조회해 각 줄에 표시한다(연습 모드는 곧바로 완료).
+  function pollFaxStatus(jobs, keys){
+    var tries = 0;
+    function tick(){
+      tries++;
+      fetch(apiUrl("/claim/api/fax-status?jobs=" + encodeURIComponent(jobs.join(","))), {cache:"no-store"})
+        .then(function(r){ return r.json(); })
+        .then(function(d){
+          var sts = (d && d.statuses) || {}, allEnd = true;
+          jobs.forEach(function(j, i){
+            var st = sts[j] || {}, s = st.status || "wait";
+            var lab = {queued:"전송 대기", running:"전송 중",
+                       done:(st.result === "dry_run" ? "연습 완료" : "전송 완료"),
+                       failed:"전송 실패", unknown:"확인 필요"}[s] || "준비";
+            var cls = (s === "done") ? "done" : ((s === "failed" || s === "unknown") ? "failed" : ((s === "running") ? "queued" : "wait"));
+            if (s === "failed" && st.fail_reason) lab += " — " + st.fail_reason;
+            setFaxState(keys[i], lab, cls);
+            if (s !== "done" && s !== "failed" && s !== "unknown") allEnd = false;
+          });
+          if (!allEnd && tries < 45) setTimeout(tick, 3000);
+        })
+        .catch(function(){ if (tries < 45) setTimeout(tick, 4000); });
+    }
+    setTimeout(tick, 1200);
+  }
 
   $("faxBtn").addEventListener("click", function(){
     if (state.busy || state.locked) return;
-    if (!state.built){ toast("먼저 PDF를 만들어 주세요."); go(4); return; }
-    var to = $("faxTo").value.replace(/\D/g,"");
-    if (state.carrier && state.carrier.virtualFaxRequired && !to){
-      toast("가상팩스번호를 입력해 주세요. 고객센터·앱에서 발급받을 수 있습니다.");
-      renderVfaxBanner(state.carrier);
-      $("vfaxBanner").scrollIntoView({behavior:"smooth", block:"center"});
-      $("faxTo").focus();
+    var list = (state.built && state.built.companies) || [];
+    if (!list.length){ toast("먼저 PDF를 만들어 주세요."); go(4); return; }
+    var kindEl = document.querySelector("input[name=kind]:checked");
+    var kind = kindEl ? kindEl.value : "combined";
+    var items = [], missVfax = null, missNum = null;
+    list.forEach(function(c){
+      var key = c.carrier || "custom";
+      var sc = carrierById(c.carrier);
+      var digits = String(state.faxTo[key] || "").replace(/\D/g, "");
+      if (sc && sc.virtualFaxRequired && !digits){ missVfax = missVfax || c; return; }
+      if (digits.length < 9){ missNum = missNum || c; return; }
+      items.push({job: c.job, carrier: (c.carrier && c.carrier !== "custom") ? c.carrier : "",
+                  carrierName: c.carrierName, faxNumber: digits});
+    });
+    if (missVfax || missNum || items.length !== list.length){
+      var badC = missVfax || missNum || {};
+      if (missVfax) toast("가상팩스번호를 입력해 주세요 — " + (badC.carrierName || ""));
+      else toast("수신 팩스번호를 확인해 주세요 — " + (badC.carrierName || ""));
+      setFaxState(badC.carrier || "custom", missVfax ? "번호 필요" : "번호 확인", "failed");
+      var el = document.querySelector('input.fto[data-k="' + (badC.carrier || "custom") + '"]');
+      if (el){ try { el.scrollIntoView({behavior:"smooth", block:"center"}); } catch (e) {} el.focus(); }
       return;
     }
-    if (to.length < 9){ toast("수신 팩스번호를 확인해 주세요."); return; }
-    var kind = document.querySelector('input[name=kind]:checked').value;
-    var body = {t:TOKEN, job:state.built.job, kind:kind, to:to, faxNumber:to,
-                carrier: state.carrier ? state.carrier.id : "",
+    var body = {t:TOKEN, kind:kind, items:items,
                 fromName:val("faxFromName"), fromNumber:val("faxFromNumber"), memo:val("faxMemo")};
     var btn = this;
     state.busy = true;
@@ -1248,60 +1494,60 @@
           return r.json().catch(function(){ throw new Error("서버 응답을 읽지 못했습니다."); })
             .then(function(d){
               if (r.status === 410 || (d && d.error === "already_completed")){ showLocked(d); throw new Error("__locked__"); }
-              if (!r.ok || d.ok === false) throw new Error(errText(r, d) + (r.status === 503 ? waitingNote(d) : ""));
+              if (!r.ok && (!d || !(d.results && d.results.length))) throw new Error(errText(r, d));
               return d;
             });
         })
         .then(function(d){
-          // 접수만 되면 바로 안내 + 창 닫기 (전송은 서버가 백그라운드로 계속한다)
-          var accepted = (d.status === "queued") || d.accepted === true;
-          if (accepted){
-            var dry = d.mode === "dry_run" || d.publicTest === true;
-            var msg = d.message || (dry
-              ? "팩스 전송을 시작했습니다(연습 모드). 창을 닫으셔도 됩니다."
-              : "팩스 전송을 시작했습니다. 창을 닫으셔도 완료되면 단톡방으로 결과를 알려드립니다.");
-            $("faxResult").innerHTML = '<div class="card"><h2><i class="dot"></i>팩스 전송 접수 완료</h2>' +
-              '<div class="note ok"><b>'+(dry ? "전송을 시작했습니다(연습 모드)" : "전송을 시작했습니다")+'</b><br>' + esc(msg) + '</div>' +
-              '<div class="note info" style="margin:10px 0 0">창을 닫으셔도 완료되면 단톡방으로 결과를 알려드립니다.<br>이 화면이 닫히지 않으면 그냥 뒤로 가셔도 됩니다.</div>' +
-              '<div class="kv"><span>수신</span><b>'+esc(d.to)+"</b></div>" +
-              '<div class="kv"><span>보낸 PDF</span><b>'+esc(String(d.pages))+'쪽 · '+esc(d.kind)+'</b></div>' +
-              '<div class="kv"><span>예상 요금</span><b>'+Number(d.estimate||0).toLocaleString()+'원</b></div>' +
-              (d.warning ? '<div class="note info" style="margin:10px 0 0">'+esc(d.warning)+'</div>' : '') +
-              '<div style="margin-top:12px"><button class="btn" id="closeWinBtn" type="button" style="width:100%">창 닫기</button></div>' +
-              '</div>';
-            $("faxCloseNote").style.display = "block";
-            var cb = $("closeWinBtn");
-            if (cb) cb.addEventListener("click", function(){
-              $("faxResult").innerHTML = '<div class="note ok" style="margin:14px"><b>창을 닫으셔도 됩니다.</b><br>결과는 담당 설계사 톡방으로 알려드립니다.</div>';
-              try { window.close(); } catch (e) {}
-              setTimeout(function(){ try { history.length > 1 ? history.back() : null; } catch(e){} }, 120);
-            });
-            // 1회용 링크는 접수로 끝났으니 다시 못 쓰게 막고, 공개 테스트 링크는 계속 연습할 수 있게 둔다
-            if (TOKEN){
-              state.locked = true;
-              btn.textContent = "전송 접수 완료";
-              btn.disabled = true;
-            } else {
-              btn.textContent = "다시 연습하기";
-              btn.disabled = false;
-            }
-            try { $("faxResult").scrollIntoView({behavior:"smooth", block:"center"}); } catch (e) {}
-            return;
-          }
-          var cls = d.status === "sent" ? "ok" : (d.status === "failed" ? "bad" : "info");
-          var title = d.status === "dry_run" ? "연습 모드 결과" : (d.status === "queued" ? "전송 대기열 등록" : (d.status === "sent" ? "전송 완료" : "전송 실패"));
-          $("faxResult").innerHTML = '<div class="card"><h2><i class="dot"></i>팩스 전송 결과</h2>' +
-            '<div class="note '+cls+'"><b>'+title+'</b><br>'+esc(d.message||"")+'</div>' +
-            '<div class="kv"><span>수신</span><b>'+esc(d.to)+'</b></div>' +
-            '<div class="kv"><span>보낸 PDF</span><b>'+esc(String(d.pages))+'쪽 · '+esc(d.kind)+'</b></div>' +
-            '<div class="kv"><span>예상 요금</span><b>'+Number(d.estimate||0).toLocaleString()+'원</b></div>' +
-            '<div class="kv"><span>접수 시각</span><b>'+esc(d.sentAt||"")+'</b></div>' +
-            (d.warning ? '<div class="note warn" style="margin:10px 0 0">'+esc(d.warning)+'</div>' : '') +
+          var res = d.results || [];
+          var okRes = res.filter(function(x){ return x.ok; });
+          var dry = d.mode === "dry_run" || d.publicTest === true;
+          var head = okRes.length
+            ? (dry ? "보험사별 전송을 시작했습니다(연습 모드 — 실제 전송·과금 없음)" : "보험사별 팩스 전송을 시작했습니다")
+            : "팩스 접수에 실패했습니다";
+          res.forEach(function(x){
+            var key = x.carrier || "custom";
+            if (x.ok) setFaxState(key, "접수됨 · " + (x.pages || 0) + "쪽", "queued");
+            else setFaxState(key, "실패 — " + (x.message || x.error || ""), "failed");
+          });
+          var rows = res.map(function(x){
+            var nm = x.carrierName || x.company || "보험사";
+            var line = x.ok
+              ? ("수신 " + esc(x.to) + " · " + String(x.pages || 0) + "쪽 · " + Number(x.estimate || 0).toLocaleString() + "원")
+              : esc(x.message || x.error || "실패");
+            return '<div class="kv"><span>' + esc(nm) + '</span><b>' + line + '</b></div>';
+          }).join("");
+          $("faxResult").innerHTML = '<div class="card"><h2><i class="dot"></i>보험사별 전송 결과</h2>' +
+            '<div class="note ' + (okRes.length ? "ok" : "bad") + '"><b>' + esc(head) + '</b>' +
+            (d.message ? '<br>' + esc(d.message) : '') + '</div>' + rows +
+            (okRes.length && !dry ? '<div class="note info" style="margin:10px 0 0">전송은 서버가 백그라운드로 계속합니다. 이 창을 닫으셔도 되고, 끝나면 보험사별로 담당 설계사 톡방에 결과를 알려드립니다.</div>' : '') +
+            (okRes.length ? '<div class="note info" style="margin:10px 0 0">아래 보험사별 전송 상태가 자동으로 바뀝니다.</div>' : '') +
+            (okRes.length ? '<div style="margin-top:12px"><button class="btn" id="closeWinBtn" type="button" style="width:100%">창 닫기</button></div>' : '') +
             '</div>';
+          var cb = $("closeWinBtn");
+          if (cb) cb.addEventListener("click", function(){
+            $("faxResult").innerHTML = '<div class="note ok" style="margin:14px"><b>창을 닫으셔도 됩니다.</b><br>결과는 담당 설계사 톡방으로 알려드립니다.</div>';
+            try { window.close(); } catch (e) {}
+            setTimeout(function(){ try { history.length > 1 ? history.back() : null; } catch(e){} }, 120);
+          });
+          if (okRes.length){
+            $("faxCloseNote").style.display = "block";
+            pollFaxStatus(okRes.map(function(x){ return x.job; }),
+                          okRes.map(function(x){ return x.carrier || "custom"; }));
+          }
+          if (TOKEN && okRes.length){
+            state.locked = true;                      // 1회용 링크는 접수로 끝
+            btn.textContent = "전송 접수 완료";
+            btn.disabled = true;
+          } else {
+            btn.textContent = okRes.length ? "다시 연습하기" : "팩스 전송하기";
+            btn.disabled = false;
+          }
+          try { $("faxResult").scrollIntoView({behavior:"smooth", block:"center"}); } catch (e) {}
         })
         .catch(function(err){
           if (err.message === "__locked__") return;
-          $("faxResult").innerHTML = '<div class="note bad">'+esc(err.message)+'</div>';
+          $("faxResult").innerHTML = '<div class="note bad">' + esc(err.message) + '</div>';
         })
         .then(function(){
           state.busy = false;
