@@ -936,9 +936,12 @@
   var kbFail = null, lastKbForm = null;
   var mzMode = 'both', mzToken = '', mzPoll = null, mzTick = null, mzBase = 0, mzStamp = 0;
 
-  var KB_FALLBACK_CODES = { OZ_TIMEOUT:1, ANALYZE_TIMEOUT:1, CUST_NOT_FOUND:1, CUST_DUPLICATE:1,
-    CUST_MISMATCH:1, AMBIGUOUS:1, CUST_IDENT:1, MENU_NOT_FOUND:1, GODEUNG_MENU:1, GODEUNG_POPUP:1 };
+  // 신규 PC bojang_server·godeung_worker 실측 코드 기준(2번 확인, 2026-12-09)
+  var KB_FALLBACK_CODES = { ALREADY_CONSENTED:1, OZ_TIMEOUT:1, ANALYZE_TIMEOUT:1,
+    CUST_NOT_FOUND:1, CUST_DUPLICATE:1, CUST_IDENT:1, MENU_NOT_FOUND:1,
+    GODEUNG_MENU:1, GODEUNG_POPUP:1 };
   var KB_WHY_2M = '최근 2개월 이내에 이미 KB손해보험 조회(가입설계동의) 이력이 있어 KB 전산에서는 추가 진행이 어렵습니다.';
+  var KB_WHY_2M_MAYBE = 'KB 전산에서 이 고객의 조회가 되지 않았습니다. 최근 2개월 이내에 이미 서면 동의(고등)를 받은 이력이 있으면 조회가 막힐 수 있습니다.';
   var KB_WHY_ETC = '현재 KB 전산 사정으로 조회가 원활하지 않습니다.';
   var MZ_HINT = {
     godeung: '고등만 &mdash; 가입설계동의서를 만들어 <b>팩스 접수</b>까지만 합니다.',
@@ -957,15 +960,18 @@
 
   function renderKbFail(){
     var c = (kbFail && kbFail.code) || '';
-    var why = (kbFail && kbFail.fallback && kbFail.fallback.reason) ? kbFail.fallback.reason
-            : (c === 'OZ_TIMEOUT' ? KB_WHY_2M : KB_WHY_ETC);
+    var why;
+    if(kbFail && kbFail.fallback && kbFail.fallback.reason){ why = kbFail.fallback.reason; }
+    else if(c === 'ALREADY_CONSENTED'){ why = KB_WHY_2M; }
+    else if(c === 'OZ_TIMEOUT' || c === 'CUST_NOT_FOUND'){ why = KB_WHY_2M_MAYBE; }
+    else { why = KB_WHY_ETC; }
     var detail = '';
-    if(c !== 'OZ_TIMEOUT'){
+    if(c !== 'ALREADY_CONSENTED' && c !== 'OZ_TIMEOUT'){
       var t = errText(c, kbFail && kbFail.msg);
       if(t && t !== why){ detail = '<div style="margin-top:6px;font-size:12px;font-weight:600;color:#8a6a62">' + esc(t) + '</div>'; }
     }
     $('kbfailwhy').innerHTML = esc(why) + detail;
-    $('kbfailh').textContent = (c === 'OZ_TIMEOUT') ? 'KB에서는 추가 진행이 어렵습니다' : 'KB 전산에서 진행이 어려웠습니다';
+    $('kbfailh').textContent = (c === 'ALREADY_CONSENTED') ? 'KB에서는 추가 진행이 어렵습니다' : 'KB 전산에서 진행이 어려웠습니다';
     $('kbfailask').classList.remove('hide');
     $('kbfaildecl').classList.add('hide');
   }
