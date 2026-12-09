@@ -262,8 +262,8 @@
       <h2 id="kbfailh" style="margin:0 0 8px;font-size:18px">메리츠 전산에서 진행이 어려웠습니다</h2>
       <div class="err" id="kbfailwhy" style="text-align:left"></div>
       <p class="lead" id="kbfailmsg" style="text-align:left;margin:14px 0 0"></p>
-      <div id="kbfailparts" class="kv note mzhide" style="text-align:left;margin-top:10px"></div>
-      <div id="kbfailnote" class="kv note" style="text-align:left;margin-top:8px"></div>
+      <div id="kbfailparts" class="kbnote mzhide" style="text-align:left;margin-top:10px;font-weight:700;color:#8a6a62"></div>
+      <div id="kbfailnote" class="kbnote" style="text-align:left;margin-top:8px"></div>
       <div id="kbfailask" class="mrow" style="margin-top:16px">
         <button id="kbfail-yes" class="yes" type="button">예, KB로 진행</button>
         <button id="kbfail-no" class="no" type="button">아니오</button>
@@ -582,7 +582,7 @@
       $('kbfailparts').innerHTML = '';
       $('kbfailparts').classList.add('mzhide');
     }
-    $('kbfailnote').innerHTML = '선택하시면 KB 전산에서 <b>순차적으로 진행됩니다.</b><br>'
+    $('kbfailnote').innerHTML = '선택하시면 KB 전산에서 <b style="color:#b4451f">순차적으로 진행됩니다.</b><br>'
       + '<span style="font-size:12px;color:#8a6a62">' + esc(o.queue_note || 'KB 전산이 다른 작업 중이면 순차적으로 진행됩니다.') + '</span>';
     $('kbfail-yes').textContent = o.yes_label || '예, KB로 진행';
     $('kbfail-no').textContent = o.no_label || '아니오';
