@@ -310,6 +310,20 @@
       <h2 style="margin:0 0 8px;font-size:18px" id="mzdoneh">메리츠 접수가 끝났습니다</h2>
       <p class="lead" id="mzdonemsg" style="text-align:left"></p>
       <div id="mzdonesum" style="text-align:left;margin-top:8px"></div>
+      <div id="mzdlwrap" class="mzhide" style="text-align:left;margin-top:14px">
+        <p class="hint" id="mzdlh" style="margin:0 0 10px"></p>
+        <div style="padding:14px;border-radius:14px;background:#FDF2F2;border:1px solid #f6dede;text-align:center">
+          <div style="font-size:12.5px;font-weight:800;color:#B91C1C;letter-spacing:.02em">PDF 비밀번호</div>
+          <div class="box" style="margin-top:8px">
+            <input id="mzpin2" class="masked" type="text" inputmode="numeric" maxlength="6"
+                   placeholder="숫자 4~6자리" autocomplete="off" autocapitalize="off" spellcheck="false">
+          </div>
+          <div id="mzpinnote" style="margin-top:6px;font-size:12px;color:#6b5350;line-height:1.5"></div>
+        </div>
+        <div class="row" id="mzdl-bojang-row" style="margin-top:10px"><button id="mzdl-bojang" class="go mzbtn" type="button">보장분석 PDF 내려받기</button></div>
+        <div class="row" id="mzdl-godeung-row" style="margin-top:8px"><button id="mzdl-godeung" class="ghost mzghost" type="button">동의서 PDF 내려받기</button></div>
+        <div class="bad" id="mzdlerr"></div>
+      </div>
       <div class="meta">서류는 담당 설계사가 보관합니다.<br>이 링크는 1회용입니다.</div>
     </div>
   </div>
@@ -811,6 +825,7 @@
       // 신규 PC bojang_server /status 는 j.fallback_offer(reason·message·yes_label·no_label·parts·queue_note)를,
       // 구버전은 j.fallback 을 내려준다. 둘을 한 모양으로 정규화해 아래에서 한 번에 읽는다.
       kbFail = { code: j.code || '', msg: j.msg || '', fallback: kbOfferOf(j), mode: j.mode || '',
+                 default_agent_code: j.default_agent_code || '',
                  meritz_code: j.meritz_code || j.mz_code || '' };   // j.fallback || j.fallback_offer || null 수용
       if(kbCanFallback(kbFail)){ renderKbFail(); show('view-kbfail'); return; }
       $('errmsg').textContent = errText(j.code, j.msg);
@@ -1009,6 +1024,7 @@
   // "메리츠로 이어서 진행할까요?"를 묻은 뒤 메리츠 3모드 작성 화면으로 넘긴다.
   var kbFail = null, lastKbForm = null;
   var mzMode = 'both', mzToken = '', mzPoll = null, mzTick = null, mzBase = 0, mzStamp = 0;
+  var mzPin = '', mzPinAuto = false;
 
   // 신규 PC bojang_server·godeung_worker 실측 코드 기준(2번 확인, 2026-12-09)
   var KB_FALLBACK_CODES = { ALREADY_CONSENTED:1, OZ_TIMEOUT:1, ANALYZE_TIMEOUT:1,
@@ -1021,7 +1037,7 @@
   var KB_MSG_2M = /2\s*개월/;
   var KB_OFFER_KEYS = ['reason','message','yes_label','no_label','parts','parts_label','default_parts',
                        'queue_note','issue_url','mtoken','available','meritz',
-                       'agent_code','meritz_code','mz_code','designer_code','code'];
+                       'agent_code','meritz_code','mz_code','designer_code','default_agent_code','code'];
 
   // fallback_offer(신규) / fallback(구버전) → 하나의 객체. 신규 값이 있으면 그 값이 우선.
   function kbOfferOf(j){
@@ -1194,8 +1210,8 @@
   // 없으면 빈칸으로 두어 설계사가 직접 입력한다 — 특정 설계사 코드를 기본값으로 박지 않는다 (범용, 2026-12-09)
   function mzCodeFromOffer(o){
     var cands = [];
-    if(o){ cands.push(o.meritz_code, o.mz_code, o.agent_code, o.designer_code, o.code); }
-    if(kbFail){ cands.push(kbFail.meritz_code); }
+    if(o){ cands.push(o.default_agent_code, o.meritz_code, o.mz_code, o.agent_code, o.designer_code, o.code); }
+    if(kbFail){ cands.push(kbFail.default_agent_code, kbFail.meritz_code); }
     for(var i = 0; i < cands.length; i++){
       var raw = String(cands[i] == null ? '' : cands[i]);
       if(/^\d{9}$/.test(raw)) return raw;
@@ -1317,8 +1333,101 @@
       ? '메리츠 보장분석 리포트를 만들었습니다.'
       : (mzMode === 'godeung' ? '동의서 서명과 팩스 접수까지 마쳤습니다.'
                               : '동의서 서명·팩스 접수와 보장분석까지 마쳤습니다.'));
+    // 1번 최종 규격: 완료된 메리츠 실행도 PIN 으로 PDF를 내려받는다
+    var pin = String(mzPin || '');
+    if($('mzdlwrap')){
+      $('mzdlwrap').classList.remove('mzhide');
+      $('mzpin2').value = pin;
+      $('mzpinnote').textContent = pin
+        ? (mzPinAuto ? '위 비밀번호를 메모해 두세요. 리포트를 열 때 한 번만 쓰입니다.'
+                     : '리포트를 열 때 쓸 비밀번호입니다.')
+        : '링크를 발급한 설계사에게 PDF 비밀번호를 확인해 주세요.';
+      $('mzdl-bojang-row').classList.toggle('mzhide', mzMode === 'godeung');
+      $('mzdl-godeung-row').classList.toggle('mzhide', mzMode === 'bojang');
+      $('mzdlh').textContent = (mzMode === 'godeung')
+        ? '동의서 PDF가 준비되었습니다. 아래 버튼으로 내려받으실 수 있습니다.'
+        : '보장분석 리포트가 준비되었습니다. 아래 버튼으로 내려받으실 수 있습니다.';
+      $('mzdlerr').textContent = ''; $('mzdlerr').classList.remove('on');
+    }
     show('view-mzdone');
   }
+
+  // ---- 메리츠 완료 화면 PDF (1번 규격: POST /m/download {t, kind, pin}) ----
+  //   ⚠ PIN이 URL 쿼리에 남지 않도록 PDF는 POST 본문으로만 받는다.
+  function mzPdfName(cd, kind){
+    var name = '';
+    if(cd){
+      var m = /filename\*=UTF-8''([^;]+)/i.exec(cd);
+      if(m){ try { name = decodeURIComponent(m[1]); } catch(e){ name = m[1]; } }
+      if(!name){ var m2 = /filename="?([^";]+)"?/i.exec(cd); if(m2){ name = m2[1]; } }
+    }
+    return name || ('메리츠_' + (kind === 'bojang' ? '보장분석' : '동의서') + '.pdf');
+  }
+  function mzSave(b, name){
+    try {
+      var u = URL.createObjectURL(b);
+      var a = document.createElement('a');
+      a.href = u; a.download = name; a.rel = 'noopener';
+      if(document.body && document.body.appendChild){ document.body.appendChild(a); }
+      a.click();
+      return true;
+    } catch(e){ return false; }
+  }
+  function mzDlErr(msg){
+    var el = $('mzdlerr'); if(!el) return;
+    el.textContent = msg || '';
+    el.classList.toggle('on', !!msg);
+  }
+  function mzPdfErr(status, j){
+    j = j || {};
+    if(status === 403){
+      var m = j.error || 'PDF 비밀번호가 맞지 않습니다.';
+      if(typeof j.left === 'number'){ m += ' (남은 시도 ' + j.left + '회)'; }
+      return m;
+    }
+    if(status === 429){
+      var mins = j.retryIn ? Math.max(1, Math.ceil(Number(j.retryIn) / 60)) : 10;
+      return (j.error || '비밀번호를 여러 번 틀렸습니다.') + ' ' + mins + '분 뒤에 다시 시도해 주세요.';
+    }
+    if(status === 409){ return 'PDF가 아직 준비되지 않았습니다. 잠시 후 다시 시도해 주세요.'; }
+    return j.error || j.msg || 'PDF를 내려받지 못했습니다. 잠시 후 다시 시도해 주세요.';
+  }
+  function mzDownload(kind, btn){
+    var raw = digits($('mzpin2').value);
+    if(raw.length < 4 || raw.length > 6){ mzDlErr('PDF 비밀번호 4~6자리를 입력해 주세요.'); return; }
+    mzPin = raw;
+    mzDlErr('');
+    var label = btn ? btn.textContent : '';
+    if(btn){ btn.disabled = true; btn.textContent = '내려받는 중…'; }
+    var done = function(){ if(btn){ btn.disabled = false; btn.textContent = label; } };
+    fetch(endpoint + '/m/download', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ t: mzToken || token, kind: kind, pin: raw })
+    }).then(function(r){
+      var ct = '', cd = '';
+      try {
+        if(r.headers && r.headers.get){
+          ct = r.headers.get('content-type') || '';
+          cd = r.headers.get('content-disposition') || '';
+        }
+      } catch(e){}
+      if(r.status === 200 && (!ct || /application\/pdf/i.test(ct))){
+        if(r.blob){
+          return r.blob().then(function(b){
+            if(!mzSave(b, mzPdfName(cd, kind))){
+              mzDlErr('PDF를 저장하지 못했습니다. 브라우저에서 다시 시도해 주세요.');
+            }
+          });
+        }
+        mzDlErr('PDF를 저장하지 못했습니다. 브라우저에서 다시 시도해 주세요.');
+        return;
+      }
+      return r.json().then(function(j){ mzDlErr(mzPdfErr(r.status, j)); });
+    }).then(done).catch(function(){ mzDlErr(errText('NETWORK')); done(); });
+  }
+  $('mzdl-bojang').addEventListener('click', function(){ mzDownload('bojang', this); });
+  $('mzdl-godeung').addEventListener('click', function(){ mzDownload('godeung', this); });
+  $('mzpin2').addEventListener('input', function(){ $('mzpin2').value = digits($('mzpin2').value).slice(0,6); });
 
   function stopMzPoll(){ if(mzPoll){ clearInterval(mzPoll); mzPoll = null; } }
   function startMzPoll(){
@@ -1329,6 +1438,7 @@
   function mzRoute(j){
     if(!j) return;
     var st = j.state;
+    if(j.pin){ mzPin = String(j.pin); if(j.pin_auto !== undefined){ mzPinAuto = j.pin_auto !== false; } }
     if(st === 'running' || st === 'processing' || st === 'queued'){
       if(j.step_msg){ $('mzstepmsg').textContent = j.step_msg; }
       renderMzSteps(j);
@@ -1380,7 +1490,10 @@
     }).then(function(r){ return r.json().then(function(j){ return { s:r.status, j:j }; }); })
       .then(function(res){
         var j = res.j || {};
-        if(res.s === 202 || res.s === 200){ mzToken = j.token || tk; startMzPoll(); return; }
+        if(res.s === 202 || res.s === 200){
+          if(j.pin){ mzPin = String(j.pin); mzPinAuto = (j.pin_auto !== false); }
+          mzToken = j.token || tk; startMzPoll(); return;
+        }
         if((res.s === 410 || res.s === 404 || j.state === 'expired') && !useToken){
           mzIssue(f); return;   // KB 토큰을 그대로 받지 않으면 전환용 메리츠 토큰을 발급받아 다시
         }

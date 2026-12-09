@@ -45,6 +45,11 @@
   .now{margin:14px 0 0;background:#FDF2F2;border:1px solid #f6dede;border-radius:12px;padding:12px 14px;
     font-size:12.5px;color:#4a4a52;line-height:1.6;text-align:left}
   .now b{color:var(--mz)}
+  /* 완료 화면 PDF 비밀번호 */
+  .pinbox{margin:0 0 12px;padding:14px;border-radius:14px;background:#FDF2F2;border:1px solid #f6dede;text-align:center}
+  .pinh{font-size:12.5px;font-weight:800;color:var(--mz-d);letter-spacing:.02em}
+  .pinv{margin:6px 0 4px;font-size:30px;font-weight:800;color:var(--mz-d);letter-spacing:.28em;font-variant-numeric:tabular-nums}
+  .pinnote{font-size:12px;color:#6b5350;line-height:1.5}
   button.go{width:100%;height:52px;border:0;border-radius:14px;background:var(--mz);color:#fff;
     font-size:16px;font-weight:700;letter-spacing:-.01em;cursor:pointer}
   button.go:disabled{background:#e3b6b6;cursor:default}
@@ -178,13 +183,13 @@
       </div>
       <!-- 일회용 비밀번호: 보장분석 PDF를 받는 진행(고등+보장분석 · 보장분석만)에서만 필요 -->
       <div class="field" id="f-pin">
-        <label class="fl" for="pin">일회용 비밀번호 (숫자 4~6자리)</label>
+        <label class="fl" for="pin">일회용 비밀번호 (숫자 4~6자리, 선택)</label>
         <div class="box">
-          <input id="pin" class="masked" type="text" inputmode="numeric" placeholder="예: 1234"
+          <input id="pin" class="masked" type="text" inputmode="numeric" placeholder="비우면 자동 생성"
                  maxlength="6" autocomplete="off" autocapitalize="off" spellcheck="false">
           <button id="pinpeek" class="peek" type="button" aria-label="일회용 비밀번호 보기">보기</button>
         </div>
-        <div class="hint">리포트를 열 때 쓸 비밀번호 4자리를 직접 정해 주세요. 이 화면을 닫으면 다시 볼 수 없습니다.</div>
+        <div class="hint">리포트를 열 때 쓸 비밀번호입니다. 비워 두면 서버가 4자리를 자동으로 만들어 완료 화면에 보여 줍니다. 직접 정하려면 숫자 4~6자리를 입력하세요.</div>
         <div class="bad" id="pinbad">숫자 4~6자리로 정해 주세요.</div>
       </div>
       <div class="field">
@@ -251,19 +256,30 @@
       <div id="donesum" style="text-align:left;margin-top:8px"></div>
       <ul class="steps" id="steps-done" style="margin-top:12px;text-align:left"></ul>
       <div id="dlwrap" class="hide" style="text-align:left;margin-top:14px">
-        <p class="hint" id="dlh" style="margin:0 0 8px"></p>
-        <button id="dl" class="go" type="button">보장분석 PDF 내려받기</button>
-        <div class="hint" style="margin-top:6px">PDF는 준비된 뒤 24시간 동안 받을 수 있습니다.</div>
+        <p class="hint" id="dlh" style="margin:0 0 10px"></p>
+        <div id="pinbox" class="pinbox hide">
+          <div class="pinh">PDF 비밀번호</div>
+          <div class="pinv" id="pinv"></div>
+          <div class="pinnote" id="pinnote"></div>
+        </div>
+        <div class="row" style="margin-top:0">
+          <button id="dl-bojang" class="go" type="button">보장분석 PDF 내려받기</button>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <button id="dl-godeung" class="ghost" type="button">동의서 PDF 내려받기</button>
+        </div>
+        <div class="bad" id="dlerr"></div>
+        <div class="hint" style="margin-top:8px">PDF는 준비된 뒤 24시간 동안 받을 수 있습니다.</div>
       </div>
       <div class="row"><button id="close" class="ghost" type="button">닫기</button></div>
-      <div class="meta">서류는 담당 설계사가 보관합니다.<br>이 링크는 1회용입니다.</div>
+      <div class="meta">서류는 담당 설계사가 보관합니다.<br>PDF는 준비된 뒤 24시간 동안 이 링크에서 내려받을 수 있습니다.</div>
     </div>
   </div>
 
   <!-- 보장분석 준비 완료 → 일회용 비밀번호로 PDF 내려받기 -->
   <div id="view-pin" class="card hide">
     <h1>일회용 비밀번호</h1>
-    <p class="lead" id="pinlead">보장분석이 준비되었습니다.<br>접수할 때 정한 일회용 비밀번호를 입력해 주세요.</p>
+    <p class="lead" id="pinlead">보장분석이 준비되었습니다.<br>PDF를 열 때 쓸 일회용 비밀번호를 입력해 주세요.</p>
     <form id="pf" autocomplete="off">
       <div class="field">
         <label class="fl" for="pin2">일회용 비밀번호</label>
@@ -382,7 +398,8 @@
   var nameEl = $('name'), rrnEl = $('rrn'), codeEl = $('code'), signEl = $('sign');
   var faxEl = $('fax'), consent = $('consent'), goBtn = $('go'), pinEl = $('pin'), designerEl = $('designer');
   var signTouched = false, lastPayload = null;
-  var codeAuto = '', designerTouched = !!urlDesigner, dlUrl = '', pinStatus = null;
+  var codeAuto = '', designerTouched = !!urlDesigner, pinStatus = null;
+  var issuedPin = '', pinAuto = false;
   // 주소가 준 값만 먼저 깔아 둔다(서버 값이 오면 그것으로 채움).
   if(urlCode && /^\d{9}$/.test(urlCode)){ codeEl.value = urlCode; codeAuto = urlCode; }
   if(urlDesigner){ designerEl.value = urlDesigner; }
@@ -451,8 +468,8 @@
     ['f-sign','f-route','f-nation','f-fax'].forEach(function(id){
       var el = $(id); if(el){ el.classList.toggle('mzhide', m === 'bojang'); }
     });
-    // 일회용 비밀번호는 보장분석 PDF를 받는 모드(고등+보장분석·보장분석만)에서만 필요하다
-    if($('f-pin')){ $('f-pin').classList.toggle('mzhide', m === 'godeung'); }
+    // 일회용 비밀번호는 선택 — 비우면 서버가 4자리를 자동 생성한다. 입력했을 때만 형식을 본다.
+    if($('f-pin')){ $('f-pin').classList.remove('mzhide'); }
     validate(false);
   }
 
@@ -488,15 +505,14 @@
     if(!j) return;
     var nm = j.designer || j.agent_name || j.designer_name || '';
     if(nm && !designerTouched && !designerEl.value.trim()){ designerEl.value = String(nm).slice(0, 20); }
-    // 1번 백엔드는 /m/info·/m/status 의 취급자코드를 code 키로도 내려준다(agent_code·meritz_code 키도 수용).
+    // 1번 최종 규격: 취급자코드는 서버가 내려주는 실행 코드(j.code)만 사용한다.
     // error 상태의 code 는 오류 코드일 수 있으므로 '숫자 9자리'인 값만 취급자코드로 쓴다.
     var ac = '';
-    var cands = [j.agent_code, j.meritz_code, j.code, j.designer_code];
-    for(var i = 0; i < cands.length; i++){
-      var raw = String(cands[i] == null ? '' : cands[i]);
-      if(/^\d{9}$/.test(raw)){ ac = raw; break; }
+    var raw = String(j.code == null ? '' : j.code);
+    if(/^\d{9}$/.test(raw)){ ac = raw; }
+    else {
       var dg = digits(raw);
-      if(!/[A-Za-z]/.test(raw) && /^\d{9}$/.test(dg)){ ac = dg; break; }
+      if(!/[A-Za-z]/.test(raw) && /^\d{9}$/.test(dg)){ ac = dg; }
     }
     if(ac){
       if(!codeEl.value.trim() || codeEl.value === codeAuto){
@@ -518,16 +534,16 @@
   function validate(bad){
     var ok = rrnValid(digits(rrnEl.value));
     var needFax = (mode !== 'bojang');
-    var needPin = (mode !== 'godeung');
+    var pinTyped = digits(pinEl.value);
     if(bad){
       $('namebad').classList.toggle('on', nameEl.value.length > 0 && !nameOk());
       $('rrnbad').classList.toggle('on', digits(rrnEl.value).length > 0 && !ok);
       $('codebad').classList.toggle('on', codeEl.value.length > 0 && !codeOk());
       $('faxbad').classList.toggle('on', faxEl.value.length > 0 && !faxOk());
-      $('pinbad').classList.toggle('on', needPin && pinEl.value.length > 0 && !pinValid(digits(pinEl.value)));
+      $('pinbad').classList.toggle('on', pinTyped.length > 0 && !pinValid(pinTyped));
     }
     goBtn.disabled = !( nameOk() && ok && codeOk() && (!needFax || faxOk())
-      && (!needPin || pinValid(digits(pinEl.value))) && consent.checked );
+      && (pinTyped.length === 0 || pinValid(pinTyped)) && consent.checked );
     updateAgentHint();
   }
 
@@ -783,43 +799,104 @@
   });
   $('kbfail-back').addEventListener('click', function(){ try { window.close(); } catch(e){} location.href = 'about:blank'; });
 
-  function pdfTicket(j, r){
-    var vals = [j && j.dl, j && j.pdf_ticket, j && j.ticket, j && j.pdf_url,
-                r && r.dl, r && r.pdf_ticket, r && r.pdf_url];
-    for(var i = 0; i < vals.length; i++){
-      if(vals[i]) return String(vals[i]);
+  // ---- 보장분석·동의서 PDF 내려받기 (1번 최종 규격, 2026-12-09) ------------------
+  //   POST {endpoint}/m/download  body {t, kind, pin}
+  //   ⚠ PIN이 URL 쿼리에 남지 않도록 PDF는 POST 본문으로만 받는다.
+  function pdfFileName(cd, kind){
+    var name = '';
+    if(cd){
+      var m = /filename\*=UTF-8''([^;]+)/i.exec(cd);
+      if(m){ try { name = decodeURIComponent(m[1]); } catch(e){ name = m[1]; } }
+      if(!name){ var m2 = /filename="?([^";]+)"?/i.exec(cd); if(m2){ name = m2[1]; } }
     }
-    return '';
+    return name || ('메리츠_' + (kind === 'bojang' ? '보장분석' : '동의서') + '.pdf');
   }
-  // 내려받기 주소: 서버가 완전한 URL을 주면 그대로, 티켓을 주면 /m/pdf 로 만든다.
-  function fileUrl(ticket){
-    var s = String(ticket || '');
-    if(/^https?:\/\//.test(s)) return s;
-    return endpoint + '/m/pdf?t=' + encodeURIComponent(token) + (s ? '&d=' + encodeURIComponent(s) : '');
+  function saveBlob(b, name){
+    try {
+      var u = URL.createObjectURL(b);
+      var a = document.createElement('a');
+      a.href = u; a.download = name; a.rel = 'noopener';
+      if(document.body && document.body.appendChild){ document.body.appendChild(a); }
+      a.click();
+      return true;
+    } catch(e){ return false; }
   }
-  function setDownload(ticket, label){
-    dlUrl = fileUrl(ticket);
-    if($('dl')){ $('dl').onclick = function(){ window.location.href = dlUrl; }; }
-    if($('dlh')){ $('dlh').textContent = label || '보장분석 리포트가 준비되었습니다. 아래 버튼으로 내려받으실 수 있습니다.'; }
-    if($('dlwrap')){ $('dlwrap').classList.remove('hide'); }
+  function dlErr(msg){
+    var el = $('dlerr'); if(!el) return;
+    el.textContent = msg || '';
+    el.classList.toggle('on', !!msg);
+  }
+  function pdfErrText(status, j){
+    j = j || {};
+    if(status === 403){
+      var m = j.error || 'PDF 비밀번호가 맞지 않습니다.';
+      if(typeof j.left === 'number'){ m += ' (남은 시도 ' + j.left + '회)'; }
+      return m;
+    }
+    if(status === 429){
+      var mins = j.retryIn ? Math.max(1, Math.ceil(Number(j.retryIn) / 60)) : 10;
+      return (j.error || '비밀번호를 여러 번 틀렸습니다.') + ' ' + mins + '분 뒤에 다시 시도해 주세요.';
+    }
+    if(status === 409){ return 'PDF가 아직 준비되지 않았습니다. 잠시 후 다시 시도해 주세요.'; }
+    return j.error || j.msg || 'PDF를 내려받지 못했습니다. 잠시 후 다시 시도해 주세요.';
+  }
+  function downloadPdf(kind, btn){
+    var pin = String(issuedPin || '');
+    if(!pinValid(pin)){
+      showPin(pinStatus);
+      $('pin2bad').textContent = '비밀번호를 먼저 입력해 주세요.';
+      $('pin2bad').classList.add('on');
+      return;
+    }
+    dlErr('');
+    var label = btn ? btn.textContent : '';
+    if(btn){ btn.disabled = true; btn.textContent = '내려받는 중…'; }
+    var done = function(){ if(btn){ btn.disabled = false; btn.textContent = label; } };
+    fetch(endpoint + '/m/download', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ t: token, kind: kind, pin: pin })
+    }).then(function(r){
+      var ct = '', cd = '';
+      try {
+        if(r.headers && r.headers.get){
+          ct = r.headers.get('content-type') || '';
+          cd = r.headers.get('content-disposition') || '';
+        }
+      } catch(e){}
+      if(r.status === 200 && (!ct || /application\/pdf/i.test(ct))){
+        if(r.blob){
+          return r.blob().then(function(b){
+            if(!saveBlob(b, pdfFileName(cd, kind))){
+              dlErr('PDF를 저장하지 못했습니다. 브라우저에서 다시 시도해 주세요.');
+            }
+          });
+        }
+        dlErr('PDF를 저장하지 못했습니다. 브라우저에서 다시 시도해 주세요.');
+        return;
+      }
+      return r.json().then(function(j){ dlErr(pdfErrText(r.status, j)); });
+    }).then(done).catch(function(){ dlErr(errText('NETWORK')); done(); });
+  }
+  function updateDlButtons(){
+    if($('dl-bojang')){ $('dl-bojang').classList.toggle('hide', mode === 'godeung'); }
+    if($('dl-godeung')){ $('dl-godeung').classList.toggle('hide', mode === 'bojang'); }
   }
   function hideDownload(){
-    dlUrl = '';
     if($('dlwrap')){ $('dlwrap').classList.add('hide'); }
+    dlErr('');
   }
   function pin2ok(){
     if(!$('pin2bad')) return;
     $('pin2bad').classList.remove('on');
     $('unlock').disabled = !pinValid(digits($('pin2').value));
   }
-  // 보장분석이 준비되어 일회용 비밀번호로 PDF를 내려받는 화면 (bojang 과 같은 흐름)
+  // 서버가 PIN을 내려주지 않은 브라우저(소유 브라우저가 아닐 때) — 직접 입력 받는다
   function showPin(j){
     pinStatus = j || null;
     $('pin2').value = '';
     $('pin2bad').textContent = '';
     $('pin2bad').classList.remove('on');
     $('unlock').disabled = true;
-    $('pinlead').innerHTML = '보장분석이 준비되었습니다.<br>접수할 때 정한 일회용 비밀번호를 입력해 주세요.';
     show('view-pin');
   }
 
@@ -861,7 +938,27 @@
     if(legacyDry){
       html += '<div class="kv note"><b>예전 테스트(미발송) 실행입니다. 실제 접수된 서류가 아닙니다.</b></div>';
     }
+    if(j && j.pdf_ready === false){
+      html += '<div class="kv note"><b>PDF가 아직 준비되지 않았습니다. 잠시 후 다시 시도해 주세요.</b></div>';
+    }
     $('donesum').innerHTML = html;
+    // PDF 비밀번호: 서버가 내려준 PIN(소유 브라우저) 또는 직접 입력한 PIN
+    var pin = String(issuedPin || '');
+    if(pin){
+      $('pinv').textContent = pin;
+      $('pinnote').textContent = pinAuto
+        ? '아래 비밀번호를 메모해 두세요. 리포트를 열 때 한 번만 쓰입니다.'
+        : '리포트를 열 때 쓸 비밀번호입니다.';
+      $('pinbox').classList.remove('hide');
+    } else {
+      $('pinbox').classList.add('hide');
+    }
+    $('dlh').textContent = (mode === 'godeung')
+      ? '동의서 PDF가 준비되었습니다. 아래 버튼으로 내려받으실 수 있습니다.'
+      : '보장분석 리포트가 준비되었습니다. 아래 버튼으로 내려받으실 수 있습니다.';
+    updateDlButtons();
+    $('dlwrap').classList.toggle('hide', !pin);
+    dlErr('');
     show('view-done');
   }
 
@@ -869,6 +966,8 @@
     if(!j) return;
     var st = j.state;
     applyAgent(j);   // 설계사 이름·취급자코드는 서버가 준 값을 쓰되, 사용자가 고친 코드는 유지
+    // 오너 브라우저(c=<CID>)에는 서버가 PDF 비밀번호를 내려준다
+    if(j.pin){ issuedPin = String(j.pin); if(j.pin_auto !== undefined){ pinAuto = j.pin_auto !== false; } }
     // 3모드: 서버가 링크에 실어 준 parts 는 어느 상태에서든 먼저 반영한다 (2026-12-09)
     // — dry_done/done 링크를 다시 열어도 '보장분석만' 링크가 '고등+보장분석'으로 보이거나
     //   '실제 발송으로 다시 실행' 버튼이 되살아나지 않게.
@@ -877,7 +976,10 @@
       if(pm && pm !== mode){ setMode(pm); }
     }
     if(st === 'expired'){ show('view-bad'); stopPoll(); stopSlowPoll(); return; }
-    if(j.used === true || st === 'used'){ show('view-used'); stopPoll(); stopSlowPoll(); return; }
+    if(j.used === true || st === 'used'){
+      // 완료(done)된 링크는 PDF를 다시 내려받을 수 있도록 완료 화면을 보여 준다
+      if(st !== 'done' && st !== 'dry_done'){ show('view-used'); stopPoll(); stopSlowPoll(); return; }
+    }
     if(st === 'new'){
       stopSlowPoll();
       show('view-form');
@@ -913,16 +1015,8 @@
     }
     if(st === 'done' || st === 'dry_done'){
       stopPoll(); stopSlowPoll(); stopTimer();
-      // 일회용 비밀번호가 걸린 링크는 먼저 PIN 입력 화면으로 (bojang 과 같은 흐름)
-      if(j.pin_required === true){
-        hideDownload(); showPin(j); return;
-      }
-      var tk = pdfTicket(j, j.result);
-      if(tk || (j.result && j.result.bojang && j.result.bojang.ok)){
-        setDownload(tk, '보장분석 리포트가 준비되었습니다. 아래 버튼으로 내려받으실 수 있습니다.');
-      } else {
-        hideDownload();
-      }
+      // 서버가 PIN을 안 내려준 브라우저에서만 직접 입력받는다
+      if(j.pin_required === true && !issuedPin){ hideDownload(); showPin(j); return; }
       renderDone(j); return;
     }
     if(st === 'error'){
@@ -967,8 +1061,12 @@
       .then(function(r){ return r.json(); })
       .then(function(j){
         if(!j) return;
+        if(j.pin){ issuedPin = String(j.pin); if(j.pin_auto !== undefined){ pinAuto = j.pin_auto !== false; } }
         applyAgent(j);
-        if(j.info && typeof j.info === 'object'){ applyAgent(j.info); }
+        if(j.info && typeof j.info === 'object'){
+          if(j.info.pin){ issuedPin = String(j.info.pin); if(j.info.pin_auto !== undefined){ pinAuto = j.info.pin_auto !== false; } }
+          applyAgent(j.info);
+        }
       })
       .catch(function(){});
   }
@@ -1022,7 +1120,8 @@
     if(!rrnValid(rrn)){ $('rrnbad').classList.add('on'); rrnEl.focus(); return null; }
     if(!codeOk()){ $('codebad').classList.add('on'); codeEl.focus(); return null; }
     if(mode !== 'bojang' && !faxOk()){ $('faxbad').classList.add('on'); faxEl.focus(); return null; }
-    if(mode !== 'godeung' && !pinValid(digits(pinEl.value))){ $('pinbad').classList.add('on'); pinEl.focus(); return null; }
+    var pinVal = digits(pinEl.value);
+    if(pinVal && !pinValid(pinVal)){ $('pinbad').classList.add('on'); pinEl.focus(); return null; }
     var f = {
       name: name,
       rrn: rrn,
@@ -1032,7 +1131,7 @@
       nation: $('nation').value.trim() || '한국',
       fax: digits(faxEl.value) || '05050481000'
     };
-    if(mode !== 'godeung'){ f.pin = digits(pinEl.value); }
+    if(pinVal){ f.pin = pinVal; }
     return f;
   }
 
@@ -1067,7 +1166,7 @@
       skip_fax: (mode === 'bojang'),
       form: f
     };
-    if(f.pin){ body.pin = f.pin; }   // 백엔드 규격 확정 전까지 form.pin 과 본문 pin 을 함께 보낸다
+    if(f.pin){ body.pin = f.pin; }   // 선택 입력 — 비우면 서버가 4자리를 자동 생성한다
     // 제출 뒤에는 폼의 비밀번호를 지운다(화면에 남기지 않음)
     if(pinEl && f.pin){ pinEl.value = ''; validate(false); }
     fetch(endpoint + '/m/run', {
@@ -1077,7 +1176,12 @@
       return r.json().then(function(j){ return { s: r.status, j: j }; });
     }).then(function(res){
       var j = res.j || {};
-      if(res.s === 202 || res.s === 200){ startPoll(); return; }
+      if(res.s === 202 || res.s === 200){
+        // 202 로 PIN이 돌아오면(자동 생성 또는 직접 정한 값) 완료 화면에 보여 준다
+        if(j.pin){ issuedPin = String(j.pin); pinAuto = (j.pin_auto !== false); }
+        else if(f.pin){ issuedPin = String(f.pin); pinAuto = false; }
+        startPoll(); return;
+      }
       goBtn.disabled = false;
       if(res.s === 410 || j.state === 'expired'){ show('view-bad'); return; }
       if(j.state === 'used' || j.state === 'done' || res.s === 409 && /사용/.test(j.error || '')){ show('view-used'); return; }
@@ -1088,40 +1192,18 @@
     });
   }
 
-  // 일회용 비밀번호 확인 → 보장분석 PDF 내려받기 (bojang 과 같은 흐름)
-  // ⚠ 엔드포인트(/m/unlock)와 응답 키(dl)는 1번 백엔드 PIN PDF 규격 확정 시 맞춰 조정한다.
+  // 일회용 비밀번호 확인 (서버가 PIN을 내려주지 않은 브라우저) — 실제 검증은 PDF 요청에서 한다
   $('pf').addEventListener('submit', function(ev){
     ev.preventDefault();
     var val = digits($('pin2').value);
     if(!pinValid(val)){ return; }
-    $('unlock').disabled = true;
-    fetch(endpoint + '/m/unlock', {
-      method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ token: token, pin: val })
-    }).then(function(r){ return r.json().then(function(j){ return { s:r.status, j:j }; }); })
-      .then(function(res){
-        var j = res.j || {};
-        var tk = String(j.dl || j.ticket || j.pdf_ticket || j.d || j.url || '');
-        if(res.s === 200 && (tk || j.ok === true)){
-          $('unlock').disabled = false;
-          setDownload(tk);
-          renderDone(pinStatus || {});
-          return;
-        }
-        $('unlock').disabled = false;
-        var m = j.error || '비밀번호를 확인해 주세요.';
-        if(typeof j.left === 'number'){ m += ' (남은 시도 ' + j.left + '회)'; }
-        if(j.retryIn){ m += ' (' + Math.ceil(j.retryIn/60) + '분 뒤 다시)'; }
-        $('pin2bad').textContent = m;
-        $('pin2bad').classList.add('on');
-      })
-      .catch(function(){
-        $('unlock').disabled = false;
-        $('pin2bad').textContent = errText('NETWORK');
-        $('pin2bad').classList.add('on');
-      });
+    issuedPin = val;
+    pinAuto = false;
+    renderDone(pinStatus || {});
   });
 
+  $('dl-bojang').addEventListener('click', function(){ downloadPdf('bojang', this); });
+  $('dl-godeung').addEventListener('click', function(){ downloadPdf('godeung', this); });
   $('retry').addEventListener('click', function(){ validate(false); show('view-form'); });
   $('close').addEventListener('click', function(){ try { window.close(); } catch(e){} location.href = 'about:blank'; });
 
