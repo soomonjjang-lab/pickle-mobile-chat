@@ -713,15 +713,22 @@
       empty.style.display = show ? "" : "none";
       if (show) empty.textContent = "‘" + $("carrierSearch").value.trim() + "’ 검색 결과가 없습니다. 아래 ‘목록에 없는 보험사’로 직접 입력할 수 있습니다.";
     }
+    updateGroupCounts();
   }
-  // 그룹 헤더에 총갯수·선택 수 표시
+  // 그룹 헤더에 총갯수·검색 결과·선택 수 표시
   function updateGroupCounts(){
+    var q = ($("carrierSearch").value || "").trim();
     document.querySelectorAll("#carrierList .pickgroup").forEach(function(sec){
-      var total = sec.querySelectorAll(".pickrow").length;
+      var rows = sec.querySelectorAll(".pickrow");
+      var vis = 0;
+      rows.forEach(function(r){ if (r.style.display !== "none") vis++; });
       var n = sec.querySelectorAll("input:checked").length;
       var el = sec.querySelector(".cnt"); if (!el) return;
-      if (n) { el.textContent = "선택 " + n + " / " + total + "곳"; el.classList.add("sel"); }
-      else { el.textContent = total + "곳"; el.classList.remove("sel"); }
+      var parts = [];
+      if (q) parts.push("검색 " + vis + "/" + rows.length);
+      if (n) parts.push("선택 " + n);
+      el.textContent = parts.length ? parts.join(" · ") : (rows.length + "곳");
+      el.classList.toggle("sel", n > 0);
     });
   }
   // 선택 상태를 모아 화면(요약·가상팩스·신분확인)을 다시 그린다.
