@@ -86,6 +86,9 @@
   .stepmsg{font-size:15.5px;font-weight:800;color:var(--mz-d);line-height:1.5;letter-spacing:-.01em}
   .steptime{margin-top:7px;font-size:13px;font-weight:700;color:#4a4a52;font-variant-numeric:tabular-nums}
   .stepnote{margin-top:7px;font-size:12.5px;color:#6b6b70;line-height:1.55}
+  /* 창을 닫아도 결과를 알려준다는 안내 — 진행 중 화면 공통 */
+  .closenote{margin:14px 0 0;background:#eef7f1;border:1px solid #cfe8da;border-radius:12px;padding:11px 14px;
+    font-size:12.5px;font-weight:800;color:#1a7f4b;line-height:1.55;text-align:left;letter-spacing:-.01em}
   .modal{position:fixed;inset:0;background:rgba(20,20,30,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:20px}
   .modal.hide{display:none}
   .modalbox{position:relative;background:#fff;border-radius:16px;max-width:340px;width:100%;padding:22px 20px 16px;box-shadow:0 18px 50px rgba(0,0,0,.25)}
@@ -237,12 +240,13 @@
     <div class="state">
       <div class="spin"></div>
       <h2 id="runh">실행하고 있습니다</h2>
-      <p id="runmsg">메리츠 전산을 열고 동의서를 만드는 중입니다.<br>보통 2~3분 걸립니다. 이 화면을 닫지 마세요.</p>
+      <p id="runmsg">메리츠 전산을 열고 동의서를 만드는 중입니다.<br>보통 2~3분 걸립니다.</p>
     </div>
+    <div class="closenote" id="closenote">이 창을 닫으셔도 완료되면 카카오톡으로 결과를 알려드립니다</div>
     <div class="stepbox" id="stepbox">
       <div class="stepmsg" id="stepmsg">준비하고 있습니다</div>
       <div class="steptime" id="steptime">진행 시간 0초</div>
-      <div class="stepnote">끝난 단계부터 차례로 표시됩니다. 창을 닫으면 진행 상황을 다시 볼 수 없습니다.</div>
+      <div class="stepnote">끝난 단계부터 차례로 표시됩니다.</div>
     </div>
     <ul class="steps" id="steps" style="margin-top:14px"></ul>
   </div>
@@ -300,8 +304,10 @@
     <div class="done">
       <div class="info">✓</div>
       <h2 id="waitgh" style="margin:0 0 8px;font-size:18px">고등 접수가 완료되었습니다</h2>
-      <p class="lead" id="waitglead" style="text-align:left">창을 닫으셔도 됩니다. 보장분석이 준비되면 이 링크에서 <b>일회용 비밀번호를 입력해 PDF를 내려받으세요.</b></p>
+      <p class="lead" id="waitglead" style="text-align:left">보장분석이 준비되면 이 링크에서 <b>일회용 비밀번호를 입력해 PDF를 내려받으세요.</b></p>
+      <div class="closenote" id="closenote-waitg">이 창을 닫으셔도 완료되면 카카오톡으로 결과를 알려드립니다</div>
       <div class="now" id="waitgnow"></div>
+      <div class="steptime" id="waitgsteptime" style="margin-top:10px;text-align:left">진행 시간 0초</div>
       <div class="meta">이 링크는 보장분석이 준비된 뒤에도 계속 사용할 수 있습니다.</div>
     </div>
   </div>
@@ -390,6 +396,8 @@
   var $ = function(id){ return document.getElementById(id); };
   var VIEWS = ['view-bad','view-used','view-load','view-form','view-run','view-done','view-pin','view-waitg','view-err','view-kbfail'];
   function show(id){
+    // 화면이 바뀌면 진행 시간을 새로 시작한다(같은 화면을 다시 그릴 때는 이어 센다)
+    if(id !== curView){ curView = id; resetTimers(); }
     VIEWS.forEach(function(v){ $(v).classList.toggle('hide', v !== id); });
     try { window.scrollTo(0,0); } catch(e){}
   }
@@ -580,22 +588,80 @@
   validate(false);
 
   // ---- 진행 단계 + 경과 시간 -------------------------------------------------
-  var tick = null, tBase = 0, tStamp = 0;
+  // 서버는 /m/status 의 elapsed_sec(초)를 폴링마다 내려준다. 표시 시간은
+  //   · 서버 값이 지금까지 센 시간보다 앞서면 그 값에 맞추고(재열람·탭 복귀·지연 보정),
+  //   · 값이 없거나 뒤처지면(반올림·응답 지연) 지금까지 센 시간을 그대로 이어 간다.
+  //   → 폴링마다 0으로 되감기거나 초가 뒤로 튀지 않는다.
+  var tickTimer = null, timers = {}, curView = '';
+  function numOr(v){
+    if(typeof v === 'number') return isFinite(v) ? v : null;
+    if(typeof v === 'string' && /^\s*-?\d+(\.\d+)?\s*$/.test(v)) return parseFloat(v);
+    return null;
+  }
+  // 서버 시각 문자열 → ms. 시간대 표기가 없으면 KST(+09:00)로 해석한다
+  //   ('2026-12-09 22:25:00' · '2026-12-09T22:25:00' · '...Z' · '...+09:00' · epoch 초/ms)
+  function parseTs(v){
+    if(v === undefined || v === null || v === '') return null;
+    var n = (typeof v === 'number') ? v : (/^\s*\d+(\.\d+)?\s*$/.test(String(v)) ? parseFloat(v) : null);
+    if(n !== null){
+      if(n > 1e12) return n;         // epoch 밀리초
+      if(n > 1e9) return n * 1000;   // epoch 초
+      return null;
+    }
+    var s = String(v).trim();
+    var m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?(Z|[+-]\d{2}:?\d{2})?$/.exec(s);
+    if(!m){ var d = new Date(s); return isFinite(d.getTime()) ? d.getTime() : null; }
+    var t = new Date(m[1] + '-' + m[2] + '-' + m[3] + 'T' + m[4] + ':' + m[5] + ':' +
+                     (m[6] || '00') + (m[7] || '+09:00')).getTime();
+    return isFinite(t) ? t : null;
+  }
+  // 서버가 준 경과 초(없으면 null). 초 값이 없을 때만 시작 시각에서 계산한다.
+  function serverSec(j){
+    if(!j) return null;
+    var keys = ['elapsed_sec', 'elapsed_s', 'elapsed_seconds', 'elapsed', 'since_start_sec', 'run_sec'];
+    for(var i = 0; i < keys.length; i++){
+      var n = numOr(j[keys[i]]);
+      if(n !== null) return n;
+    }
+    var t0 = parseTs(j.began || j.started_at || j.startedAt || j.created_at || j.created || j.started);
+    if(t0 === null) return null;
+    var t1 = parseTs(j.now || j.server_time || j.server_now || j.ts);
+    var sec = ((t1 !== null ? t1 : Date.now()) - t0) / 1000;
+    // 휴대폰 시계가 어긋나 9시간처럼 튀는 값은 버린다 (정상 진행은 12시간 안)
+    if(!isFinite(sec) || sec < 0 || sec > 12 * 3600) return null;
+    return sec;
+  }
   function fmtDur(sec){
     sec = Math.max(0, Math.floor(sec || 0));
-    var m = Math.floor(sec/60), s = sec % 60;
+    var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    if(h > 0) return h + '시간 ' + (m < 10 ? '0' + m : m) + '분';
     if(m <= 0) return s + '초';
     return m + '분 ' + (s < 10 ? '0' + s : s) + '초';
   }
-  function paintTime(){
-    $('steptime').textContent = '진행 시간 ' + fmtDur(tBase + (Date.now() - tStamp)/1000);
+  function paintTimer(id){
+    var el = $(id), t = timers[id];
+    if(!el || !t) return;
+    var v = t.base + (Date.now() - t.stamp) / 1000;
+    if(!isFinite(v) || v < 0) v = 0;
+    if(v < t.seen) v = t.seen;          // 한 번 보여 준 시간보다 줄지 않는다
+    t.seen = v;
+    el.textContent = '진행 시간 ' + fmtDur(v);
   }
-  function setTimer(sec){
-    tBase = Math.max(0, Math.floor(sec || 0)); tStamp = Date.now();
-    paintTime();
-    if(!tick) tick = setInterval(paintTime, 1000);
+  function paintAllTimers(){ for(var k in timers){ paintTimer(k); } }
+  function setTimer(id, sec){
+    var s = numOr(sec), t = timers[id];
+    if(!t){
+      t = timers[id] = { base: (s !== null && s >= 0) ? Math.floor(s) : 0, stamp: Date.now(), seen: -1 };
+    } else if(s !== null){
+      var cur = t.base + (Date.now() - t.stamp) / 1000;
+      if(!isFinite(cur)) cur = 0;
+      if(s >= cur - 1){ t.base = Math.floor(s); t.stamp = Date.now(); }   // 앞선 값만 반영
+    }
+    paintTimer(id);
+    if(!tickTimer) tickTimer = setInterval(paintAllTimers, 1000);
   }
-  function stopTimer(){ if(tick){ clearInterval(tick); tick = null; } }
+  function stopTimer(){ if(tickTimer){ clearInterval(tickTimer); tickTimer = null; } }
+  function resetTimers(){ stopTimer(); timers = {}; }
 
   // 진행 문구: 서버 step_msg 를 그대로 크게 보여 준다
   //   (예: "팩스 동의 전산 반영 대기 중... (3/8 · 45초 경과)")
@@ -1100,14 +1166,14 @@
       var sm = stepMsgOf(j);
       if(sm){ $('stepmsg').textContent = sm; }
       renderSteps(j);
-      setTimer(j.elapsed_sec);
       show('view-run');
+      setTimer('steptime', serverSec(j));
       startPoll();
       return;
     }
     if(st === 'waiting_godeung' || st === 'godeung_done'){
       // KB 처럼 '고등 접수 완료 → 보장분석 준비'를 따로 알려 준다
-      stopPoll(); stopTimer();
+      stopPoll();
       var g = j.godeung || {};
       var fxs = String(g.fax || '');
       $('waitgh').textContent = '고등 가입설계동의 접수가 완료되었습니다';
@@ -1121,6 +1187,7 @@
         '<br>' + esc(j.poll_note || j.step_msg || '보험사 등록 반영을 확인하고 있습니다.') +
         '<br><span style="color:#6b6b70">보장분석이 준비될 때까지 이 화면을 다시 열어 확인할 수 있습니다.</span>';
       show('view-waitg');
+      setTimer('waitgsteptime', serverSec(j));
       startSlowPoll();
       return;
     }
@@ -1264,13 +1331,13 @@
     goBtn.disabled = true;
     $('runh').textContent = '실행하고 있습니다';
     $('runmsg').innerHTML = (mode === 'bojang')
-      ? '메리츠 전산에서 보장분석 리포트를 만드는 중입니다.<br>보통 1~2분 걸립니다. 이 화면을 닫지 마세요.'
-      : '메리츠 전산을 열고 동의서를 만드는 중입니다.<br>보통 2~3분 걸립니다. 이 화면을 닫지 마세요.';
+      ? '메리츠 전산에서 보장분석 리포트를 만드는 중입니다.<br>보통 1~2분 걸립니다.'
+      : '메리츠 전산을 열고 동의서를 만드는 중입니다.<br>보통 2~3분 걸립니다.';
     $('stepmsg').textContent = '전산을 준비하고 있습니다';
     $('steps').innerHTML = '';
-    setTimer(0);
     hideDownload();
     show('view-run');
+    setTimer('steptime', 0);
     var body = {
       token: token, client_id: CID, mode: 'live',
       parts: partsOf(mode),

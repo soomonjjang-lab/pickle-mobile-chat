@@ -96,6 +96,9 @@
   .stepmsg{font-size:15.5px;font-weight:800;color:var(--kb);line-height:1.5;letter-spacing:-.01em}
   .steptime{margin-top:7px;font-size:13px;font-weight:700;color:#4a4a52;font-variant-numeric:tabular-nums}
   .stepnote{margin-top:7px;font-size:12.5px;color:#6b6b70;line-height:1.55}
+  /* 창을 닫아도 결과를 알려준다는 안내 — 진행 중 화면 공통 */
+  .closenote{margin:14px 0 0;background:#eef7f1;border:1px solid #cfe8da;border-radius:12px;padding:11px 14px;
+    font-size:12.5px;font-weight:800;color:#1a7f4b;line-height:1.55;text-align:left;letter-spacing:-.01em}
   /* KB 불가 → 메리츠 전환 (2026-12-09) */
   .mz .spin{border-color:#f7dcdc;border-top-color:#D92B2B}
   .warnic{width:54px;height:54px;margin:6px auto 14px;border-radius:50%;background:#FDF2F2;color:#D92B2B;
@@ -293,8 +296,9 @@
     <div class="state">
       <div class="spin"></div>
       <h2 id="mzrunh">메리츠에서 진행하고 있습니다</h2>
-      <p id="mzrunmsg">순차적으로 진행됩니다. 보통 2~3분 걸립니다.<br>이 화면을 닫지 마세요.</p>
+      <p id="mzrunmsg">순차적으로 진행됩니다. 보통 2~3분 걸립니다.</p>
     </div>
+    <div class="closenote" id="closenote-mz">이 창을 닫으셔도 완료되면 카카오톡으로 결과를 알려드립니다</div>
     <div class="stepbox" style="background:#FDF2F2;border-color:#f6dcdc">
       <div class="stepmsg" id="mzstepmsg" style="color:#B91C1C">준비하고 있습니다</div>
       <div class="steptime" id="mzsteptime">진행 시간 0초</div>
@@ -344,12 +348,13 @@
     <div class="state">
       <div class="spin"></div>
       <h2 id="waith">보장분석을 만들고 있습니다</h2>
-      <p id="waitmsg">KB손해보험 전산에서 가입내역을 조회하는 중입니다.<br>보통 1~2분 걸립니다. 이 화면을 닫지 마세요.</p>
+      <p id="waitmsg">KB손해보험 전산에서 가입내역을 조회하는 중입니다.<br>보통 1~2분 걸립니다.</p>
     </div>
+    <div class="closenote" id="closenote">이 창을 닫으셔도 완료되면 카카오톡으로 결과를 알려드립니다</div>
     <div id="stepbox" class="stepbox hide">
       <div id="stepmsg" class="stepmsg"></div>
       <div id="steptime" class="steptime">진행 시간 0초</div>
-      <div class="stepnote">멈춘 게 아니라 순서대로 처리 중이에요. 창을 닫지 마세요.</div>
+      <div class="stepnote">멈춘 게 아니라 순서대로 처리 중이에요.</div>
     </div>
     <div id="queuebox" class="now hide"></div>
   </div>
@@ -360,9 +365,10 @@
       <div class="info">✓</div>
       <h2 id="waitgh" style="margin:0 0 8px;font-size:18px">고등 접수가 완료되었습니다</h2>
       <p class="lead" id="waitglead" style="text-align:left">
-        창을 닫으셔도 됩니다. 보장분석이 완료되는 대로 알림을 받으시면
+        보장분석이 완료되면
         <b>이 링크에서 일회용 비밀번호를 입력해 PDF를 내려받으세요.</b>
       </p>
+      <div class="closenote" id="closenote-waitg">이 창을 닫으셔도 완료되면 카카오톡으로 결과를 알려드립니다</div>
       <ul class="steps" id="waitgsteps">
         <li>1. 가입설계동의 서류가 접수되었습니다.</li>
         <li>2. 보험사 등록 반영을 확인하고 있습니다. (보통 수 시간)</li>
@@ -489,6 +495,8 @@
   var $ = function(id){ return document.getElementById(id); };
   var VIEWS = ['view-bad','view-used','view-load','view-form','view-wait','view-waitg','view-gdone','view-pin','view-done','view-err','view-kbfail','view-mz','view-mzrun','view-mzdone','view-mzerr'];
   function show(id){
+    // 화면이 바뀌면 진행 시간을 새로 시작한다(같은 화면을 다시 그릴 때는 이어 센다)
+    if(id !== curView){ curView = id; resetTimers(); }
     VIEWS.forEach(function(v){ $(v).classList.toggle('hide', v !== id); });
   }
   if(!token || !endpoint){ show('view-bad'); return; }
@@ -690,35 +698,91 @@
   }
 
   // ---- 진행 단계 + 경과 시간 -------------------------------------------------
-  // 서버 /status 의 step_msg·since_start_sec 를 받아 크게 보여주고, 1초마다 숫자를 올린다.
-  var tickTimer = null, timers = {};
+  // 서버 /status 는 elapsed_sec·since_start_sec(초)를 폴링마다 내려준다. 표시 시간은
+  //   · 서버 값이 지금까지 센 시간보다 앞서면 그 값에 맞추고(재열람·탭 복귀·지연 보정),
+  //   · 값이 없거나 뒤처지면(반올림·응답 지연) 지금까지 센 시간을 그대로 이어 간다.
+  //   → 폴링마다 0으로 되감기거나 초가 뒤로 튀지 않는다.
+  var tickTimer = null, timers = {}, curView = '';
+  function numOr(v){
+    if(typeof v === 'number') return isFinite(v) ? v : null;
+    if(typeof v === 'string' && /^\s*-?\d+(\.\d+)?\s*$/.test(v)) return parseFloat(v);
+    return null;
+  }
+  // 서버 시각 문자열 → ms. 시간대 표기가 없으면 KST(+09:00)로 해석한다
+  //   ('2026-12-09 22:25:00' · '2026-12-09T22:25:00' · '...Z' · '...+09:00' · epoch 초/ms)
+  function parseTs(v){
+    if(v === undefined || v === null || v === '') return null;
+    var n = (typeof v === 'number') ? v : (/^\s*\d+(\.\d+)?\s*$/.test(String(v)) ? parseFloat(v) : null);
+    if(n !== null){
+      if(n > 1e12) return n;         // epoch 밀리초
+      if(n > 1e9) return n * 1000;   // epoch 초
+      return null;
+    }
+    var s = String(v).trim();
+    var m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?(Z|[+-]\d{2}:?\d{2})?$/.exec(s);
+    if(!m){ var d = new Date(s); return isFinite(d.getTime()) ? d.getTime() : null; }
+    var t = new Date(m[1] + '-' + m[2] + '-' + m[3] + 'T' + m[4] + ':' + m[5] + ':' +
+                     (m[6] || '00') + (m[7] || '+09:00')).getTime();
+    return isFinite(t) ? t : null;
+  }
+  // 서버가 준 경과 초(없으면 null). 초 값이 없을 때만 시작 시각에서 계산한다.
+  //   since_start_sec(접수 시각 기준)를 elapsed_sec(처리 시작 기준)보다 먼저 써서,
+  //   대기열에 있던 시간이 사라지지 않게 한다.
+  function serverSec(j){
+    if(!j) return null;
+    var keys = ['since_start_sec', 'elapsed_sec', 'elapsed_s', 'elapsed_seconds', 'elapsed', 'run_sec'];
+    for(var i = 0; i < keys.length; i++){
+      var n = numOr(j[keys[i]]);
+      if(n !== null) return n;
+    }
+    var t0 = parseTs(j.started_at || j.startedAt || j.began || j.created_at || j.created || j.started);
+    if(t0 === null) return null;
+    var t1 = parseTs(j.now || j.server_time || j.server_now || j.ts);
+    var sec = ((t1 !== null ? t1 : Date.now()) - t0) / 1000;
+    // 휴대폰 시계가 어긋나 9시간처럼 튀는 값은 버린다 (정상 진행은 12시간 안)
+    if(!isFinite(sec) || sec < 0 || sec > 12 * 3600) return null;
+    return sec;
+  }
   function fmtDur(sec){
     sec = Math.max(0, Math.floor(sec || 0));
-    var m = Math.floor(sec / 60), s = sec % 60;
+    var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    if(h > 0) return h + '시간 ' + (m < 10 ? '0' + m : m) + '분';
     if(m <= 0){ return s + '초'; }
     return m + '분 ' + (s < 10 ? '0' + s : s) + '초';
   }
   function paintTimer(id){
     var el = $(id), t = timers[id];
     if(!el || !t) return;
-    el.textContent = '진행 시간 ' + fmtDur(t.base + (Date.now() - t.stamp) / 1000);
+    var v = t.base + (Date.now() - t.stamp) / 1000;
+    if(!isFinite(v) || v < 0) v = 0;
+    if(v < t.seen) v = t.seen;          // 한 번 보여 준 시간보다 줄지 않는다
+    t.seen = v;
+    el.textContent = '진행 시간 ' + fmtDur(v);
   }
   function paintAllTimers(){ for(var k in timers){ paintTimer(k); } }
   function setTimer(id, sec){
-    timers[id] = { base: Math.max(0, Math.floor(sec || 0)), stamp: Date.now() };
+    var s = numOr(sec), t = timers[id];
+    if(!t){
+      t = timers[id] = { base: (s !== null && s >= 0) ? Math.floor(s) : 0, stamp: Date.now(), seen: -1 };
+    } else if(s !== null){
+      var cur = t.base + (Date.now() - t.stamp) / 1000;
+      if(!isFinite(cur)) cur = 0;
+      if(s >= cur - 1){ t.base = Math.floor(s); t.stamp = Date.now(); }   // 앞선 값만 반영
+    }
     paintTimer(id);
-    if(!tickTimer){ tickTimer = setInterval(paintAllTimers, 1000); }
+    if(!tickTimer) tickTimer = setInterval(paintAllTimers, 1000);
   }
+  function stopTimer(){ if(tickTimer){ clearInterval(tickTimer); tickTimer = null; } }
+  function resetTimers(){ stopTimer(); timers = {}; }
+  // 단계 문구가 아직 없을 때(서버가 step_msg 를 안 내려준 순간)에도 진행 시간은 보여 준다
+  var STEP_FALLBACK = { step: '처리하고 있습니다. 잠시만 기다려 주세요.',
+                        waitgstep: '보험사 등록 반영을 확인하고 있습니다.' };
   function renderStep(prefix, j){
     var box = $(prefix + 'box'), msgEl = $(prefix + 'msg');
     if(!box || !msgEl) return;
-    var msg = (j && j.step_msg) ? j.step_msg : '';
-    if(!msg){ box.classList.add('hide'); return; }
+    var msg = (j && j.step_msg) ? j.step_msg : (STEP_FALLBACK[prefix] || '진행하고 있습니다.');
     msgEl.textContent = msg;
-    var sec = 0;
-    if(j && typeof j.since_start_sec === 'number'){ sec = j.since_start_sec; }
-    else if(j && typeof j.elapsed_sec === 'number'){ sec = j.elapsed_sec; }
-    setTimer(prefix + 'time', sec);
+    setTimer(prefix + 'time', serverSec(j));
     box.classList.remove('hide');
   }
 
@@ -739,22 +803,22 @@
       var wh, wm;
       if(m){
         wh = '고등 서류를 접수하고 있습니다';
-        wm = '가입설계동의 서류를 만들고 접수하는 중입니다.<br>보통 2~3분 걸립니다. 이 화면을 닫지 마세요.';
+        wm = '가입설계동의 서류를 만들고 접수하는 중입니다.<br>보통 2~3분 걸립니다.';
       } else if(j.mode !== 'new'){
         wh = '보장분석을 만들고 있습니다';
-        wm = 'KB손해보험 전산에서 가입내역을 조회하는 중입니다.<br>보통 1~2분 걸립니다. 이 화면을 닫지 마세요.';
+        wm = 'KB손해보험 전산에서 가입내역을 조회하는 중입니다.<br>보통 1~2분 걸립니다.';
       } else {
         wh = '보장분석을 만들고 있습니다';
-        wm = '고등 반영이 확인되어 보장분석 PDF를 만드는 중입니다.<br>보통 1~2분 걸립니다. 이 화면을 닫지 마세요.';
+        wm = '고등 반영이 확인되어 보장분석 PDF를 만드는 중입니다.<br>보통 1~2분 걸립니다.';
       }
       if(renderQueue(j) > 0){
         wh = '순서를 기다리고 있습니다';
-        wm = '앞선 신청 건을 먼저 처리하고 있어요. 순서가 되면 바로 시작합니다.<br>창을 닫지 말고 잠시만 기다려 주세요.';
+        wm = '앞선 신청 건을 먼저 처리하고 있어요. 순서가 되면 바로 시작합니다.';
       }
       $('waith').textContent = wh;
       $('waitmsg').innerHTML = wm;
-      renderStep('step', j);
       show('view-wait');
+      renderStep('step', j);
       startPoll();
       return;
     }
@@ -773,8 +837,8 @@
       if(hd && hd.textContent !== headTxt){
         hd.textContent = headTxt;
         $('waitglead').innerHTML = pending
-          ? '창을 닫으셔도 됩니다. 담당 설계사가 서류를 팩스로 접수하며, 보장분석이 완료되면 <b>이 링크에서 일회용 비밀번호를 입력해 PDF를 내려받으세요.</b>'
-          : '고등 접수가 완료되었습니다. <b>창을 닫으셔도 됩니다.</b> 보장분석이 완료되면 전달드리는 <b>이 링크에서 일회용 비밀번호를 입력해 PDF를 내려받으세요.</b>';
+          ? '담당 설계사가 서류를 팩스로 접수하며, 보장분석이 완료되면 <b>이 링크에서 일회용 비밀번호를 입력해 PDF를 내려받으세요.</b>'
+          : '고등 접수가 완료되었습니다. 보장분석이 완료되면 전달드리는 <b>이 링크에서 일회용 비밀번호를 입력해 PDF를 내려받으세요.</b>';
       }
       $('waitgsteps').innerHTML = pending
         ? '<li>1. 가입설계동의 서류를 만들었습니다. (팩스 발송 대기)</li>' +
@@ -786,6 +850,7 @@
       var note = checkNote || j.poll_note || '보험사 등록 반영을 확인하고 있습니다.';
       var mins = (typeof j.next_check_in === 'number') ? Math.max(1, Math.round(j.next_check_in/60)) : 1;
       var busy = !!j.checking;
+      show('view-waitg');
       renderStep('waitgstep', j);
       $('waitgnow').innerHTML = '<b>현재 상태</b><br>' + fax + '<br>' + note +
         '<br><span style="color:#6b6b70">다음 자동 확인: 약 ' + mins + '분 뒤 · 확인 ' + (j.poll_count||0) + '회</span>' +
@@ -794,7 +859,6 @@
         '<div class="hint" id="chknote" style="margin-top:8px">' + checkInline + '</div>';
       var rb = $('recheck');
       if(rb && !busy){ rb.addEventListener('click', function(){ manualCheck(); }); }
-      show('view-waitg');
       startSlowPoll();
       if(busy){ watchingCheck = 30; startWatchCheck(); }
       return;
@@ -853,7 +917,7 @@
       if(hi <= lo){ hi = lo + 1; }
       qb.innerHTML = '<b>현재 앞선 신청 건이 진행 중이라 순서대로 처리하고 있어요.</b><br>' +
         '내 앞에 ' + qa + '건 진행·대기 중 · 대략 ' + lo + '~' + hi + '분 정도 걸릴 예정이에요.<br>' +
-        '<span style="color:#6b6b70">창을 닫지 말고 잠시만 기다려 주세요.</span>';
+        '<span style="color:#6b6b70">순서가 되면 바로 시작합니다.</span>';
       qb.classList.remove('hide');
       return qa;
     }
@@ -864,7 +928,7 @@
 
   function waitQueued(){
     $('waith').textContent = '순서를 기다리고 있습니다';
-    $('waitmsg').innerHTML = '앞선 신청 건을 먼저 처리하고 있어요. 순서가 되면 바로 시작합니다.<br>창을 닫지 말고 잠시만 기다려 주세요.';
+    $('waitmsg').innerHTML = '앞선 신청 건을 먼저 처리하고 있어요. 순서가 되면 바로 시작합니다.';
   }
 
   function status(){
@@ -964,9 +1028,9 @@
     $('waith').textContent = isGd ? '고등 서류를 접수하고 있습니다' : '보장분석을 만들고 있습니다';
     $('waitmsg').innerHTML = isGd
       ? (mode === 'godeung'
-          ? '가입설계동의 서류를 만들고 접수하는 중입니다.<br>보통 2~4분 걸립니다. 이 화면을 닫지 마세요.'
-          : '가입설계동의 서류를 만들고 접수하는 중입니다.<br>보통 2~4분 걸립니다. 이 화면을 닫지 마세요.')
-      : 'KB손해보험 전산에서 가입내역을 조회하는 중입니다.<br>보통 1~2분 걸립니다. 이 화면을 닫지 마세요.';
+          ? '가입설계동의 서류를 만들고 접수하는 중입니다.<br>보통 2~4분 걸립니다.'
+          : '가입설계동의 서류를 만들고 접수하는 중입니다.<br>보통 2~4분 걸립니다.')
+      : 'KB손해보험 전산에서 가입내역을 조회하는 중입니다.<br>보통 1~2분 걸립니다.';
     rrn.value = ''; pin.value = '';
     validate(false);
     fetch(endpoint + '/job', {
@@ -1023,7 +1087,7 @@
   // KB 전산이 '2개월 이내' 등으로 진행할 수 없을 때, 사유를 보여 주고
   // "메리츠로 이어서 진행할까요?"를 묻은 뒤 메리츠 3모드 작성 화면으로 넘긴다.
   var kbFail = null, lastKbForm = null;
-  var mzMode = 'both', mzToken = '', mzPoll = null, mzTick = null, mzBase = 0, mzStamp = 0;
+  var mzMode = 'both', mzToken = '', mzPoll = null;
   var mzPin = '', mzPinAuto = false;
 
   // 신규 PC bojang_server·godeung_worker 실측 코드 기준(2번 확인, 2026-12-09)
@@ -1263,9 +1327,8 @@
   $('mz_name').addEventListener('input', function(){ mzValidate(true); });
   $('mz_consent').addEventListener('change', function(){ mzValidate(true); });
   // ---- 메리츠 3모드 실행·진행·결과 ---------------------------------------
-  function mzPaint(){
-    $('mzsteptime').textContent = '진행 시간 ' + fmtDur(mzBase + (Date.now() - mzStamp)/1000);
-  }
+  // 진행 시간은 KB 화면과 같은 타이머(timers['mzsteptime'])를 쓴다 — 서버 값이 앞서면 맞추고,
+  // 폴링마다 0으로 되감지 않는다.
   // 진행 문구: 서버 step_msg 를 그대로 보여 준다
   //   (예: "팩스 동의 전산 반영 대기 중... (3/8 · 45초 경과)")
   // step_msg 가 비어 있으면 진행 중(run) 단계의 note 로 대신한다.
@@ -1277,12 +1340,7 @@
     }
     return '';
   }
-  function mzSetTimer(sec){
-    mzBase = Math.max(0, Math.floor(sec || 0)); mzStamp = Date.now();
-    mzPaint();
-    if(!mzTick){ mzTick = setInterval(mzPaint, 1000); }
-  }
-  function mzStopTimer(){ if(mzTick){ clearInterval(mzTick); mzTick = null; } }
+  function mzStopTimer(){ stopTimer(); }
   function filterMz(rows){
     if(mzMode === 'both') return rows || [];
     var hide = (mzMode === 'godeung') ? ['bojang'] : ['agree','pdf','sign','fax'];
@@ -1546,8 +1604,9 @@
     if(st === 'running' || st === 'processing' || st === 'queued'){
       var sm = mzStepMsgOf(j);
       if(sm){ $('mzstepmsg').textContent = sm; }
+      else if(!$('mzstepmsg').textContent){ $('mzstepmsg').textContent = '처리하고 있습니다. 잠시만 기다려 주세요.'; }
       renderMzSteps(j);
-      if(typeof j.elapsed_sec === 'number'){ mzSetTimer(j.elapsed_sec); }
+      setTimer('mzsteptime', serverSec(j));
       return;
     }
     if(st === 'done' || st === 'dry_done'){ stopMzPoll(); mzStopTimer(); renderMzDone(j); return; }
@@ -1575,12 +1634,12 @@
     mzToken = '';
     $('mzrunh').textContent = '메리츠에서 진행하고 있습니다';
     $('mzrunmsg').innerHTML = (mzMode === 'bojang')
-      ? '순차적으로 진행됩니다. 보장분석 리포트를 만들고 있습니다.<br>보통 1~2분 걸립니다. 이 화면을 닫지 마세요.'
-      : '순차적으로 진행됩니다. 동의서 생성·서명·팩스 접수를 진행합니다.<br>보통 2~3분 걸립니다. 이 화면을 닫지 마세요.';
+      ? '순차적으로 진행됩니다. 보장분석 리포트를 만들고 있습니다.<br>보통 1~2분 걸립니다.'
+      : '순차적으로 진행됩니다. 동의서 생성·서명·팩스 접수를 진행합니다.<br>보통 2~3분 걸립니다.';
     $('mzstepmsg').textContent = '전산을 준비하고 있습니다';
     $('mzsteps').innerHTML = '';
-    mzSetTimer(0);
     show('view-mzrun');
+    setTimer('mzsteptime', 0);
     var hinted = (kbFail && kbFail.fallback && kbFail.fallback.mtoken) ? String(kbFail.fallback.mtoken) : '';
     mzRun(f, hinted);
   }
