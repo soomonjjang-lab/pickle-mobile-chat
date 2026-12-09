@@ -504,12 +504,63 @@
     $('go').textContent = GOTEXT[m] || '신청';
     validate(false);
   }
-  $('m-godeung').addEventListener('click', function(){ setMode('godeung'); });
-  $('m-new').addEventListener('click', function(){ setMode('new'); });
+  // 고객이 직접 고른 뒤에는 서버 값으로 되돌리지 않는다(2026-12-09)
+  var modePickedByUser = false, dnTouched = false;
+  // 서버 /status 의 mode·parts·parts_key → 이 화면의 신청 유형(godeung/new/existing)
+  //   ["godeung"]→고등만 · ["bojang"]→바로 보장분석 · ["godeung","bojang"]→고등+보장분석
+  function modeFromServer(j){
+    if(!j) return '';
+    var m = String(j.mode || '').toLowerCase();
+    if(m === 'godeung_only' || m === 'godeung') return 'godeung';
+    if(m === 'existing') return 'existing';
+    if(m === 'new') return 'new';
+    var key = String(j.parts_key || '');
+    if(key === 'godeung') return 'godeung';
+    if(key === 'bojang') return 'existing';
+    if(key === 'both') return 'new';
+    var p = (j.parts === undefined || j.parts === null) ? null : j.parts;
+    if(p === null) return '';
+    var aa = (Object.prototype.toString.call(p) === '[object Array]') ? p : [p];
+    var g = false, b = false;
+    aa.forEach(function(x){
+      x = String(x).trim().toLowerCase();
+      if(x === 'godeung' || x === 'godeung_only'){ g = true; }
+      else if(x === 'bojang' || x === 'existing'){ b = true; }
+      else if(x === 'both'){ g = true; b = true; }
+    });
+    if(g && b) return 'new';
+    if(g) return 'godeung';
+    if(b) return 'existing';
+    return '';
+  }
+  // 링크가 신청 유형·설계사·취급자코드를 실어 왔으면(state:"new") 한 번에 이어서 진행되게 기본값으로 깔아 준다.
+  // 이미 값이 있거나 고객이 고친 값은 덮지 않는다.
+  function applyLinkDefaults(j){
+    if(!j) return;
+    if(!modePickedByUser){
+      var mm = modeFromServer(j);
+      if(mm && mm !== mode){ setMode(mm); }
+    }
+    var nm = String(j.designer || j.agent_name || j.designer_name || '');
+    if(!dnTouched && !dn.value.trim() && nm.trim()){ dn.value = nm.trim(); }
+    var ac = '';
+    var cands = [j.agent_code, j.code];
+    for(var i = 0; i < cands.length; i++){
+      var raw = String(cands[i] == null ? '' : cands[i]);
+      if(/^\d{7}$/.test(raw)){ ac = raw; break; }
+      var dg = digits(raw);
+      if(!/[A-Za-z]/.test(raw) && /^\d{7}$/.test(dg)){ ac = dg; break; }
+    }
+    if(ac && !acodeTouched && !acode.value.trim()){ acode.value = ac; }
+    validate(false);
+  }
+  $('m-godeung').addEventListener('click', function(){ modePickedByUser = true; setMode('godeung'); });
+  $('m-new').addEventListener('click', function(){ modePickedByUser = true; setMode('new'); });
   function closeModal(){ $('modal').classList.add('hide'); }
   // 팝업에서 고른 모드로 바로 진입: 폼·안내가 한눈에 보이도록 안내줄을 잠깐 강조하고 폼 맨 위로 올린다.
   function jumpTo(m){
     closeModal();
+    modePickedByUser = true;
     setMode(m);
     var h = $('seghint');
     h.classList.remove('flash');
@@ -535,7 +586,7 @@
   rrn.addEventListener('blur', function(){ validate(true); });
   pin.addEventListener('input', function(){ pin.value = digits(pin.value).slice(0,6); validate(true); });
   acode.addEventListener('input', function(){ acode.value = digits(acode.value).slice(0,7); acodeTouched = true; validate(true); });
-  dn.addEventListener('input', function(){ validate(true); });
+  dn.addEventListener('input', function(){ dnTouched = true; validate(true); });
   pin2.addEventListener('input', function(){ pin2.value = digits(pin2.value).slice(0,6); pin2ok(); });
 
   $('peek').addEventListener('click', function(){
@@ -646,7 +697,11 @@
   function route(j){
     if(j && (j.used || j.state === 'used')){ stopPoll(); stopSlowPoll(); show('view-used'); return; }
     if(j.state !== 'waiting_godeung'){ checkNote = ''; checkInline = ''; stopSlowPoll(); }
-    if(j.state === 'new'){ show('view-form'); return; }
+    if(j.state === 'new'){
+      applyLinkDefaults(j);
+      show('view-form');
+      return;
+    }
     if(j.state === 'processing'){
       var hasGodeungDone = !!j.godeung;
       // 1번(고등만 신청) 모드도 서버가 'godeung_only'로 되돌려주므로 고등 접수 중 문구를 쓴다
