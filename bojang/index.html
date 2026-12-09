@@ -948,8 +948,8 @@
   var KB_OPERATOR_CODES = { SESSION_EXPIRED:1, CODE_NOT_SET:1, NO_KB_TAB:1, KB_TAB_CLOSED:1,
     LOGIN_REQUIRED:1, BAD_AGENT_CODE:1, WORKER_SILENT:1 };
   var KB_MSG_2M = /2\s*개월/;
-  var KB_OFFER_KEYS = ['reason','message','yes_label','no_label','parts','parts_label','queue_note',
-                       'issue_url','mtoken','available','meritz'];
+  var KB_OFFER_KEYS = ['reason','message','yes_label','no_label','parts','parts_label','default_parts',
+                       'queue_note','issue_url','mtoken','available','meritz'];
 
   // fallback_offer(신규) / fallback(구버전) → 하나의 객체. 신규 값이 있으면 그 값이 우선.
   function kbOfferOf(j){
@@ -1008,6 +1008,39 @@
     return '';
   }
 
+  // ⚠ 같은 이름 'parts' 가 두 가지 의미다 (서버 실측 2026-12-09, 4번 E2E #7546990725 §5-(3))
+  //   /m/info·/m/status.parts       = 실제 부품 목록  ["godeung","bojang"]
+  //   /status.fallback_offer.parts  = 선택지 키 목록  ["godeung","both","bojang"]  ← 실제 선택이 아니다
+  // 'both' 는 부품이 아니라 선택지 키이므로, 들어 있으면 선택지 목록으로 본다.
+  function kbPartsAreChoices(parts){
+    if(parts === undefined || parts === null) return false;
+    var pp = (Object.prototype.toString.call(parts) === '[object Array]') ? parts : [parts];
+    return pp.map(function(x){ return String(x); }).indexOf('both') >= 0;
+  }
+  // 전환 제안에서 '실제 기본 선택' 모드만 끌어낸다: default_parts(단일 모드 키) > 실제 부품 목록.
+  function kbOfferedMode(o){
+    if(!o) return '';
+    var dp = o.default_parts;
+    if(dp !== undefined && dp !== null && dp !== ''){
+      if(typeof dp === 'string' && (dp === 'godeung' || dp === 'both' || dp === 'bojang')) return dp;
+      if(!kbPartsAreChoices(dp)){
+        var dm = kbModeOfParts(dp);
+        if(dm) return dm;
+      }
+    }
+    if(o.parts === undefined || o.parts === null) return '';
+    if(kbPartsAreChoices(o.parts)) return '';   // 선택지 목록 — 기본 모드를 덮어쓰지 않는다
+    return kbModeOfParts(o.parts);
+  }
+  // parts_label 이 문자열이면 그대로, 선택지 키→라벨 맵({godeung,both,bojang})이면 고른 모드의 라벨을 쓴다.
+  function kbPartsLabel(o){
+    if(!o || o.parts_label === undefined || o.parts_label === null) return '';
+    var l = o.parts_label;
+    if(typeof l === 'string') return l;
+    var m = kbOfferedMode(o) || (l.both ? 'both' : '');
+    return m ? String(l[m] || '') : '';
+  }
+
   function renderKbFail(){
     var o = (kbFail && kbFail.fallback) || null;
     var c = (kbFail && kbFail.code) || '';
@@ -1031,8 +1064,9 @@
         : '대신 <b>메리츠화재</b>로 동일하게 보장분석·가입설계 조회를 바로 이어서 진행해 드릴까요?';
     }
     if($('kbfailparts')){
-      if(o && o.parts_label){
-        $('kbfailparts').innerHTML = '진행 방식: <b>' + esc(o.parts_label) + '</b>';
+      var plabel = kbPartsLabel(o);
+      if(plabel){
+        $('kbfailparts').innerHTML = '진행 방식: <b>' + esc(plabel) + '</b>';
         $('kbfailparts').classList.remove('hide');
       } else {
         $('kbfailparts').innerHTML = '';
@@ -1098,9 +1132,11 @@
   }
   function openMz(){
     var f = lastKbForm || {};
-    // 서버가 알려 준 실제 접수 모드를 우선한다: fallback_offer.parts(신규) > mode(godeung_only / new / existing)
+    var o = (kbFail && kbFail.fallback) || null;
+    // 서버가 알려 준 실제 접수 모드를 우선한다: fallback_offer.default_parts > parts(실제 부품) > mode(KB 접수 모드)
+    // — parts 가 선택지 키 목록(["godeung","both","bojang"])이면 선택으로 오해하지 않는다.
     var m = (kbFail && kbFail.mode) ? kbFail.mode : (f.mode || 'new');
-    var opMode = kbModeOfParts(kbFail && kbFail.fallback ? kbFail.fallback.parts : null);
+    var opMode = kbOfferedMode(o);
     $('mz_name').value = f.name || '';
     $('mz_rrn').value = fmt(f.rrn || '');
     $('mz_code').value = '725053368';

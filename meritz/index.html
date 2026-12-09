@@ -318,6 +318,35 @@
   };
   var MZ_GO = { godeung: '고등 접수 시작', both: '실행', bojang: '보장분석 시작' };
   function partsOf(m){ return m === 'godeung' ? ['godeung'] : (m === 'bojang' ? ['bojang'] : ['godeung','bojang']); }
+  // 서버가 링크에 실어 준 parts → 폼 모드 키 (2026-12-09)
+  // /m/status 의 parts 는 실제 부품 목록이다(예: ["godeung","bojang"]).
+  function partsToMode(ps){
+    if(ps === undefined || ps === null) return '';
+    var aa = (Object.prototype.toString.call(ps) === '[object Array]') ? ps.slice() : [ps];
+    aa = aa.map(function(x){ return String(x); });
+    if(!aa.length) return '';
+    var g = aa.indexOf('godeung') >= 0, b = aa.indexOf('bojang') >= 0;
+    if(g && b) return 'both';
+    if(b) return 'bojang';
+    if(g) return 'godeung';
+    return '';
+  }
+  // 같은 이름 parts 라도 '선택지 키 목록'(["godeung","both","bojang"])이면 실제 선택이 아니다 — 무시한다.
+  function partsAreChoices(ps){
+    if(ps === undefined || ps === null) return false;
+    var aa = (Object.prototype.toString.call(ps) === '[object Array]') ? ps : [ps];
+    return aa.map(function(x){ return String(x); }).indexOf('both') >= 0;
+  }
+  // 어느 상태(new·running·dry_done·done·error)에서든 서버가 준 모드를 꺼낸다.
+  function modeOfStatus(j){
+    if(!j) return '';
+    var key = String(j.parts_key || (j.result && j.result.parts_key) || '');
+    if(key === 'godeung' || key === 'both' || key === 'bojang') return key;
+    var src = (j.parts !== undefined && j.parts !== null) ? j.parts
+            : ((j.result && j.result.parts !== undefined && j.result.parts !== null) ? j.result.parts : null);
+    if(src === null || partsAreChoices(src)) return '';
+    return partsToMode(src);
+  }
   var modePicked = false;
   function setMode(m){
     mode = m;
@@ -494,15 +523,16 @@
   function route(j){
     if(!j) return;
     var st = j.state;
+    // 3모드: 서버가 링크에 실어 준 parts 는 어느 상태에서든 먼저 반영한다 (2026-12-09)
+    // — dry_done/done 링크를 다시 열어도 '보장분석만' 링크가 '고등+보장분석'으로 보이거나
+    //   '실제 발송으로 다시 실행' 버튼이 되살아나지 않게.
+    if(!modePicked){
+      var pm = modeOfStatus(j);
+      if(pm && pm !== mode){ setMode(pm); }
+    }
     if(st === 'expired'){ show('view-bad'); stopPoll(); return; }
     if(j.used === true || st === 'used'){ show('view-used'); stopPoll(); return; }
     if(st === 'new'){
-      // 서버가 링크에 실어 준 3모드(parts)가 있으면 그 모드로 열어 준다 (KB 전환 링크 등)
-      if(j.parts && !modePicked){
-        var ps = (j.parts || []).map(function(x){ return String(x); });
-        setMode((ps.length === 1 && ps[0] === 'bojang') ? 'bojang'
-              : (ps.indexOf('bojang') < 0 ? 'godeung' : 'both'));
-      }
       if(j.designer){ $('designer').value = j.designer; }
       show('view-form');
       return;
