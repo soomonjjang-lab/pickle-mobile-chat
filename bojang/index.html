@@ -510,27 +510,32 @@
   //   ["godeung"]→고등만 · ["bojang"]→바로 보장분석 · ["godeung","bojang"]→고등+보장분석
   function modeFromServer(j){
     if(!j) return '';
-    var m = String(j.mode || '').toLowerCase();
-    if(m === 'godeung_only' || m === 'godeung') return 'godeung';
-    if(m === 'existing') return 'existing';
-    if(m === 'new') return 'new';
+    // parts·parts_key 는 링크 발급 때 실제로 고른 신청 유형이다 — 항상 우선한다.
     var key = String(j.parts_key || '');
     if(key === 'godeung') return 'godeung';
     if(key === 'bojang') return 'existing';
     if(key === 'both') return 'new';
     var p = (j.parts === undefined || j.parts === null) ? null : j.parts;
-    if(p === null) return '';
-    var aa = (Object.prototype.toString.call(p) === '[object Array]') ? p : [p];
-    var g = false, b = false;
-    aa.forEach(function(x){
-      x = String(x).trim().toLowerCase();
-      if(x === 'godeung' || x === 'godeung_only'){ g = true; }
-      else if(x === 'bojang' || x === 'existing'){ b = true; }
-      else if(x === 'both'){ g = true; b = true; }
-    });
-    if(g && b) return 'new';
-    if(g) return 'godeung';
-    if(b) return 'existing';
+    if(p !== null){
+      var aa = (Object.prototype.toString.call(p) === '[object Array]') ? p : [p];
+      var g = false, b = false;
+      aa.forEach(function(x){
+        x = String(x).trim().toLowerCase();
+        if(x === 'godeung' || x === 'godeung_only'){ g = true; }
+        else if(x === 'bojang' || x === 'existing'){ b = true; }
+        else if(x === 'both'){ g = true; b = true; }
+      });
+      if(g && b) return 'new';
+      if(g) return 'godeung';
+      if(b) return 'existing';
+      return '';
+    }
+    // parts 가 없을 때의 mode: 일반 KB 링크(`POST /issue`)는 mode 를 'existing' 고정값으로 저장한다(고른 값이 아님).
+    // 그 값을 그대로 따르면 모든 일반 링크가 '바로 보장분석'으로 열려 신규 고객 고등 접수가 빠지므로,
+    // '고등만'·'고등+보장분석'처럼 명시적으로 다른 값일 때만 따르고 'existing'은 기존 기본값을 유지한다.
+    var m = String(j.mode || '').toLowerCase();
+    if(m === 'godeung_only' || m === 'godeung') return 'godeung';
+    if(m === 'new') return 'new';
     return '';
   }
   // 링크가 신청 유형·설계사·취급자코드를 실어 왔으면(state:"new") 한 번에 이어서 진행되게 기본값으로 깔아 준다.
