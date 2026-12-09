@@ -279,7 +279,7 @@
       </div>
       <label class="agree">
         <input id="mz_consent" type="checkbox">
-        <p><b>메리츠화재 진행 동의</b><br>
+        <p id="mz_consent_p"><b>메리츠화재 진행 동의</b><br>
         위 고객의 <b>메리츠화재 가입설계동의(고등)</b> 서류를 만들어 접수하고, 같은 취급자코드로 <b>보장분석</b>을 조회합니다.
         입력한 주민등록번호는 이 접수 목적에만 사용하고 <b>접수 후 즉시 파기</b>합니다.</p>
       </label>
@@ -993,6 +993,11 @@
     $('mzseghint').innerHTML = MZ_HINT[m] || MZ_HINT.both;
     $('mz_faxfield').classList.toggle('mzhide', m === 'bojang');
     $('mz_go').textContent = (m === 'godeung') ? '고등 접수 시작' : (m === 'bojang' ? '보장분석 시작' : '메리츠로 진행');
+    if($('mz_consent_p')){
+      $('mz_consent_p').innerHTML = (m === 'bojang')
+        ? '<b>메리츠화재 보장분석 동의</b><br>위 고객의 <b>메리츠화재 보장분석 리포트</b>를 같은 취급자코드로 조회·생성합니다. 입력한 주민등록번호는 이 조회 목적에만 사용하고 <b>접수 후 즉시 파기</b>합니다.'
+        : '<b>메리츠화재 진행 동의</b><br>위 고객의 <b>메리츠화재 가입설계동의(고등)</b> 서류를 만들어 접수하고, 같은 취급자코드로 <b>보장분석</b>을 조회합니다. 입력한 주민등록번호는 이 접수 목적에만 사용하고 <b>접수 후 즉시 파기</b>합니다.';
+    }
     mzValidate(false);
   }
   function mzNameOk(){ return $('mz_name').value.trim().length > 0; }
