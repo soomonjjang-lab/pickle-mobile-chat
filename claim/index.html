@@ -235,7 +235,7 @@
               <option value="full">주민등록번호 13자리</option><option value="birth">생년월일 6자리 + 성별</option>
             </select>
           </label>
-          <label class="f" id="gdRrnWrap" style="grid-column:1/-1"><span>친권자 주민등록번호</span><input type="tel" id="gd_rrn" inputmode="numeric" placeholder="000000-0000000" maxlength="14"></label>
+          <label class="f" id="gdRrnWrap" style="grid-column:1/-1"><span>친권자 주민등록번호</span><input type="text" id="gd_rrn" inputmode="numeric" placeholder="000000-0000000" maxlength="14"></label>
           <label class="f" id="gdBirthWrap" style="display:none"><span>생년월일 6자리</span><input type="tel" id="gd_birth" inputmode="numeric" maxlength="6" placeholder="870311"></label>
           <label class="f" id="gdGenderWrap" style="display:none"><span>성별(주민번호 뒷자리 첫 숫자)</span>
             <select id="gd_gender">
@@ -257,7 +257,7 @@
               <option value="self">본인</option><option value="agent">대리인</option><option value="legal">법정대리인</option>
             </select>
           </label>
-          <label class="f"><span>주민등록번호</span><input type="tel" id="cl_rrn" inputmode="numeric" placeholder="000000-0000000" maxlength="14"></label>
+          <label class="f"><span>주민등록번호</span><input type="text" id="cl_rrn" inputmode="numeric" placeholder="000000-0000000" maxlength="14"></label>
           <label class="f"><span>연락처 <b>*</b></span><input type="tel" id="cl_phone" inputmode="tel" placeholder="010-0000-0000"></label>
           <label class="f" style="grid-column:1/-1"><span>주소</span><input type="text" id="cl_addr" autocomplete="street-address"></label>
         </div>
@@ -269,7 +269,7 @@
         <label class="row-same" id="insSameRow"><input type="checkbox" id="ins_same" checked>청구인과 동일합니다</label>
         <div class="grid two" id="insFields">
           <label class="f"><span>피보험자 성명 <b>*</b></span><input type="text" id="in_name"></label>
-          <label class="f"><span>생년월일 / 주민번호</span><input type="tel" id="in_rrn" inputmode="numeric" placeholder="000000-0000000" maxlength="14"></label>
+          <label class="f"><span>생년월일 / 주민번호</span><input type="text" id="in_rrn" inputmode="numeric" placeholder="000000-0000000" maxlength="14"></label>
           <label class="f"><span>연락처</span><input type="tel" id="in_phone" inputmode="tel"></label>
           <label class="f"><span>직업 / 근무처</span><input type="text" id="in_job"></label>
           <label class="f" style="grid-column:1/-1"><span>주소</span><input type="text" id="in_addr"></label>

@@ -170,9 +170,8 @@
       <div class="field">
         <label class="fl" for="rrn">주민등록번호</label>
         <div class="box">
-          <input id="rrn" class="masked" type="text" inputmode="numeric" placeholder="생년월일 6자리 - 뒷자리 7자리"
+          <input id="rrn" type="text" inputmode="numeric" placeholder="생년월일 6자리 - 뒷자리 7자리"
                  maxlength="14" autocomplete="off" autocapitalize="off" spellcheck="false" required>
-          <button id="peek" class="peek" type="button" aria-label="주민등록번호 보기">보기</button>
         </div>
         <div class="hint">13자리 모두 입력해 주세요. 동명이인 구분과 접수 목적으로만 사용하며 저장하지 않습니다.</div>
         <div class="warnline">주민등록번호를 정확히 입력하지 않으면 조회가 되지 않아 보장분석 파일을 받으실 수 없습니다.</div>
@@ -260,8 +259,7 @@
       <div class="field">
         <label class="fl" for="mz_rrn">주민등록번호</label>
         <div class="box">
-          <input id="mz_rrn" class="masked" type="text" inputmode="numeric" maxlength="14" autocomplete="off" autocapitalize="off" spellcheck="false">
-          <button id="mz_peek" class="peek" type="button" aria-label="주민등록번호 보기">보기</button>
+          <input id="mz_rrn" type="text" inputmode="numeric" maxlength="14" autocomplete="off" autocapitalize="off" spellcheck="false">
         </div>
         <div class="hint">방금 입력하신 번호가 채워져 있습니다. 필요하면 고쳐 주세요. <b>서버에 저장하지 않습니다.</b></div>
         <div class="bad" id="mz_rrnbad">주민등록번호 13자리를 정확히 입력해 주세요.</div>
@@ -600,10 +598,6 @@
   dn.addEventListener('input', function(){ dnTouched = true; validate(true); });
   pin2.addEventListener('input', function(){ pin2.value = digits(pin2.value).slice(0,6); pin2ok(); });
 
-  $('peek').addEventListener('click', function(){
-    var masked = rrn.classList.toggle('masked');
-    this.textContent = masked ? '보기' : '숨기기';
-  });
   $('pinpeek').addEventListener('click', function(){
     var masked = pin.classList.toggle('masked');
     this.textContent = masked ? '보기' : '숨기기';
@@ -1226,11 +1220,6 @@
   $('mz_fax').addEventListener('input', function(){ $('mz_fax').value = fmtFaxM($('mz_fax').value); mzValidate(true); });
   $('mz_name').addEventListener('input', function(){ mzValidate(true); });
   $('mz_consent').addEventListener('change', function(){ mzValidate(true); });
-  $('mz_peek').addEventListener('click', function(){
-    var masked = $('mz_rrn').classList.toggle('masked');
-    this.textContent = masked ? '보기' : '숨기기';
-  });
-
   // ---- 메리츠 3모드 실행·진행·결과 ---------------------------------------
   function mzPaint(){
     $('mzsteptime').textContent = '진행 시간 ' + fmtDur(mzBase + (Date.now() - mzStamp)/1000);

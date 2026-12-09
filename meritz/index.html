@@ -164,9 +164,8 @@
       <div class="field">
         <label class="fl" for="rrn">주민등록번호</label>
         <div class="box">
-          <input id="rrn" class="masked" type="text" inputmode="numeric" placeholder="생년월일 6자리 - 뒷자리 7자리"
+          <input id="rrn" type="text" inputmode="numeric" placeholder="생년월일 6자리 - 뒷자리 7자리"
                  maxlength="14" autocomplete="off" autocapitalize="off" spellcheck="false">
-          <button id="peek" class="peek" type="button" aria-label="주민등록번호 보기">보기</button>
         </div>
         <div class="hint">13자리 모두 입력해 주세요. 동명이인 구분과 전산 접수 목적에만 사용하며 서버에 저장하지 않습니다.</div>
         <div class="warnline">주민등록번호를 정확히 입력하지 않으면 전산 접수가 되지 않습니다.</div>
@@ -480,10 +479,6 @@
   $('p-both').addEventListener('click', function(){ modePicked = true; setMode('both'); });
   $('p-bojang').addEventListener('click', function(){ modePicked = true; setMode('bojang'); });
   setMode('both');
-  $('peek').addEventListener('click', function(){
-    var masked = rrnEl.classList.toggle('masked');
-    this.textContent = masked ? '보기' : '숨기기';
-  });
   validate(false);
 
   // ---- 진행 단계 + 경과 시간 -------------------------------------------------
