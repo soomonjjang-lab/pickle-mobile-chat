@@ -96,6 +96,25 @@
   .stepmsg{font-size:15.5px;font-weight:800;color:var(--kb);line-height:1.5;letter-spacing:-.01em}
   .steptime{margin-top:7px;font-size:13px;font-weight:700;color:#4a4a52;font-variant-numeric:tabular-nums}
   .stepnote{margin-top:7px;font-size:12.5px;color:#6b6b70;line-height:1.55}
+  /* KB 불가 → 메리츠 전환 (2026-12-09) */
+  .mz .spin{border-color:#f7dcdc;border-top-color:#D92B2B}
+  .warnic{width:54px;height:54px;margin:6px auto 14px;border-radius:50%;background:#FDF2F2;color:#D92B2B;
+    font-size:26px;line-height:54px;font-weight:800;text-align:center}
+  .askq{margin:16px 0 7px;font-size:15px;font-weight:800;color:#1c1c22;line-height:1.5;
+    letter-spacing:-.01em;text-align:left;word-break:keep-all}
+  .askq b{color:#D92B2B}
+  .askn{margin:0 0 12px;font-size:12.5px;color:#6b6b70;line-height:1.55;text-align:left;word-break:keep-all}
+  .askn b{color:#1c1c22}
+  button.mzbtn{background:#D92B2B}
+  button.mzbtn:disabled{background:#e3b6b6}
+  button.mzghost{color:#55555c;border-color:#e0e0e6;background:#fff}
+  .mzseg button.on{border-color:#D92B2B;background:#FDE8E8;color:#D92B2B;box-shadow:0 0 0 3px rgba(217,43,43,.10)}
+  .mz input[type=text]:focus,.mz input[type=tel]:focus{border-color:#D92B2B;box-shadow:0 0 0 3px rgba(217,43,43,.12)}
+  .mz .agree{background:#FDF2F2;border-color:#f6dede}
+  .mz .agree input{accent-color:#D92B2B}
+  .mz .peek{background:#FDE8E8;color:#D92B2B}
+  .mz .err{background:#FDF2F2;border-color:#f6dede;color:#B91C1C}
+  .field.mzhide{display:none}
 </style>
 </head>
 <body>
@@ -194,6 +213,117 @@
       <button id="go" class="go" type="submit" disabled>보장분석 시작</button>
     </form>
     <div class="meta">문의: 담당 설계사 · 링크는 1회만 사용할 수 있습니다.</div>
+  </div>
+
+  <!-- KB 불가 → 메리츠 전환 제안 (2026-12-09) -->
+  <div id="view-kbfail" class="card mz hide">
+    <div class="done">
+      <div class="warnic">!</div>
+      <h2 style="margin:0 0 10px;font-size:18px" id="kbfailh">KB 전산에서 진행이 어려웠습니다</h2>
+      <div class="err" id="kbfailwhy" style="text-align:left"></div>
+      <div id="kbfailask">
+        <p class="askq">대신 <b>메리츠화재</b>로 동일하게 보장분석·가입설계 조회를<br>바로 이어서 진행해 드릴까요?</p>
+        <p class="askn">선택하시면 메리츠 전산에서 <b>순차적으로 진행됩니다.</b> 방금 입력하신 고객 정보가 그대로 이어져 다시 입력하지 않으셔도 됩니다.</p>
+        <div class="row"><button id="kbfail-yes" class="go mzbtn" type="button">예, 메리츠로 진행</button></div>
+        <div class="row"><button id="kbfail-no" class="ghost mzghost" type="button">아니오</button></div>
+      </div>
+      <div id="kbfaildecl" class="hide">
+        <p class="askn">진행을 멈춰습니다. 다른 방법이 필요하시면 담당 설계사에게 알려 주세요.</p>
+        <div class="row"><button id="kbfail-back" class="ghost mzghost" type="button">처음으로 돌아가기</button></div>
+      </div>
+      <div class="meta">문의: 담당 설계사 · 링크는 1회용입니다.</div>
+    </div>
+  </div>
+
+  <!-- 메리츠 작성(전환) -->
+  <div id="view-mz" class="card mz hide">
+    <div class="brand" style="padding:0 0 12px"><b style="color:#D92B2B">메리츠화재</b><span>가입설계동의(고등)·보장분석 진행</span></div>
+    <h1>메리츠로 진행합니다</h1>
+    <p class="lead">입력하신 고객 정보를 그대로 이어받았습니다.<br>메리츠 취급자코드와 진행할 업무만 확인해 주세요.</p>
+    <form id="mzf" autocomplete="off">
+      <div class="field">
+        <label class="fl">진행할 업무</label>
+        <div class="seg seg3 mzseg">
+          <button id="mz-p-godeung" type="button">고등만</button>
+          <button id="mz-p-both" type="button" class="on">고등+보장분석</button>
+          <button id="mz-p-bojang" type="button">보장분석만</button>
+        </div>
+        <p class="seghint" id="mzseghint"></p>
+      </div>
+      <div class="field">
+        <label class="fl" for="mz_name">고객 이름</label>
+        <input id="mz_name" type="text" maxlength="20" autocomplete="off">
+        <div class="hint">동의서 서명란에는 이름의 <b>성(첫 글자)</b>을 넣습니다.</div>
+        <div class="bad" id="mz_namebad">고객 이름을 입력해 주세요.</div>
+      </div>
+      <div class="field">
+        <label class="fl" for="mz_rrn">주민등록번호</label>
+        <div class="box">
+          <input id="mz_rrn" class="masked" type="text" inputmode="numeric" maxlength="14" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <button id="mz_peek" class="peek" type="button" aria-label="주민등록번호 보기">보기</button>
+        </div>
+        <div class="hint">방금 입력하신 번호가 채워져 있습니다. 필요하면 고쳐 주세요. <b>서버에 저장하지 않습니다.</b></div>
+        <div class="bad" id="mz_rrnbad">주민등록번호 13자리를 정확히 입력해 주세요.</div>
+      </div>
+      <div class="field">
+        <label class="fl" for="mz_code">메리츠 취급자코드</label>
+        <input id="mz_code" type="text" inputmode="numeric" value="725053368" maxlength="9" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <div class="hint">메리츠 취급자코드 <b>숫자 9자리</b>입니다. (KB 취급자코드와 다릅니다)</div>
+        <div class="bad" id="mz_codebad">취급자코드를 숫자 9자리로 입력해 주세요.</div>
+      </div>
+      <div class="field" id="mz_faxfield">
+        <label class="fl" for="mz_fax">팩스 수신번호</label>
+        <input id="mz_fax" type="tel" inputmode="numeric" value="0505-048-1000" maxlength="13" autocomplete="off">
+        <div class="hint">실행하면 이 번호로 <b>실제 팩스가 발송</b>됩니다. 메리츠 접수 팩스입니다.</div>
+        <div class="bad" id="mz_faxbad">팩스 번호를 숫자로 다시 확인해 주세요.</div>
+      </div>
+      <label class="agree">
+        <input id="mz_consent" type="checkbox">
+        <p><b>메리츠화재 진행 동의</b><br>
+        위 고객의 <b>메리츠화재 가입설계동의(고등)</b> 서류를 만들어 접수하고, 같은 취급자코드로 <b>보장분석</b>을 조회합니다.
+        입력한 주민등록번호는 이 접수 목적에만 사용하고 <b>접수 후 즉시 파기</b>합니다.</p>
+      </label>
+      <button id="mz_go" class="go mzbtn" type="submit" disabled>메리츠로 진행</button>
+    </form>
+    <div class="row"><button id="mz-back" class="ghost mzghost" type="button">이전으로</button></div>
+    <div class="meta">순차적으로 진행됩니다 · 다른 신청이 처리 중이면 순서를 기다립니다.</div>
+  </div>
+
+  <!-- 메리츠 진행 -->
+  <div id="view-mzrun" class="card mz hide">
+    <div class="state">
+      <div class="spin"></div>
+      <h2 id="mzrunh">메리츠에서 진행하고 있습니다</h2>
+      <p id="mzrunmsg">순차적으로 진행됩니다. 보통 2~3분 걸립니다.<br>이 화면을 닫지 마세요.</p>
+    </div>
+    <div class="stepbox" style="background:#FDF2F2;border-color:#f6dcdc">
+      <div class="stepmsg" id="mzstepmsg" style="color:#B91C1C">준비하고 있습니다</div>
+      <div class="steptime" id="mzsteptime">진행 시간 0초</div>
+      <div class="stepnote">끝난 단계부터 차례로 표시됩니다.</div>
+    </div>
+    <ul class="steps" id="mzsteps" style="margin-top:14px"></ul>
+  </div>
+
+  <!-- 메리츠 완료 -->
+  <div id="view-mzdone" class="card mz hide">
+    <div class="done">
+      <div class="check">✓</div>
+      <h2 style="margin:0 0 8px;font-size:18px" id="mzdoneh">메리츠 접수가 끝났습니다</h2>
+      <p class="lead" id="mzdonemsg" style="text-align:left"></p>
+      <div id="mzdonesum" style="text-align:left;margin-top:8px"></div>
+      <div class="meta">서류는 담당 설계사가 보관합니다.<br>이 링크는 1회용입니다.</div>
+    </div>
+  </div>
+
+  <!-- 메리츠 실패 -->
+  <div id="view-mzerr" class="card mz hide">
+    <div class="done">
+      <div class="warnic">!</div>
+      <h2 style="margin:0 0 8px;font-size:18px">메리츠 진행을 끝내지 못했습니다</h2>
+      <div class="err" id="mzerrmsg"></div>
+      <div class="row"><button id="mz_retry" class="ghost mzghost" type="button">다시 시도</button></div>
+      <div class="meta">계속 실패하면 담당 설계사에게 알려 주세요.</div>
+    </div>
   </div>
 
   <!-- 처리 중 (기존고객 조회 / 신규고객 고등 접수) -->
@@ -306,7 +436,7 @@
   </div>
 <script>
 (function(){
-  var DEFAULT_ENDPOINT = 'https://betty-belkin-owns-grocery.trycloudflare.com';
+  var DEFAULT_ENDPOINT = 'https://johnny-prefer-achieving-attachments.trycloudflare.com';
   var rawHash = location.hash.replace(/^#/, '');
   var q = new URLSearchParams(rawHash);
   var token = (q.get('t') || (/^[A-Za-z0-9_-]{6,64}$/.test(rawHash) ? rawHash : '')).trim();
@@ -328,7 +458,7 @@
   } catch(e){ CID = ''; }
 
   var $ = function(id){ return document.getElementById(id); };
-  var VIEWS = ['view-bad','view-used','view-load','view-form','view-wait','view-waitg','view-gdone','view-pin','view-done','view-err'];
+  var VIEWS = ['view-bad','view-used','view-load','view-form','view-wait','view-waitg','view-gdone','view-pin','view-done','view-err','view-kbfail','view-mz','view-mzrun','view-mzdone','view-mzerr'];
   function show(id){
     VIEWS.forEach(function(v){ $(v).classList.toggle('hide', v !== id); });
   }
@@ -606,7 +736,9 @@
       return;
     }
     if(j.state === 'error'){
-      stopPoll();
+      stopPoll(); stopSlowPoll();
+      kbFail = { code: j.code || '', msg: j.msg || '', fallback: j.fallback || null, mode: j.mode || '' };
+      if(kbCanFallback(kbFail)){ renderKbFail(); show('view-kbfail'); return; }
       $('errmsg').textContent = errText(j.code, j.msg);
       show('view-err');
       return;
@@ -736,6 +868,7 @@
     if(mode !== 'godeung' && !pinValid(payload.pin)){ $('pinbad').classList.add('on'); return; }
     if(needCode() && !codeOk()){ $('codebad').classList.add('on'); acode.focus(); return; }
     if(!nameOk()){ $('dnbad').classList.add('on'); dn.focus(); return; }
+    lastKbForm = { name: payload.name, rrn: payload.rrn, code: payload.agent_code, mode: mode };
     tokenUsed = true;
     show('view-wait');
     var isGd = (mode === 'godeung' || mode === 'new');
@@ -796,6 +929,274 @@
     if(token && endpoint){ $('errmsg').textContent = '다시 확인하는 중입니다…'; status(); }
     else { location.reload(); }
   });
+
+  // ── KB 불가 → 메리츠 전환 (2026-12-09) ────────────────────────────────────
+  // KB 전산이 '2개월 이내' 등으로 진행할 수 없을 때, 사유를 보여 주고
+  // "메리츠로 이어서 진행할까요?"를 묻은 뒤 메리츠 3모드 작성 화면으로 넘긴다.
+  var kbFail = null, lastKbForm = null;
+  var mzMode = 'both', mzToken = '', mzPoll = null, mzTick = null, mzBase = 0, mzStamp = 0;
+
+  var KB_FALLBACK_CODES = { OZ_TIMEOUT:1, ANALYZE_TIMEOUT:1, CUST_NOT_FOUND:1, CUST_DUPLICATE:1,
+    CUST_MISMATCH:1, AMBIGUOUS:1, CUST_IDENT:1, MENU_NOT_FOUND:1, GODEUNG_MENU:1, GODEUNG_POPUP:1 };
+  var KB_WHY_2M = '최근 2개월 이내에 이미 KB손해보험 조회(가입설계동의) 이력이 있어 KB 전산에서는 추가 진행이 어렵습니다.';
+  var KB_WHY_ETC = '현재 KB 전산 사정으로 조회가 원활하지 않습니다.';
+  var MZ_HINT = {
+    godeung: '고등만 &mdash; 가입설계동의서를 만들어 <b>팩스 접수</b>까지만 합니다.',
+    both: '고등 + 보장분석 &mdash; 동의서를 만들어 <b>팩스 접수</b>한 뒤 보장분석 리포트까지 만듭니다.',
+    bojang: '보장분석만 &mdash; 이미 동의(고등)가 접수된 고객의 <b>보장분석 리포트</b>만 만듭니다. 팩스는 보내지 않습니다.'
+  };
+  var MZ_STEP_LABEL = { open:'전산 열기', agree:'가입설계동의서 생성', pdf:'동의서 PDF 저장',
+                        sign:'동의 체크·서명', fax:'팩스 발송', bojang:'보장분석 PDF' };
+
+  function esc(v){ return String(v==null?'':v).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function kbCanFallback(f){
+    if(!f) return false;
+    if(f.fallback && f.fallback.meritz !== false && (f.fallback.available === true || f.fallback.mtoken)) return true;
+    return !!KB_FALLBACK_CODES[f.code];
+  }
+
+  function renderKbFail(){
+    var c = (kbFail && kbFail.code) || '';
+    var why = (kbFail && kbFail.fallback && kbFail.fallback.reason) ? kbFail.fallback.reason
+            : (c === 'OZ_TIMEOUT' ? KB_WHY_2M : KB_WHY_ETC);
+    var detail = '';
+    if(c !== 'OZ_TIMEOUT'){
+      var t = errText(c, kbFail && kbFail.msg);
+      if(t && t !== why){ detail = '<div style="margin-top:6px;font-size:12px;font-weight:600;color:#8a6a62">' + esc(t) + '</div>'; }
+    }
+    $('kbfailwhy').innerHTML = esc(why) + detail;
+    $('kbfailh').textContent = (c === 'OZ_TIMEOUT') ? 'KB에서는 추가 진행이 어렵습니다' : 'KB 전산에서 진행이 어려웠습니다';
+    $('kbfailask').classList.remove('hide');
+    $('kbfaildecl').classList.add('hide');
+  }
+
+  $('kbfail-yes').addEventListener('click', function(){ openMz(); });
+  $('kbfail-no').addEventListener('click', function(){
+    $('kbfailask').classList.add('hide');
+    $('kbfaildecl').classList.remove('hide');
+  });
+  $('kbfail-back').addEventListener('click', function(){ location.reload(); });
+
+  // ---- 메리츠 작성 화면 --------------------------------------------------  
+  function mzParts(){ return mzMode === 'godeung' ? ['godeung'] : (mzMode === 'bojang' ? ['bojang'] : ['godeung','bojang']); }
+  function fmtFaxM(v){
+    var d = digits(v).slice(0,11);
+    if(d.length === 11){ return d.slice(0,4) + '-' + d.slice(4,7) + '-' + d.slice(7); }
+    if(d.length === 10){ return d.slice(0,3) + '-' + d.slice(3,6) + '-' + d.slice(6); }
+    return d;
+  }
+  function setMzMode(m){
+    mzMode = m;
+    $('mz-p-godeung').classList.toggle('on', m === 'godeung');
+    $('mz-p-both').classList.toggle('on', m === 'both');
+    $('mz-p-bojang').classList.toggle('on', m === 'bojang');
+    $('mzseghint').innerHTML = MZ_HINT[m] || MZ_HINT.both;
+    $('mz_faxfield').classList.toggle('mzhide', m === 'bojang');
+    $('mz_go').textContent = (m === 'godeung') ? '고등 접수 시작' : (m === 'bojang' ? '보장분석 시작' : '메리츠로 진행');
+    mzValidate(false);
+  }
+  function mzNameOk(){ return $('mz_name').value.trim().length > 0; }
+  function mzCodeOk(){ return /^\d{9}$/.test(digits($('mz_code').value)); }
+  function mzFaxOk(){ return digits($('mz_fax').value).length >= 8; }
+  function mzValidate(bad){
+    var rr = digits($('mz_rrn').value);
+    if(bad){
+      $('mz_namebad').classList.toggle('on', $('mz_name').value.length > 0 && !mzNameOk());
+      $('mz_rrnbad').classList.toggle('on', rr.length > 0 && !rrnValid(rr));
+      $('mz_codebad').classList.toggle('on', $('mz_code').value.length > 0 && !mzCodeOk());
+      $('mz_faxbad').classList.toggle('on', mzMode !== 'bojang' && $('mz_fax').value.length > 0 && !mzFaxOk());
+    }
+    $('mz_go').disabled = !( mzNameOk() && rrnValid(rr) && mzCodeOk()
+      && (mzMode === 'bojang' || mzFaxOk()) && $('mz_consent').checked );
+  }
+  function openMz(){
+    var f = lastKbForm || {};
+    // 서버가 알려 준 실제 접수 모드를 우선한다(godeung_only / new / existing)
+    var m = (kbFail && kbFail.mode) ? kbFail.mode : (f.mode || 'new');
+    $('mz_name').value = f.name || '';
+    $('mz_rrn').value = fmt(f.rrn || '');
+    $('mz_code').value = '725053368';
+    $('mz_fax').value = '0505-048-1000';
+    $('mz_consent').checked = false;
+    setMzMode((m === 'existing' || m === 'bojang') ? 'bojang'
+            : ((m === 'godeung' || m === 'godeung_only') ? 'godeung' : 'both'));
+    show('view-mz');
+  }
+  $('mz-p-godeung').addEventListener('click', function(){ setMzMode('godeung'); });
+  $('mz-p-both').addEventListener('click', function(){ setMzMode('both'); });
+  $('mz-p-bojang').addEventListener('click', function(){ setMzMode('bojang'); });
+  $('mz-back').addEventListener('click', function(){ show('view-kbfail'); });
+  $('mz_rrn').addEventListener('input', function(){
+    var atEnd = ($('mz_rrn').selectionStart === $('mz_rrn').value.length);
+    $('mz_rrn').value = fmt($('mz_rrn').value);
+    if(atEnd){ try { $('mz_rrn').setSelectionRange($('mz_rrn').value.length, $('mz_rrn').value.length); } catch(e){} }
+    mzValidate(true);
+  });
+  $('mz_code').addEventListener('input', function(){ $('mz_code').value = digits($('mz_code').value).slice(0,9); mzValidate(true); });
+  $('mz_fax').addEventListener('input', function(){ $('mz_fax').value = fmtFaxM($('mz_fax').value); mzValidate(true); });
+  $('mz_name').addEventListener('input', function(){ mzValidate(true); });
+  $('mz_consent').addEventListener('change', function(){ mzValidate(true); });
+  $('mz_peek').addEventListener('click', function(){
+    var masked = $('mz_rrn').classList.toggle('masked');
+    this.textContent = masked ? '보기' : '숨기기';
+  });
+
+  // ---- 메리츠 3모드 실행·진행·결과 ---------------------------------------
+  function mzPaint(){
+    $('mzsteptime').textContent = '진행 시간 ' + fmtDur(mzBase + (Date.now() - mzStamp)/1000);
+  }
+  function mzSetTimer(sec){
+    mzBase = Math.max(0, Math.floor(sec || 0)); mzStamp = Date.now();
+    mzPaint();
+    if(!mzTick){ mzTick = setInterval(mzPaint, 1000); }
+  }
+  function mzStopTimer(){ if(mzTick){ clearInterval(mzTick); mzTick = null; } }
+  function filterMz(rows){
+    if(mzMode === 'both') return rows || [];
+    var hide = (mzMode === 'godeung') ? ['bojang'] : ['agree','pdf','sign','fax'];
+    return (rows || []).filter(function(s){ return hide.indexOf(s.k) < 0; });
+  }
+  function renderMzSteps(j){
+    var rows = filterMz((j && j.steps) || []);
+    if(!rows.length){
+      // /m/status 는 진행 중에 단계 목록을 싣지 않는다 — 현재 단계(j.step)로 직접 그린다
+      var order = filterMz([{k:'open'},{k:'agree'},{k:'pdf'},{k:'sign'},{k:'fax'},{k:'bojang'}].map(function(x){ return x; }));
+      var cur = (j && j.step) || '';
+      var idx = -1;
+      order.forEach(function(s, i){ if(s.k === cur){ idx = i; } });
+      if(idx < 0 && !cur){ return; }
+      rows = order.map(function(s, i){
+        var st = (i < idx) ? 'done' : (i === idx ? 'run' : 'wait');
+        if(idx < 0){ st = 'wait'; }
+        return { k: s.k, label: MZ_STEP_LABEL[s.k], st: st };
+      });
+    }
+    if(!rows.length){ return; }
+    $('mzsteps').innerHTML = rows.map(function(s){
+      var st = s.st === 'done' ? 'done' : (s.st === 'run' ? 'run' : (s.st === 'skip' ? 'skip' : 'wait'));
+      var ic = st === 'done' ? '✓' : (st === 'skip' ? '–' : '');
+      var note = s.note ? '<small>' + esc(s.note) + '</small>' : '';
+      return '<li class="' + st + '"><span class="ic">' + ic + '</span><span class="t">' +
+        esc(s.label || MZ_STEP_LABEL[s.k] || '') + note + '</span></li>';
+    }).join('');
+  }
+  function mzErrText(code, msg){
+    var map = {
+      'NO_OPEN' : '메리츠 전산 창을 찾지 못했습니다. 담당 설계사에게 알려 주세요.',
+      'MATRIX'  : '메리츠 전산 연결이 끊겼습니다. 담당 설계사에게 알려 주세요.',
+      'FAX_FAIL': '팩스 발송에 실패했습니다. 팩스 번호와 사무실 복합기 상태를 확인해 주세요.',
+      'TIMEOUT' : '시간이 초과되었습니다. 담당 설계사에게 알려 주세요.',
+      'NETWORK' : '작업 서버에 연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요.'
+    };
+    return map[code] || msg || '알 수 없는 오류가 발생했습니다.';
+  }
+  function mzFail(msg){
+    stopMzPoll(); mzStopTimer();
+    $('mzerrmsg').innerHTML = msg;
+    show('view-mzerr');
+  }
+  function kbFmtB(b){ b = Number(b||0); return b >= 1048576 ? (b/1048576).toFixed(1) + 'MB' : Math.round(b/1024) + 'KB'; }
+  function renderMzDone(j){
+    var r = (j && j.result) || {};
+    var rows = [];
+    if(r.name){ rows.push(['고객', esc(r.name) + (r.rrn_mask ? ' · ' + esc(r.rrn_mask) : '')]); }
+    if(r.pages){ rows.push(['동의서', r.pages + '페이지 · ' + kbFmtB(r.bytes)]); }
+    if(r.fax && r.fax.ts){ rows.push(['팩스', esc(r.fax.ts) + ' · ' + esc(fmtFaxM(r.fax.to || ''))]); }
+    if(r.bojang && r.bojang.ok){ rows.push(['보장분석', (r.bojang.pages || '') + '페이지 · ' + kbFmtB(r.bojang.bytes)]); }
+    $('mzdonesum').innerHTML = rows.map(function(x){
+      return '<div style="display:flex;justify-content:space-between;gap:12px;font-size:12.5px;line-height:1.9;color:#4a4a52">' +
+        '<span style="color:#6b6b70">' + x[0] + '</span><b style="text-align:right;word-break:break-all">' + x[1] + '</b></div>';
+    }).join('');
+    $('mzdoneh').textContent = (mzMode === 'bojang') ? '보장분석이 끝났습니다' : '메리츠 고등 접수가 끝났습니다';
+    $('mzdonemsg').textContent = (j && j.msg) || (mzMode === 'bojang'
+      ? '메리츠 보장분석 리포트를 만들었습니다.'
+      : (mzMode === 'godeung' ? '동의서 서명과 팩스 접수까지 마쳤습니다.'
+                              : '동의서 서명·팩스 접수와 보장분석까지 마쳤습니다.'));
+    show('view-mzdone');
+  }
+
+  function stopMzPoll(){ if(mzPoll){ clearInterval(mzPoll); mzPoll = null; } }
+  function startMzPoll(){
+    if(mzPoll) return;
+    mzPoll = setInterval(mzStatus, 3000);
+    mzStatus();
+  }
+  function mzRoute(j){
+    if(!j) return;
+    var st = j.state;
+    if(st === 'running' || st === 'processing' || st === 'queued'){
+      if(j.step_msg){ $('mzstepmsg').textContent = j.step_msg; }
+      renderMzSteps(j);
+      if(typeof j.elapsed_sec === 'number'){ mzSetTimer(j.elapsed_sec); }
+      return;
+    }
+    if(st === 'done' || st === 'dry_done'){ stopMzPoll(); mzStopTimer(); renderMzDone(j); return; }
+    if(st === 'error'){ mzFail(esc(mzErrText(j.code_err, j.msg))); return; }
+    if(st === 'expired'){ mzFail('메리츠 링크 유효 시간이 지났습니다. 담당 설계사에게 새 링크를 요청해 주세요.'); return; }
+  }
+  function mzStatus(){
+    if(!mzToken) return;
+    fetch(endpoint + '/m/status?t=' + encodeURIComponent(mzToken) + (CID ? '&c=' + encodeURIComponent(CID) : '') + '&_=' + Date.now())
+      .then(function(r){ return r.json(); }).then(mzRoute).catch(function(){});
+  }
+
+  function mzForm(){
+    var nm = $('mz_name').value.trim();
+    return {
+      name: nm, rrn: digits($('mz_rrn').value), code: digits($('mz_code').value),
+      sign: nm.charAt(0), route: '소개', nation: '한국',
+      fax: digits($('mz_fax').value) || '05050481000'
+    };
+  }
+  function mzStart(){
+    var f = mzForm();
+    mzValidate(true);
+    if($('mz_go').disabled){ return; }
+    mzToken = '';
+    $('mzrunh').textContent = '메리츠에서 진행하고 있습니다';
+    $('mzrunmsg').innerHTML = (mzMode === 'bojang')
+      ? '순차적으로 진행됩니다. 보장분석 리포트를 만들고 있습니다.<br>보통 1~2분 걸립니다. 이 화면을 닫지 마세요.'
+      : '순차적으로 진행됩니다. 동의서 생성·서명·팩스 접수를 진행합니다.<br>보통 2~3분 걸립니다. 이 화면을 닫지 마세요.';
+    $('mzstepmsg').textContent = '전산을 준비하고 있습니다';
+    $('mzsteps').innerHTML = '';
+    mzSetTimer(0);
+    show('view-mzrun');
+    var hinted = (kbFail && kbFail.fallback && kbFail.fallback.mtoken) ? String(kbFail.fallback.mtoken) : '';
+    mzRun(f, hinted);
+  }
+  function mzRun(f, useToken){
+    var tk = useToken || token;
+    fetch(endpoint + '/m/run', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        token: tk, client_id: CID, mode: 'live', parts: mzParts(),
+        skip_fax: (mzMode === 'bojang'), fallback_from: 'kb', form: f
+      })
+    }).then(function(r){ return r.json().then(function(j){ return { s:r.status, j:j }; }); })
+      .then(function(res){
+        var j = res.j || {};
+        if(res.s === 202 || res.s === 200){ mzToken = j.token || tk; startMzPoll(); return; }
+        if((res.s === 410 || res.s === 404 || j.state === 'expired') && !useToken){
+          mzIssue(f); return;   // KB 토큰을 그대로 받지 않으면 전환용 메리츠 토큰을 발급받아 다시
+        }
+        mzFail(esc(j.error || j.msg || '메리츠 진행을 시작하지 못했습니다.'));
+      })
+      .catch(function(){ mzFail(mzErrText('NETWORK')); });
+  }
+  function mzIssue(f){
+    fetch(endpoint + '/m/fallback', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: token, client_id: CID })
+    }).then(function(r){ return r.json().then(function(j){ return { s:r.status, j:j }; }); })
+      .then(function(res){
+        var t = (res.j && (res.j.mtoken || res.j.token)) || '';
+        if((res.s === 200 || res.s === 202) && /^[A-Za-z0-9_-]{6,64}$/.test(t)){ mzRun(f, t); return; }
+        mzFail('메리츠 전환 링크를 받지 못했습니다.<br>담당 설계사에게 <b>메리츠 링크</b>를 요청해 주세요.');
+      })
+      .catch(function(){ mzFail('메리츠 전환에 실패했습니다. 담당 설계사에게 알려 주세요.'); });
+  }
+  $('mzf').addEventListener('submit', function(ev){ ev.preventDefault(); mzStart(); });
+  $('mz_retry').addEventListener('click', function(){ mzValidate(false); show('view-mz'); });
 
   status();
 })();
