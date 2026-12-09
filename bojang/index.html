@@ -273,6 +273,17 @@
         <div class="hint">메리츠 취급자코드 <b>숫자 9자리</b>입니다. (KB 취급자코드와 다릅니다) 링크에 지정되어 있으면 자동으로 채워지고, 비어 있으면 직접 입력해 주세요.</div>
         <div class="bad" id="mz_codebad">취급자코드를 숫자 9자리로 입력해 주세요.</div>
       </div>
+      <!-- 일회용 비밀번호: 보장분석 PDF를 받는 진행(고등+보장분석 · 보장분석만)은 필수 -->
+      <div class="field" id="mz_pinfield">
+        <label class="fl" for="mz_pin">일회용 비밀번호 (숫자 4~6자리)</label>
+        <div class="box">
+          <input id="mz_pin" class="masked" type="text" inputmode="numeric" placeholder="숫자 4~6자리"
+                 maxlength="6" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <button id="mz_pinpeek" class="peek" type="button" aria-label="일회용 비밀번호 보기">보기</button>
+        </div>
+        <div class="hint">보장분석 PDF를 이 링크에서 내려받을 때 입력하는 일회용 비밀번호입니다. 잊지 않게 직접 정해 주세요(화면에 다시 보여 주지 않습니다).</div>
+        <div class="bad" id="mz_pinbad">숫자 4~6자리로 정해 주세요.</div>
+      </div>
       <div class="field" id="mz_faxfield">
         <label class="fl" for="mz_fax">팩스 수신번호</label>
         <input id="mz_fax" type="tel" inputmode="numeric" value="0505-048-1000" maxlength="13" autocomplete="off">
@@ -316,8 +327,8 @@
       <div id="mzdonesum" style="text-align:left;margin-top:8px"></div>
       <div id="mzdlwrap" class="mzhide" style="text-align:left;margin-top:14px">
         <p class="hint" id="mzdlh" style="margin:0 0 10px"></p>
-        <div style="padding:14px;border-radius:14px;background:#FDF2F2;border:1px solid #f6dede;text-align:center">
-          <div style="font-size:12.5px;font-weight:800;color:#B91C1C;letter-spacing:.02em">PDF 비밀번호</div>
+        <div style="padding:14px;border-radius:14px;background:#FDF2F2;border:1px solid #f6dede;text-align:center" id="mzpinbox">
+          <div style="font-size:12.5px;font-weight:800;color:#B91C1C;letter-spacing:.02em">일회용 비밀번호</div>
           <div class="box" style="margin-top:8px">
             <input id="mzpin2" class="masked" type="text" inputmode="numeric" maxlength="6"
                    placeholder="숫자 4~6자리" autocomplete="off" autocapitalize="off" spellcheck="false">
@@ -1088,7 +1099,7 @@
   // "메리츠로 이어서 진행할까요?"를 묻은 뒤 메리츠 3모드 작성 화면으로 넘긴다.
   var kbFail = null, lastKbForm = null;
   var mzMode = 'both', mzToken = '', mzPoll = null;
-  var mzPin = '', mzPinAuto = false;
+  var mzPin = '', mzPinAuto = false, mzPinRequired = false;
 
   // 신규 PC bojang_server·godeung_worker 실측 코드 기준(2번 확인, 2026-12-09)
   var KB_FALLBACK_CODES = { ALREADY_CONSENTED:1, OZ_TIMEOUT:1, ANALYZE_TIMEOUT:1,
@@ -1260,6 +1271,7 @@
     $('mz-p-bojang').classList.toggle('on', m === 'bojang');
     $('mzseghint').innerHTML = MZ_HINT[m] || MZ_HINT.both;
     $('mz_faxfield').classList.toggle('mzhide', m === 'bojang');
+    if($('mz_pinfield')){ $('mz_pinfield').classList.toggle('mzhide', m === 'godeung'); }
     $('mz_go').textContent = (m === 'godeung') ? '고등 접수 시작' : (m === 'bojang' ? '보장분석 시작' : '메리츠로 진행');
     if($('mz_consent_p')){
       $('mz_consent_p').innerHTML = (m === 'bojang')
@@ -1287,14 +1299,17 @@
   function mzFaxOk(){ return digits($('mz_fax').value).length >= 8; }
   function mzValidate(bad){
     var rr = digits($('mz_rrn').value);
+    var pv = digits($('mz_pin').value);
+    var needPin = (mzMode !== 'godeung');       // 보장분석 PDF가 나오는 진행은 PIN 필수
     if(bad){
       $('mz_namebad').classList.toggle('on', $('mz_name').value.length > 0 && !mzNameOk());
       $('mz_rrnbad').classList.toggle('on', rr.length > 0 && !rrnValid(rr));
       $('mz_codebad').classList.toggle('on', $('mz_code').value.length > 0 && !mzCodeOk());
       $('mz_faxbad').classList.toggle('on', mzMode !== 'bojang' && $('mz_fax').value.length > 0 && !mzFaxOk());
+      $('mz_pinbad').classList.toggle('on', needPin && !pinValid(pv));
     }
     $('mz_go').disabled = !( mzNameOk() && rrnValid(rr) && mzCodeOk()
-      && (mzMode === 'bojang' || mzFaxOk()) && $('mz_consent').checked );
+      && (mzMode === 'bojang' || mzFaxOk()) && (!needPin || pinValid(pv)) && $('mz_consent').checked );
   }
   function openMz(){
     var f = lastKbForm || {};
@@ -1306,6 +1321,7 @@
     $('mz_name').value = f.name || '';
     $('mz_rrn').value = fmt(f.rrn || '');
     $('mz_code').value = mzCodeFromOffer(o);
+    $('mz_pin').value = '';            // KB 화면에서 입력한 비밀번호는 이어받지 않는다 — 다시 정하게
     $('mz_fax').value = '0505-048-1000';
     $('mz_consent').checked = false;
     setMzMode(opMode || ((m === 'existing' || m === 'bojang') ? 'bojang'
@@ -1476,15 +1492,15 @@
       ? (showBojang ? (baseMsg || '메리츠 보장분석 리포트를 만들었습니다.') : '메리츠 보장분석 리포트를 만들지 못했습니다.')
       : ((mzMode === 'godeung' || !showBojang) ? (baseMsg || (mzMode === 'godeung' ? '동의서 서명과 팩스 접수까지 마쳤습니다.' : '동의서 서명·팩스 접수까지 마쳤습니다.'))
                               : (baseMsg || '동의서 서명·팩스 접수와 보장분석까지 마쳤습니다.'));
-    // 1번 최종 규격: 완료된 메리츠 실행도 PIN 으로 PDF를 내려받는다
+    // 완료된 메리츠 실행도 PIN 으로 PDF를 내려받는다 — 비밀번호는 화면에 보여 주지 않는다
     var pin = String(mzPin || '');
     if($('mzdlwrap')){
       $('mzdlwrap').classList.remove('mzhide');
-      $('mzpin2').value = pin;
-      $('mzpinnote').textContent = pin
-        ? (mzPinAuto ? '위 비밀번호를 메모해 두세요. 리포트를 열 때 한 번만 쓰입니다.'
-                     : '리포트를 열 때 쓸 비밀번호입니다.')
-        : '링크를 발급한 설계사에게 PDF 비밀번호를 확인해 주세요.';
+      $('mzpin2').value = '';                  // 입력칸에 비밀번호를 미리 채워 두지 않는다
+      if($('mzpinbox')){ $('mzpinbox').classList.toggle('mzhide', !!pin || !mzPinRequired); }
+      $('mzpinnote').textContent = mzPinRequired
+        ? '접수할 때 정한 일회용 비밀번호를 입력해 주세요.'
+        : '';
       $('mzdl-bojang-row').classList.toggle('mzhide', !showBojang);
       $('mzdl-godeung-row').classList.toggle('mzhide', !showGodeung);
       $('mzdlh').textContent = showBojang
@@ -1496,27 +1512,9 @@
     show('view-mzdone');
   }
 
-  // ---- 메리츠 완료 화면 PDF (1번 규격: POST /m/download {t, kind, pin}) ----
-  //   ⚠ PIN이 URL 쿼리에 남지 않도록 PDF는 POST 본문으로만 받는다.
-  function mzPdfName(cd, kind){
-    var name = '';
-    if(cd){
-      var m = /filename\*=UTF-8''([^;]+)/i.exec(cd);
-      if(m){ try { name = decodeURIComponent(m[1]); } catch(e){ name = m[1]; } }
-      if(!name){ var m2 = /filename="?([^";]+)"?/i.exec(cd); if(m2){ name = m2[1]; } }
-    }
-    return name || ('메리츠_' + (kind === 'bojang' ? '보장분석' : '동의서') + '.pdf');
-  }
-  function mzSave(b, name){
-    try {
-      var u = URL.createObjectURL(b);
-      var a = document.createElement('a');
-      a.href = u; a.download = name; a.rel = 'noopener';
-      if(document.body && document.body.appendChild){ document.body.appendChild(a); }
-      a.click();
-      return true;
-    } catch(e){ return false; }
-  }
+  // ---- 메리츠 완료 화면 PDF (KB와 같은 2단계) -------------------------------
+  //   ① POST /m/unlock {t, pin, kind} → 1회용 티켓(dl)  ② GET /m/pdf?t=&d=&kind= 로 직접 이동
+  //   ⚠ PIN은 POST 본문으로만. fetch+blob 은 카톡 인앱브라우저에서 "지원하지 않는 파일 형식"으로 깨진다.
   function mzDlErr(msg){
     var el = $('mzdlerr'); if(!el) return;
     el.textContent = msg || '';
@@ -1553,43 +1551,43 @@
   }
   function mzDownload(kind, btn){
     var raw = digits($('mzpin2').value);
-    if(raw.length < 4 || raw.length > 6){ mzDlErr('PDF 비밀번호 4~6자리를 입력해 주세요.'); return; }
+    if(!raw){ raw = String(mzPin || ''); }    // 이 브라우저에서 이미 정한 비밀번호는 다시 묻지 않는다
+    if(raw.length < 4 || raw.length > 6){
+      if(mzPinRequired || raw.length){ mzDlErr('일회용 비밀번호 4~6자리를 입력해 주세요.'); return; }
+      raw = '';   // PIN 없이 발급된 링크(잠금 없음)는 그대로 내려받는다
+    }
     mzPin = raw;
     mzDlErr('');
     var label = btn ? btn.textContent : '';
     if(btn){ btn.disabled = true; btn.textContent = '내려받는 중…'; }
     var done = function(){ if(btn){ btn.disabled = false; btn.textContent = label; } };
-    fetch(endpoint + '/m/download', {
+    fetch(endpoint + '/m/unlock', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ t: mzToken || token, kind: kind, pin: raw })
     }).then(function(r){
-      var ct = '', cd = '';
-      try {
-        if(r.headers && r.headers.get){
-          ct = r.headers.get('content-type') || '';
-          cd = r.headers.get('content-disposition') || '';
-        }
-      } catch(e){}
-      if(r.status === 200 && (!ct || /application\/pdf/i.test(ct))){
-        if(r.blob){
-          return r.blob().then(function(b){
-            if(!mzSave(b, mzPdfName(cd, kind))){
-              mzDlErr('PDF를 저장하지 못했습니다. 브라우저에서 다시 시도해 주세요.');
-            }
-          });
-        }
-        mzDlErr('PDF를 저장하지 못했습니다. 브라우저에서 다시 시도해 주세요.');
+      return r.json().then(function(j){ return { s:r.status, j:j }; });
+    }).then(function(res){
+      var j = res.j || {};
+      if(res.s === 200 && j.dl){
+        var url = endpoint + '/m/pdf?t=' + encodeURIComponent(mzToken || token)
+                + '&d=' + encodeURIComponent(j.dl) + '&kind=' + encodeURIComponent(kind);
+        try { window.location.href = url; } catch(e){ try { window.open(url, '_blank'); } catch(e2){} }
+        done();
         return;
       }
-      return r.json().then(function(j){
-        if(r.status === 404 && kind === 'bojang'){ mzBojangGone((j && (j.error || j.msg)) || ''); return; }
-        mzDlErr(mzPdfErr(r.status, j));
-      });
-    }).then(done).catch(function(){ mzDlErr(errText('NETWORK')); done(); });
+      if(res.s === 404 && kind === 'bojang'){ mzBojangGone(j.error || j.msg || ''); done(); return; }
+      mzDlErr(mzPdfErr(res.s, j));
+      done();
+    }).catch(function(){ mzDlErr(errText('NETWORK')); done(); });
   }
   $('mzdl-bojang').addEventListener('click', function(){ mzDownload('bojang', this); });
   $('mzdl-godeung').addEventListener('click', function(){ mzDownload('godeung', this); });
   $('mzpin2').addEventListener('input', function(){ $('mzpin2').value = digits($('mzpin2').value).slice(0,6); });
+  $('mz_pin').addEventListener('input', function(){ $('mz_pin').value = digits($('mz_pin').value).slice(0,6); mzValidate(true); });
+  $('mz_pinpeek').addEventListener('click', function(){
+    var masked = $('mz_pin').classList.toggle('masked');
+    this.textContent = masked ? '보기' : '숨기기';
+  });
 
   function stopMzPoll(){ if(mzPoll){ clearInterval(mzPoll); mzPoll = null; } }
   function startMzPoll(){
@@ -1600,6 +1598,7 @@
   function mzRoute(j){
     if(!j) return;
     var st = j.state;
+    if(j.pin_required !== undefined){ mzPinRequired = j.pin_required === true; }
     if(j.pin){ mzPin = String(j.pin); if(j.pin_auto !== undefined){ mzPinAuto = j.pin_auto !== false; } }
     if(st === 'running' || st === 'processing' || st === 'queued'){
       var sm = mzStepMsgOf(j);
@@ -1623,6 +1622,7 @@
     var nm = $('mz_name').value.trim();
     return {
       name: nm, rrn: digits($('mz_rrn').value), code: digits($('mz_code').value),
+      pin: digits($('mz_pin').value),
       sign: nm.charAt(0), route: '소개', nation: '한국',
       fax: digits($('mz_fax').value) || '05050481000'
     };
@@ -1655,6 +1655,9 @@
       .then(function(res){
         var j = res.j || {};
         if(res.s === 202 || res.s === 200){
+          if(j.pin_required !== undefined){ mzPinRequired = j.pin_required === true; }
+          else if(f.pin){ mzPinRequired = true; }
+          if(f.pin){ mzPin = String(f.pin); mzPinAuto = false; }
           if(j.pin){ mzPin = String(j.pin); mzPinAuto = (j.pin_auto !== false); }
           mzToken = j.token || tk; startMzPoll(); return;
         }
