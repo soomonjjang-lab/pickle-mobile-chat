@@ -447,10 +447,16 @@
 
   // 이 브라우저를 알아보는 값. 링크(토큰)마다 따로 저장해, 신청한 브라우저만 진행 화면을 본다.
   // 저장이 막힌 브라우저(사생활 보호 모드 등)에서는 아예 보내지 않는다 — 신청한 본인이 잠기지 않게.
+  // 메리츠에서 넘어온 KB 링크는 서버가 owner_id 를 메리츠 쪽 CID로 고정해 두므로,
+  // 이동 URL의 c=<cid> 를 그대로 이 링크의 CID로 채택해야 마지막 /job 이 409로 막히지 않는다 (2026-12-09).
+  var urlCid = '';
+  try { urlCid = String(new URLSearchParams(location.search || '').get('c') || q.get('c') || '').trim(); } catch(e){ urlCid = ''; }
   var CID = '';
   try {
     var ck = 'bojang_cid_' + token;
     CID = localStorage.getItem(ck) || '';
+    var fromUrl = String(urlCid).replace(/[^A-Za-z0-9_.:-]/g, '').slice(0, 64);
+    if(fromUrl){ CID = fromUrl; localStorage.setItem(ck, CID); }
     if(!CID){
       CID = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2,10);
       localStorage.setItem(ck, CID);

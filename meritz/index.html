@@ -614,6 +614,18 @@
     $('kbfailgo').classList.remove('mzhide');
     kbSetLink('#');
   }
+  // KB로 넘어갈 때 이 브라우저의 CID를 같이 넘긴다 (2026-12-09).
+  //   서버는 /m/fallback-kb 의 client_id 를 KB 링크의 owner_id 로 고정하는데,
+  //   KB 페이지가 자기 랜덤 CID를 새로 만들면 마지막 /job 이 409(이미 사용 중인 링크)로 막힌다.
+  function kbWithCid(link){
+    var s = String(link || '');
+    if(!s || !CID) return s;
+    var h = '', i = s.indexOf('#');
+    if(i >= 0){ h = s.slice(i); s = s.slice(0, i); }
+    if(/(^|[?&])c=[^&]*/.test(s)) return s + h;   // 이미 실려 있으면 두 번 붙이지 않는다
+    s += (s.indexOf('?') >= 0 ? '&' : '?') + 'c=' + encodeURIComponent(CID);
+    return s + h;
+  }
   function kbIssueErrText(code, j){
     var raw = String((j && (j.error || j.msg)) || '');
     // 서버에 /m/fallback-kb 가 아직 없거나 오류 응답이면 영문 상태 문구를 그대로 보여 주지 않는다
@@ -651,6 +663,8 @@
         kbFailMsg(kbIssueErrText(res.s, j));
         return;
       }
+      // KB 페이지가 같은 브라우저(같은 CID)로 이어지도록 c=<CID> 를 붙인다
+      link = kbWithCid(link);
       kbLink = link;
       $('kbfailask').classList.add('mzhide');
       $('kbfailgomsg').innerHTML = 'KB 보장분석 화면으로 이동합니다. 화면이 자동으로 넘어가지 않으면 아래 버튼을 눌러 주세요.';
