@@ -461,6 +461,16 @@
     }
     CID = String(CID).replace(/[^A-Za-z0-9_.:-]/g, '').slice(0, 64);
   } catch(e){ CID = ''; }
+  // 채택한 c 는 주소창에서 지운다 — 주소를 복사해 다른 사람에게 넘겨도 그 사람이 이 신청의 진행 화면을 열지 않게.
+  // (같은 브라우저는 localStorage 의 bojang_cid_<token> 로 계속 이어진다)
+  try {
+    if(urlCid && /(^|[?&])c=/.test(location.search || '')){
+      var sp = new URLSearchParams(location.search);
+      sp.delete('c');
+      var qs = sp.toString();
+      history.replaceState(null, '', location.pathname + (qs ? '?' + qs : ''));
+    }
+  } catch(e){}
 
   var $ = function(id){ return document.getElementById(id); };
   var VIEWS = ['view-bad','view-used','view-load','view-form','view-wait','view-waitg','view-gdone','view-pin','view-done','view-err','view-kbfail','view-mz','view-mzrun','view-mzdone','view-mzerr'];
