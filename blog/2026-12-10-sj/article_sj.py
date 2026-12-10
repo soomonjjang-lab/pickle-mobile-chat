@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 TITLE = "희귀·중증난치질환 산정특례 본인부담 7%, 12월 1일 진료분부터 136만 명 자동 적용"
-TAGS = ["산정특례", "희귀질환산정특례", "중증난치질환", "본인부담률7%",
+TAGS = ["산정특례", "희귀질환산정특례", "중증난치질환", "본인부담률인하",
         "산정특례등록방법", "건강보험본인부담", "중증치매산정특례", "국민건강보험공단"]
 
 BASE = "https://raw.githubusercontent.com/soomonjjang-lab/pickle-mobile-chat/main/blog/2026-12-10-sj"
