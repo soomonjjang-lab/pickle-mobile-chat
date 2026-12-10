@@ -239,13 +239,28 @@ with sync_playwright() as p:
     pg.wait_for_timeout(2500)
     cat_btn = pg.locator("button[class*=selectbox_button]").first
     print("CATBTN", cat_btn.count(), json.dumps(cat_btn.inner_text() if cat_btn.count() else "", ensure_ascii=True), flush=True)
-    cat_btn.click()
-    pg.wait_for_timeout(1200)
     try:
-        pg.get_by_text("정부지원금", exact=True).last.click()
+        cat_btn.click(timeout=15000)
+    except Exception as e:
+        print("CATBTN_RETRY", repr(e)[:250], flush=True)
+        clear_overlays(pg, "cat_retry")
+        try:
+            cat_btn.click(timeout=15000, force=True)
+            print("CATBTN_FORCE_OK", flush=True)
+        except Exception as e2:
+            print("CATBTN_FORCE_ERR", repr(e2)[:250], flush=True)
+    pg.wait_for_timeout(1800)
+    try:
+        pg.get_by_text("정부지원금", exact=True).last.click(timeout=8000)
         pg.wait_for_timeout(900)
     except Exception as e:
-        print("CATERR", repr(e), flush=True)
+        print("CATERR", repr(e)[:250], flush=True)
+        try:
+            n = pg.evaluate("""() => { const els=[...document.querySelectorAll('button,li,span,div')].filter(e => e.innerText && e.innerText.trim()==='정부지원금'); if(els.length){ els[els.length-1].click(); } return els.length; }""")
+            print("CATJS_CLICK", n, flush=True)
+            pg.wait_for_timeout(1000)
+        except Exception as e2:
+            print("CATJS_ERR", repr(e2)[:200], flush=True)
     print("CATNOW", json.dumps(pg.locator("button[class*=selectbox_button]").first.inner_text(), ensure_ascii=True), flush=True)
     tag = pg.locator("input[placeholder*='태그']").first
     print("TAGINPUT", tag.count(), flush=True)
