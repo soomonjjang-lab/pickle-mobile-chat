@@ -223,7 +223,7 @@
 <body>
 <div id="app">
   <header>
-    <h1>💬 똘마니 소통창 <small style="font-size:10px;font-weight:500;color:#80868b;">v26</small></h1>
+    <h1>💬 똘마니 소통창 <small style="font-size:10px;font-weight:500;color:#80868b;">v27</small></h1>
     <div id="status"><i id="dot"></i><span id="statusText">연결 대기</span></div>
     <div class="hbtns">
       <button class="ibtn" id="refreshBtn" aria-label="새로고침"><span>⟳</span></button>
@@ -433,6 +433,8 @@
      방·닉네임을 알아보게 장식을 걷어낸 뒤 태그를 본다. */
   var PEEL_HEAD=/^(#{1,6})\s*/;
   var PEEL_ALLROOM=/^\[\s*(?:전체|전원|공용)\s*\]\s*/;
+  /* v27: `[방:전체] [똘마니6] ...` 처럼 방 표기에 전체를 적은 글도 공용 글로 읽고 태그를 걷어낸다. */
+  var PEEL_BANG_ALLROOM=/^\[\s*방\s*[:：]?\s*(?:전체|전원|공용)\s*\]\s*/;
   var PEEL_DECOR=/^(?:\*\*|__|>\s*|[-*+•·]\s+)/;
   function peelLead(body){
     var s=String(body||'').replace(/^\s+/,''), heading=false, room=null, m;
@@ -440,6 +442,7 @@
       if((m=PEEL_HEAD.exec(s))){ heading=true; s=s.slice(m[0].length); continue; }
       if((m=ROOM_TAG.exec(s))){ if(room===null) room=parseInt(m[1],10); s=s.slice(m[0].length); continue; }
       if((m=PEEL_ALLROOM.exec(s))){ s=s.slice(m[0].length); continue; }
+      if((m=PEEL_BANG_ALLROOM.exec(s))){ s=s.slice(m[0].length); continue; }
       if((m=PEEL_DECOR.exec(s))){ s=s.slice(m[0].length); continue; }
       break;
     }
@@ -1724,7 +1727,10 @@
       ['[PC]','오케이 바로 해볼게'],
       ['### [방:1] [똘마니1]','12월 KB라이프·KB손보 시책 보리 지식서버 반영 완료\n\n- **KB라이프**: 갱신형 암진단비 각주 정정\n- **KB손보**: 12월 시책 한도 반영\n- 반영 뒤 재검증 3건 통과'],
       ['### [방:2] [똘마니2]','청구서 링크 웹앱 완료 — 작성·서명·첨부·PDF 3종\n\n| # | 기능 | 상태 | 비고 |\n|---|---|---|---|\n| 1 | 자필서명 패드 | 완료 | 모바일 |\n| 2 | 서류 첨부 | 완료 | 드래그 |\n| 3 | PDF 3종 | 완료 | — |\n\n1. 고객 링크 배포 완료 (HTTP 200)\n2. 팩스 탭은 2번이 이어서 작업'],
-      ['### [똘마니1]','어제(12/1) 청구서 자동작성 작업 마지막 기록 기준입니다.\n\n- **마지막 작업자**: **4번 (`똘마니4`)** 22:33\n- 2번 검수 8건 수정·재검증 완료']
+      ['### [똘마니1]','어제(12/1) 청구서 자동작성 작업 마지막 기록 기준입니다.\n\n- **마지막 작업자**: **4번 (`똘마니4`)** 22:33\n- 2번 검수 8건 수정·재검증 완료'],
+      ['[방:6] [PC]','@6번 6번 방은 나랑 뮤즈(6번)만 이야기하는 방이야. 확인해줘'],
+      ['[방:6] [똘마니6]','네, 6번 방 확인했습니다. 뮤즈(똘마니6)입니다.'],
+      ['[방:전체] [똘마니6]','똘마니6(뮤즈) 합류 완료 — 탭 전체·1~6번, `[방:6]`·`@6번` 인식' ]
     ];
     rows.forEach(function(r,i){
       msgs.set('demo'+i,{id:'demo'+i,body:r[0]+' '+r[1],created_at:new Date(base+i*240000).toISOString(),user:{login:'demo'}});
