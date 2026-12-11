@@ -57,15 +57,17 @@
     -webkit-overflow-scrolling:touch; scroll-behavior:auto;
   }
 
-  /* 전체 · 1~5번 개별 방 탭 */
+  /* 전체 · 1~6번 개별 방 탭 */
   #tabs{
-    flex:0 0 auto; display:flex; gap:4px; padding:6px 8px; background:#fff;
+    flex:0 0 auto; display:flex; gap:4px; padding:6px 6px; background:#fff;
     border-bottom:1px solid var(--line); position:relative; z-index:4; justify-content:center;
+    overflow-x:auto; overflow-y:hidden; -webkit-overflow-scrolling:touch; scrollbar-width:none;
   }
+  #tabs::-webkit-scrollbar{display:none}
   #tabs button{
-    flex:0 1 96px; min-width:0; border:1px solid #E3E6EA; background:#F1F3F5; color:#5F6368;
+    flex:1 1 0; min-width:40px; border:1px solid #E3E6EA; background:#F1F3F5; color:#5F6368;
     border-radius:9px; padding:6px 2px; font-family:inherit; font-size:12.5px; font-weight:800;
-    line-height:1.15; cursor:pointer; position:relative;
+    line-height:1.15; cursor:pointer; position:relative; white-space:nowrap;
   }
   #tabs button.on{background:var(--yellow); color:#111; border-color:#E6D000; box-shadow:inset 0 -2px 0 rgba(0,0,0,.08)}
   #tabs .bdg{
@@ -83,7 +85,7 @@
     flex:0 0 auto;width:30px;height:30px;border-radius:11px;display:flex;align-items:center;justify-content:center;
     font-size:11px;font-weight:800;color:#fff;background:var(--x);margin-top:2px;
   }
-  .av.p{background:var(--p)} .av.d{background:var(--d)} .av.n{background:var(--n)} .av.m{background:#0D9488} .av.db{background:#16A34A} .av.g{background:#6B21A8} .av.me{background:#1E7E34}
+  .av.p{background:var(--p)} .av.d{background:var(--d)} .av.n{background:var(--n)} .av.m{background:#0D9488} .av.db{background:#16A34A} .av.mz{background:#DB2777} .av.g{background:#6B21A8} .av.me{background:#1E7E34}
   .stack{max-width:79%;display:flex;flex-direction:column;min-width:0}
   .row.me .stack{align-items:flex-end}
   .who{font-size:11.5px;font-weight:800;margin:0 0 3px 2px;color:var(--x)}
@@ -236,6 +238,7 @@
     <button type="button" data-room="3">3번<span class="bdg"></span></button>
     <button type="button" data-room="4">4번<span class="bdg"></span></button>
     <button type="button" data-room="5">5번<span class="bdg"></span></button>
+    <button type="button" data-room="6">6번<span class="bdg"></span></button>
   </nav>
 
   <main id="list">
@@ -362,6 +365,9 @@
      v26 (2026-12-04):
        · Issue #1 이 댓글 2,500개 한도에 걸려(403) 새 댓글을 못 씀 → 소통창을
          Issue #2 로 옮겼다. 이전 창은 열람 전용으로 남는다.
+     v27 (2026-12-11):
+       · `똘마니6`(뮤즈) 합류 — 탭 `전체 · 1 ~ 6번`, `[방:6]`·`@6번` 인식,
+         말머리 `[똘마니6]`·`[뮤즈]`를 6번으로 읽는다.
      ========================================================================= */
 
   var OWNER='soomonjjang-lab', REPO='pickle-pc-control', ISSUE=2;
@@ -392,6 +398,8 @@
     {tag:'[돈마니]',  name:'똘마니4', cls:'m', av:'4'},
     {tag:'[똘마니5]', name:'똘마니5', cls:'db', av:'5'},
     {tag:'[돈다바리]',name:'똘마니5', cls:'db', av:'5'},
+    {tag:'[똘마니6]', name:'똘마니6', cls:'mz', av:'6'},
+    {tag:'[뮤즈]',    name:'똘마니6', cls:'mz', av:'6'},
     {tag:'[PC]',      name:'나',      cls:'me', av:'나'}
   ];
   var SP_PC=SPEAKERS[SPEAKERS.length-1];
@@ -407,8 +415,8 @@
      똘마니 답장 `[방:N] [똘마니N] ...`.
      전체 탭에는 방 태그 없는 글만(공용), N번 탭에는 [방:N] 글 + 똘마니N 본인 발화. */
   var K_ROOM_SEEN='pickle_room_seen_v1';
-  var ROOM_TAG=/^\s*\[방\s*[:：]?\s*([1-5])\s*\]\s*/;
-  var ROOM_MENTION=/^@\s*(?:똘마니\s*)?[1-5]\s*번?\s*/;
+  var ROOM_TAG=/^\s*\[방\s*[:：]?\s*([1-6])\s*\]\s*/;
+  var ROOM_MENTION=/^@\s*(?:똘마니\s*)?[1-6]\s*번?\s*/;
   var curRoom=null;                     // null = 전체
   var roomSeen={};
   try{ roomSeen=JSON.parse(localStorage.getItem(K_ROOM_SEEN)||'{}')||{}; }catch(_){ roomSeen={}; }
@@ -459,11 +467,11 @@
     var b=peelLead(rest).text;
     for(var i=0;i<SPEAKERS.length;i++){
       if(b.indexOf(SPEAKERS[i].tag)===0){
-        var m=/^똘마니([1-5])$/.exec(SPEAKERS[i].name);
+        var m=/^똘마니([1-6])$/.exec(SPEAKERS[i].name);
         return m?parseInt(m[1],10):null;
       }
     }
-    var mm=/똘마니\s*([1-5])/.exec(b.slice(0,80));
+    var mm=/똘마니\s*([1-6])/.exec(b.slice(0,80));
     return mm?parseInt(mm[1],10):null;
   }
   function inAllBody(body){ return splitRoom(body).room===null; }
@@ -486,7 +494,7 @@
   }
   function ensureRoomSeen(){
     var changed=false;
-    [1,2,3,4,5].forEach(function(n){
+    [1,2,3,4,5,6].forEach(function(n){
       if(!(String(n) in roomSeen)){
         roomSeen[String(n)]=latestTagged(n)||new Date().toISOString();
         changed=true;
@@ -502,7 +510,7 @@
       var seen=roomSeen[String(r)]||'';
       if(seen && c.created_at>seen) counts[r]=(counts[r]||0)+1;
     });
-    [1,2,3,4,5].forEach(function(n){
+    [1,2,3,4,5,6].forEach(function(n){
       var btn=document.querySelector('#tabs button[data-room="'+n+'"]');
       if(!btn) return;
       var unread=counts[n]||0;
@@ -1017,6 +1025,7 @@
       else if(b.indexOf('[나나]')===0 || b.indexOf('[개구기]')===0 || b.indexOf('[똘마니3]')===0) seenAt.nana=c.created_at;
       else if(b.indexOf('[돈마니]')===0 || b.indexOf('[똘마니4]')===0) seenAt.don=c.created_at;
       else if(b.indexOf('[돈다바리]')===0 || b.indexOf('[똘마니5]')===0) seenAt.daba=c.created_at;
+      else if(b.indexOf('[뮤즈]')===0 || b.indexOf('[똘마니6]')===0) seenAt.muse=c.created_at;
       else if(b.indexOf('[GPT]')===0) seenAt.gpt=c.created_at;
     });
     return seenAt;
@@ -1027,7 +1036,7 @@
     for(var i=0;i<SPEAKERS.length;i++){
       if(b.indexOf(SPEAKERS[i].tag)===0) return SPEAKERS[i];
     }
-    var m=/똘마니\s*([1-5])/.exec(b.slice(0,80));
+    var m=/똘마니\s*([1-6])/.exec(b.slice(0,80));
     if(m){
       var want='똘마니'+m[1];
       for(var j=0;j<SPEAKERS.length;j++){ if(SPEAKERS[j].name===want) return SPEAKERS[j]; }
@@ -1240,6 +1249,7 @@
         {k:'nana', tag:'[똘마니3]', lbl:'3'},
         {k:'don', tag:'[똘마니4]', lbl:'4'},
         {k:'daba', tag:'[똘마니5]', lbl:'5'},
+        {k:'muse', tag:'[똘마니6]', lbl:'6'},
         {k:'gpt', tag:'[GPT]', lbl:'G'}
       ];
       var sdiv=document.createElement('div');
@@ -1295,7 +1305,7 @@
   var replyTarget=null;
   var replyBar=$('replyBar'), replyText=$('replyText'), replyClear=$('replyClear');
   function setReply(name, rawBody){
-    var clean=String(rawBody||'').replace(/^(?:\[(?:똘마니|똘마니[1-5]|탑똘마니|GPT|똥구리|나나|개구기|돈마니|돈다바리|PC)\]\s*)/,'').replace(/^>\s.*\n?/gm,'').trim().replace(/\s+/g,' ');
+    var clean=String(rawBody||'').replace(/^(?:\[(?:똘마니|똘마니[1-6]|탑똘마니|GPT|똥구리|나나|개구기|돈마니|돈다바리|뮤즈|PC)\]\s*)/,'').replace(/^>\s.*\n?/gm,'').trim().replace(/\s+/g,' ');
     if(clean.length>50) clean=clean.slice(0,50)+'…';
     if(!clean) clean='(사진)';
     replyTarget={name:name, snippet:clean};
@@ -1314,7 +1324,7 @@
   var msgSheetBtns=$('msgSheetBtns'), msgSelectBox=$('msgSelectBox'), msgSelectText=$('msgSelectText');
   var activeMsg=null;
   function openMsgSheet(c, name, body, isPending){
-    var clean=String(body||'').replace(/^(?:\[(?:똘마니|똘마니[1-5]|탑똘마니|GPT|똥구리|나나|개구기|돈마니|돈다바리|PC)\]\s*)/,'').trim();
+    var clean=String(body||'').replace(/^(?:\[(?:똘마니|똘마니[1-6]|탑똘마니|GPT|똥구리|나나|개구기|돈마니|돈다바리|뮤즈|PC)\]\s*)/,'').trim();
     activeMsg={c:c, name:name, body:clean, isPending:isPending};
     msgSheetTitle.textContent=name;
     msgSheetPreview.textContent=clean.replace(/\s+/g,' ').slice(0,80);

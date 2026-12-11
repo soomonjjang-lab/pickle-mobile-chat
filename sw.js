@@ -1,4 +1,4 @@
-/* 똘마니 소통창 - service worker (v26)
+/* 똘마니 소통창 - service worker (v27)
    - 문서(HTML)는 네트워크 우선(업데이트가 바로 반영), 오프라인이면 캐시
    - 아이콘/manifest는 캐시 우선
    - GitHub API(다른 origin)는 건드리지 않음
@@ -6,8 +6,9 @@
    - v23: 말머리 없는 글 기본 닉네임 탑똘마니
    - v24: ETag(If-None-Match) 조건부 요청으로 폴링 한도 0건화 + 403 한도초과(리셋 HH:MM) 표시
    - v25: 본문 블록 렌더(제목·목록·표) + ### [방:N] [똘마니N] 닉네임 인식
-   - v26: Issue #2 전환(댓글 2,500 한도) — 캐시 이름 v26 */
-const CACHE = 'pickle-chat-v26';
+   - v26: Issue #2 전환(댓글 2,500 한도)
+   - v27: 똘마니6(뮤즈) 합류 — 탭 전체·1~6번 — 캐시 이름 v27 */
+const CACHE = 'pickle-chat-v27';
 const SHELL = [
   './manifest.json',
   './icons/icon-192.png',
