@@ -181,7 +181,6 @@ with sync_playwright() as p:
     pg.wait_for_timeout(6500)
     dismiss(pg)
     pg.wait_for_timeout(1200)
-    clear_overlays(pg, "pre_typing")
     print("URL", pg.url, flush=True)
     print("PGTITLE", json.dumps(pg.title(), ensure_ascii=True), flush=True)
     if "nidlogin" in pg.url or "postwrite" not in pg.url:
@@ -192,7 +191,12 @@ with sync_playwright() as p:
             pass
         print("DONE", flush=True)
         sys.exit(3)
-    pg.click(".se-title-text .se-text-paragraph")
+    try:
+        pg.wait_for_selector(".se-title-text .se-text-paragraph", timeout=25000)
+        print("TITLE_READY", flush=True)
+    except Exception as e:
+        print("TITLE_NOT_READY", repr(e)[:120], flush=True)
+    pg.click(".se-title-text .se-text-paragraph", timeout=15000)
     pg.wait_for_timeout(300)
     pg.keyboard.insert_text(article.TITLE)
     pg.wait_for_timeout(500)
