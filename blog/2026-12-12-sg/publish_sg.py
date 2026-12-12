@@ -136,7 +136,9 @@ def clear_overlays(pg, why=""):
 PARA_SEL = ".se-components-wrap .se-component.se-text .se-text-paragraph"
 
 def last_para(pg):
-    return pg.evaluate("""() => { const ps=[...document.querySelectorAll('.se-components-wrap .se-component.se-text .se-text-paragraph')]; const p=ps[ps.length-1]; return p ? (p.innerText||'').replace(/\\u200b/g,'').trim() : ''; }""")
+    return pg.evaluate("""() => { const ps=[...document.querySelectorAll('.se-components-wrap .se-component.se-text .se-text-paragraph')];
+        for (let i = ps.length - 1; i >= 0; i--) { const t = (ps[i].innerText || '').replace(/\\u200b/g, '').trim(); if (t) return t; }
+        return ''; }""")
 
 
 def ensure_end(pg):
