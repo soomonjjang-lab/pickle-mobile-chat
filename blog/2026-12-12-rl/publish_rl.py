@@ -34,17 +34,20 @@ HEADS = set(v.strip() for k, v in article.ITEMS if k == "h")
 LINKKEY = "nps.or.kr"
 
 def dismiss(pg):
+    hit = False
     for _ in range(5):
         pop = pg.locator(".se-popup.se-popup-alert-confirm").first
         if pop.count() and pop.is_visible():
             print("POPUP", json.dumps(pop.inner_text()[:120], ensure_ascii=True), flush=True)
             try:
                 pop.locator("button.se-popup-button-cancel").first.click()
+                hit = True
             except Exception as e:
                 print("POPERR", repr(e), flush=True)
             pg.wait_for_timeout(1200)
         else:
             break
+    return hit
 
 def insert_image(pg, path, label):
     before = pg.evaluate("() => document.querySelectorAll('.se-component.se-image, .se-component.se-imageStrip').length")
@@ -179,7 +182,12 @@ with sync_playwright() as p:
     pg.set_viewport_size({"width": 1600, "height": 1000})
     pg.goto("https://blog.naver.com/aokaij/postwrite", wait_until="domcontentloaded", timeout=60000)
     pg.wait_for_timeout(6500)
-    dismiss(pg)
+    had_popup = dismiss(pg)
+    if had_popup:
+        print("RELOAD_AFTER_CANCEL", flush=True)
+        pg.goto("https://blog.naver.com/aokaij/postwrite", wait_until="domcontentloaded", timeout=60000)
+        pg.wait_for_timeout(7000)
+        dismiss(pg)
     pg.wait_for_timeout(1200)
     print("URL", pg.url, flush=True)
     print("PGTITLE", json.dumps(pg.title(), ensure_ascii=True), flush=True)
@@ -205,27 +213,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(400)
     focus_ok = pg.evaluate("() => { const a = document.activeElement; return !!(a && a.closest && a.closest('.se-components-wrap')); }")
     print("FOCUS_IN_BODY", focus_ok, flush=True)
-    def _focus_check():
-        return pg.evaluate("() => { const a = document.activeElement; return !!(a && a.closest && a.closest('.se-components-wrap')); }")
-    if not focus_ok:
-        pg.keyboard.press("Escape")
-        pg.wait_for_timeout(400)
-        pg.locator(".se-components-wrap .se-component.se-text .se-text-paragraph").first.click()
-        pg.wait_for_timeout(500)
-        focus_ok = _focus_check()
-        print("FOCUS_RETRY", focus_ok, flush=True)
-    if not focus_ok:
-        try:
-            box = pg.locator(".se-components-wrap .se-component.se-text").first.bounding_box()
-            print("FOCUS_BOX", json.dumps(box), flush=True)
-            if box:
-                pg.mouse.click(box["x"] + 30, box["y"] + 16)
-                pg.wait_for_timeout(600)
-                focus_ok = _focus_check()
-                print("FOCUS_MOUSE", focus_ok, flush=True)
-        except Exception as e:
-            print("FOCUS_ERR", repr(e)[:160], flush=True)
-    print("FOCUS_INFO", focus_ok, "(informational only)", flush=True)
+    print("FOCUS_INFO", pg.evaluate("() => { const a = document.activeElement; return (a && a.className) ? String(a.className).slice(0,60) : 'none'; }"), flush=True)
     # --- v2 (2026-12-12 15:40, 가독성): 문단 사이에 빈 문단 1개를 넣는다.
     # 네이버 뷰어의 .se-text-paragraph는 margin/padding이 0이라, Enter 1번(=문단 나누기)만으로는
     # 문단 사이 여백이 '줄간격과 동일'해져 글이 한 덩어리로 보인다. Enter 2번 = 빈 문단 1개.
