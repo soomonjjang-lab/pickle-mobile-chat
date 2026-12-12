@@ -79,6 +79,47 @@ def insert_image(pg, path, label):
     print("IMGCOUNT", label, before, "->", after, flush=True)
     return after > before
 
+def overlay_state(pg):
+    return pg.evaluate("""() => ({help: document.querySelectorAll('h1.se-help-title').length,
+        dim: document.querySelectorAll('.container__O3PGu').length})""")
+
+def clear_overlays(pg, why=""):
+    st = overlay_state(pg)
+    print("OVERLAY", why, json.dumps(st, ensure_ascii=True), flush=True)
+    if not st["help"] and not st["dim"]:
+        return True
+    try:
+        pg.keyboard.press("Escape")
+        pg.wait_for_timeout(700)
+    except Exception:
+        pass
+    for sel in ["button[aria-label*='닫기']", "button[class*=close]", ".se-help-close",
+                "button:has-text('닫기')", "button:has-text('확인')"]:
+        loc = pg.locator(sel)
+        if loc.count():
+            try:
+                if loc.first.is_visible():
+                    loc.first.click(timeout=3000)
+                    print("OVERLAY_CLICK", sel, flush=True)
+                    pg.wait_for_timeout(800)
+            except Exception:
+                pass
+        if not overlay_state(pg)["help"]:
+            break
+    st = overlay_state(pg)
+    if st["help"] or st["dim"]:
+        try:
+            pg.evaluate("""() => { document.querySelectorAll('h1.se-help-title').forEach(h => {
+                let p = h.closest('div[class*=container]'); if (p) p.remove(); });
+                document.querySelectorAll('.container__O3PGu').forEach(e => e.remove()); }""")
+            print("OVERLAY_REMOVED_JS", flush=True)
+            pg.wait_for_timeout(600)
+        except Exception as e:
+            print("OVERLAY_JSERR", repr(e), flush=True)
+    st = overlay_state(pg)
+    print("OVERLAY_AFTER", why, json.dumps(st, ensure_ascii=True), flush=True)
+    return not st["help"] and not st["dim"]
+
 PARA_SEL = ".se-components-wrap .se-component.se-text .se-text-paragraph"
 
 def body_state(pg):
@@ -139,6 +180,8 @@ with sync_playwright() as p:
     pg.goto("https://blog.naver.com/aokaij/postwrite", wait_until="domcontentloaded", timeout=60000)
     pg.wait_for_timeout(6500)
     dismiss(pg)
+    pg.wait_for_timeout(1200)
+    clear_overlays(pg, "pre_typing")
     print("URL", pg.url, flush=True)
     print("PGTITLE", json.dumps(pg.title(), ensure_ascii=True), flush=True)
     if "nidlogin" in pg.url or "postwrite" not in pg.url:
@@ -158,10 +201,29 @@ with sync_playwright() as p:
     pg.wait_for_timeout(400)
     focus_ok = pg.evaluate("() => { const a = document.activeElement; return !!(a && a.closest && a.closest('.se-components-wrap')); }")
     print("FOCUS_IN_BODY", focus_ok, flush=True)
+    def _focus_check():
+        return pg.evaluate("() => { const a = document.activeElement; return !!(a && a.closest && a.closest('.se-components-wrap')); }")
     if not focus_ok:
+        pg.keyboard.press("Escape")
+        pg.wait_for_timeout(400)
         pg.locator(".se-components-wrap .se-component.se-text .se-text-paragraph").first.click()
         pg.wait_for_timeout(500)
-        print("FOCUS_RETRY", pg.evaluate("() => { const a = document.activeElement; return !!(a && a.closest && a.closest('.se-components-wrap')); }"), flush=True)
+        focus_ok = _focus_check()
+        print("FOCUS_RETRY", focus_ok, flush=True)
+    if not focus_ok:
+        try:
+            box = pg.locator(".se-components-wrap .se-component.se-text").first.bounding_box()
+            print("FOCUS_BOX", json.dumps(box), flush=True)
+            if box:
+                pg.mouse.click(box["x"] + 30, box["y"] + 16)
+                pg.wait_for_timeout(600)
+                focus_ok = _focus_check()
+                print("FOCUS_MOUSE", focus_ok, flush=True)
+        except Exception as e:
+            print("FOCUS_ERR", repr(e)[:160], flush=True)
+    if not focus_ok:
+        print("ABORT no_focus", flush=True)
+        sys.exit(6)
     # --- v2 (2026-12-12 15:40, 가독성): 문단 사이에 빈 문단 1개를 넣는다.
     # 네이버 뷰어의 .se-text-paragraph는 margin/padding이 0이라, Enter 1번(=문단 나누기)만으로는
     # 문단 사이 여백이 '줄간격과 동일'해져 글이 한 덩어리로 보인다. Enter 2번 = 빈 문단 1개.
@@ -242,47 +304,6 @@ with sync_playwright() as p:
             print("LASTHTML", json.dumps(html_last, ensure_ascii=True)[:300], flush=True)
             linked = LINKKEY in html_last and ("data-href" in html_last or "se-link" in html_last or "<a" in html_last)
     print("LINKED", linked, flush=True)
-
-    def overlay_state(pg):
-        return pg.evaluate("""() => ({help: document.querySelectorAll('h1.se-help-title').length,
-            dim: document.querySelectorAll('.container__O3PGu').length})""")
-
-    def clear_overlays(pg, why=""):
-        st = overlay_state(pg)
-        print("OVERLAY", why, json.dumps(st, ensure_ascii=True), flush=True)
-        if not st["help"] and not st["dim"]:
-            return True
-        try:
-            pg.keyboard.press("Escape")
-            pg.wait_for_timeout(700)
-        except Exception:
-            pass
-        for sel in ["button[aria-label*='닫기']", "button[class*=close]", ".se-help-close",
-                    "button:has-text('닫기')", "button:has-text('확인')"]:
-            loc = pg.locator(sel)
-            if loc.count():
-                try:
-                    if loc.first.is_visible():
-                        loc.first.click(timeout=3000)
-                        print("OVERLAY_CLICK", sel, flush=True)
-                        pg.wait_for_timeout(800)
-                except Exception:
-                    pass
-            if not overlay_state(pg)["help"]:
-                break
-        st = overlay_state(pg)
-        if st["help"] or st["dim"]:
-            try:
-                pg.evaluate("""() => { document.querySelectorAll('h1.se-help-title').forEach(h => {
-                    let p = h.closest('div[class*=container]'); if (p) p.remove(); });
-                    document.querySelectorAll('.container__O3PGu').forEach(e => e.remove()); }""")
-                print("OVERLAY_REMOVED_JS", flush=True)
-                pg.wait_for_timeout(600)
-            except Exception as e:
-                print("OVERLAY_JSERR", repr(e), flush=True)
-        st = overlay_state(pg)
-        print("OVERLAY_AFTER", why, json.dumps(st, ensure_ascii=True), flush=True)
-        return not st["help"] and not st["dim"]
 
     clear_overlays(pg, "pre_publish")
     try:
