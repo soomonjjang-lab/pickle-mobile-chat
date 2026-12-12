@@ -141,27 +141,34 @@ def last_para(pg):
         return ''; }""")
 
 
-def ensure_end(pg):
-    """이미지 삽입 뒤 에디터 포커스가 풀리는 문제 대응: 본문 마지막 문단을 클릭하고 Ctrl+End로 커서를 문서 끝으로 보낸다."""
-    try:
-        n = pg.locator(PARA_SEL).count()
-    except Exception:
-        n = 0
-    for k in range(1, 5):
-        if n - k < 0:
-            break
+def click_below_last_image(pg):
+    """이미지 삽입 뒤 SE 에디터의 내부 커서가 풀린다. 이미지 컴포넌트 아래 빈 문단을 실제 마우스로 눌러 커서를 되돌린다."""
+    for attempt in range(3):
         try:
-            loc = pg.locator(PARA_SEL).nth(n - k)
-            if not (loc.inner_text() or "").strip():
+            box = pg.evaluate("""() => {
+                const comps = [...document.querySelectorAll('.se-components-wrap .se-component')];
+                for (let i = comps.length - 1; i >= 0; i--) {
+                    if (/se-image/.test(comps[i].className)) {
+                        const r = comps[i].getBoundingClientRect();
+                        return {x: r.left + r.width / 2, y: r.bottom + 14, b: r.bottom, vh: window.innerHeight, w: r.width};
+                    }
+                }
+                return null;
+            }""")
+            if not box:
+                print("BELOWIMG_NOBOX", flush=True)
+                return False
+            if box["b"] > box["vh"] - 80:
+                pg.evaluate("window.scrollBy(0, %d)" % int(box["b"] - box["vh"] + 260))
+                pg.wait_for_timeout(400)
                 continue
-            loc.scroll_into_view_if_needed(timeout=6000)
-            loc.click(timeout=6000)
-            pg.wait_for_timeout(120)
-            pg.keyboard.press("Control+End")
-            pg.wait_for_timeout(150)
+            pg.mouse.click(box["x"], box["y"])
+            pg.wait_for_timeout(350)
+            print("BELOWIMG_CLICK", json.dumps(box, ensure_ascii=True), flush=True)
             return True
         except Exception as e:
-            print("ENSURE_ERR", k, repr(e)[:90], flush=True)
+            print("BELOWIMG_ERR", attempt, repr(e)[:110], flush=True)
+            pg.wait_for_timeout(400)
     return False
 
 
@@ -287,6 +294,7 @@ with sync_playwright() as p:
             if not ok:
                 print("ABORT img", flush=True)
                 sys.exit(2)
+            click_below_last_image(pg)
             prev_img = True
             continue
         if first:
@@ -295,30 +303,27 @@ with sync_playwright() as p:
             pg.keyboard.insert_text(val)
             pg.wait_for_timeout(300)
             print("TYPE1", json.dumps(last_para(pg)[:20], ensure_ascii=True), flush=True)
+            if last_para(pg)[:20] != val[:20]:
+                fail_texts.append(val[:20])
             first = False
             prev_img = False
             continue
-        ok = False
-        for attempt in range(4):
-            if attempt:
-                print("TYPE_RETRY", attempt, json.dumps(val[:16], ensure_ascii=True), flush=True)
-            ensure_end(pg)
+        pg.keyboard.press("Enter")
+        pg.wait_for_timeout(120)
+        if not prev_img:
             pg.keyboard.press("Enter")
             pg.wait_for_timeout(120)
-            if not prev_img:
-                pg.keyboard.press("Enter")
-                pg.wait_for_timeout(120)
-            pg.keyboard.insert_text(val)
-            pg.wait_for_timeout(220)
-            got = last_para(pg)
-            if got[:20] == val[:20]:
-                ok = True
-                break
-            print("TYPE_MISS", attempt, json.dumps(got[:24], ensure_ascii=True), flush=True)
-        prev_img = False
-        if not ok:
+        pg.keyboard.insert_text(val)
+        pg.wait_for_timeout(180)
+        got = last_para(pg)
+        if got[:20] != val[:20]:
+            print("TYPE_MISS", json.dumps(got[:26], ensure_ascii=True), json.dumps(val[:26], ensure_ascii=True), flush=True)
             fail_texts.append(val[:20])
+        prev_img = False
     print("TYPE_FAILS", len(fail_texts), json.dumps(fail_texts[:5], ensure_ascii=True), flush=True)
+    if fail_texts:
+        print("ABORT typefails", flush=True)
+        sys.exit(7)
     pg.wait_for_timeout(1500)
     # 빈 문단(문단 간격) 검증: 빈 문단 수와, 빈 줄 없이 붙어 있는 문단 쌍(ADJ)의 수를 찍는다.
     seq_all = body_state(pg)
