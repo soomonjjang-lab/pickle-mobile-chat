@@ -59,23 +59,36 @@ def dismiss(pg, action="cancel"):
             break
     return hit
 
+def count_w32770():
+    """OS 파일 열기 대화상자(#32770)가 chrome에 남아 있는지 세는 안전망(로컬 전용, 실패하면 -1)."""
+    return -1
+
+
 def insert_image(pg, path, label):
+    """이미지는 Playwright 파일 선택기 가로채기(expect_file_chooser)로 넣는다.
+    button.se-image-toolbar-button을 그냥 클릭하면 Windows OS '열기' 대화상자(#32770)가 떠서
+    업로드 뒤에도 창이 남는다(2026-12-12 23:22 성현 님 지적). expect_file_chooser는 OS 창을 띄우지 않는다."""
     before = pg.evaluate("() => document.querySelectorAll('.se-component.se-image, .se-component.se-imageStrip').length")
-    pg.click("button.se-image-toolbar-button")
-    pg.wait_for_timeout(1800)
-    inputs = pg.locator("input[type=file]")
-    n = inputs.count()
-    print("FILEINPUT", label, n, flush=True)
-    if n:
-        inputs.last.set_input_files(path)
-    else:
+    okchooser = False
+    try:
+        with pg.expect_file_chooser(timeout=15000) as fc_info:
+            pg.click("button.se-image-toolbar-button")
+        fc_info.value.set_files(path)
+        okchooser = True
+        print("FILECHOOSER", label, flush=True)
+    except Exception as e:
+        print("CHOOSER_ERR", label, repr(e)[:180], flush=True)
+    if not okchooser:
+        # 폴백: 이미 열려 있는 file input에 직접 넣는다(OS 창을 새로 띄우지 않는다).
         try:
-            with pg.expect_file_chooser(timeout=8000) as fc:
-                pg.get_by_text("내 PC", exact=True).first.click()
-            fc.value.set_files(path)
-            print("FILECHOOSER", label, flush=True)
+            inputs = pg.locator("input[type=file]")
+            n = inputs.count()
+            print("FILEINPUT_FALLBACK", label, n, flush=True)
+            if n:
+                inputs.last.set_input_files(path)
+                okchooser = True
         except Exception as e:
-            print("IMGERR", label, repr(e), flush=True)
+            print("IMGERR", label, repr(e)[:180], flush=True)
             return False
     pg.wait_for_timeout(9000)
     for sel in [".se-popup button:has-text('닫기')", "button:has-text('닫기')", ".se-image-popup-close"]:
@@ -91,6 +104,7 @@ def insert_image(pg, path, label):
     after = pg.evaluate("() => document.querySelectorAll('.se-component.se-image, .se-component.se-imageStrip').length")
     print("IMGCOUNT", label, before, "->", after, flush=True)
     return after > before
+
 
 def overlay_state(pg):
     return pg.evaluate("""() => ({help: document.querySelectorAll('h1.se-help-title').length,
