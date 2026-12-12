@@ -126,6 +126,14 @@ with sync_playwright() as p:
             print("PREPAGE", json.dumps({"u": _pg.url, "t": _pg.title()}, ensure_ascii=True), flush=True)
         except Exception:
             pass
+    for _p0 in list(ctx.pages):
+        try:
+            u0 = _p0.url or ""
+            if "postwrite" in u0 or "PostWriteForm" in u0:
+                print("CLOSE_PRE", u0, flush=True)
+                _p0.close()
+        except Exception:
+            pass
     pg = ctx.new_page()
     pg.set_viewport_size({"width": 1600, "height": 1000})
     pg.goto("https://blog.naver.com/aokaij/postwrite", wait_until="domcontentloaded", timeout=60000)
@@ -147,7 +155,13 @@ with sync_playwright() as p:
     pg.wait_for_timeout(500)
     print("TITLE", json.dumps(pg.evaluate("() => document.querySelector('.se-title-text').innerText"), ensure_ascii=True), flush=True)
     pg.locator(".se-components-wrap .se-component.se-text").first.click()
-    pg.wait_for_timeout(300)
+    pg.wait_for_timeout(400)
+    focus_ok = pg.evaluate("() => { const a = document.activeElement; return !!(a && a.closest && a.closest('.se-components-wrap')); }")
+    print("FOCUS_IN_BODY", focus_ok, flush=True)
+    if not focus_ok:
+        pg.locator(".se-components-wrap .se-component.se-text .se-text-paragraph").first.click()
+        pg.wait_for_timeout(500)
+        print("FOCUS_RETRY", pg.evaluate("() => { const a = document.activeElement; return !!(a && a.closest && a.closest('.se-components-wrap')); }"), flush=True)
     # --- v2 (2026-12-12 15:40, 가독성): 문단 사이에 빈 문단 1개를 넣는다.
     # 네이버 뷰어의 .se-text-paragraph는 margin/padding이 0이라, Enter 1번(=문단 나누기)만으로는
     # 문단 사이 여백이 '줄간격과 동일'해져 글이 한 덩어리로 보인다. Enter 2번 = 빈 문단 1개.
