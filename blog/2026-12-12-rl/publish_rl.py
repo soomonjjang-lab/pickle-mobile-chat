@@ -33,18 +33,21 @@ if not os.path.exists(CARD):
 HEADS = set(v.strip() for k, v in article.ITEMS if k == "h")
 LINKKEY = "nps.or.kr"
 
-def dismiss(pg):
+def dismiss(pg, action="cancel"):
     hit = False
     for _ in range(5):
         pop = pg.locator(".se-popup.se-popup-alert-confirm").first
         if pop.count() and pop.is_visible():
-            print("POPUP", json.dumps(pop.inner_text()[:120], ensure_ascii=True), flush=True)
+            print("POPUP", action, json.dumps(pop.inner_text()[:120], ensure_ascii=True), flush=True)
             try:
-                pop.locator("button.se-popup-button-cancel").first.click()
+                if action == "confirm":
+                    pop.locator("button.se-popup-button-confirm").first.click()
+                else:
+                    pop.locator("button.se-popup-button-cancel").first.click()
                 hit = True
             except Exception as e:
                 print("POPERR", repr(e), flush=True)
-            pg.wait_for_timeout(1200)
+            pg.wait_for_timeout(1500)
         else:
             break
     return hit
@@ -182,12 +185,30 @@ with sync_playwright() as p:
     pg.set_viewport_size({"width": 1600, "height": 1000})
     pg.goto("https://blog.naver.com/aokaij/postwrite", wait_until="domcontentloaded", timeout=60000)
     pg.wait_for_timeout(6500)
-    had_popup = dismiss(pg)
+    had_popup = dismiss(pg, "confirm")
     if had_popup:
-        print("RELOAD_AFTER_CANCEL", flush=True)
-        pg.goto("https://blog.naver.com/aokaij/postwrite", wait_until="domcontentloaded", timeout=60000)
-        pg.wait_for_timeout(7000)
-        dismiss(pg)
+        print("DRAFT_CONTINUE_RESET", flush=True)
+        pg.wait_for_timeout(3500)
+        try:
+            pg.click(".se-title-text .se-text-paragraph", timeout=12000)
+            pg.keyboard.press("Control+a")
+            pg.wait_for_timeout(250)
+            pg.keyboard.press("Delete")
+            pg.wait_for_timeout(600)
+        except Exception as e:
+            print("RESET_TITLE_ERR", repr(e)[:120], flush=True)
+        for _k in range(3):
+            try:
+                pg.locator(".se-components-wrap .se-component.se-text .se-text-paragraph").first.click(timeout=6000)
+                pg.wait_for_timeout(250)
+                pg.keyboard.press("Control+a")
+                pg.wait_for_timeout(200)
+                pg.keyboard.press("Delete")
+                pg.wait_for_timeout(500)
+            except Exception as e:
+                print("RESET_BODY_ERR", repr(e)[:120], flush=True)
+        blen = pg.evaluate("() => { const w = document.querySelector('.se-components-wrap'); return w ? (w.innerText||'').length : -1; }")
+        print("AFTER_RESET_BODYLEN", blen, flush=True)
     pg.wait_for_timeout(1200)
     print("URL", pg.url, flush=True)
     print("PGTITLE", json.dumps(pg.title(), ensure_ascii=True), flush=True)
