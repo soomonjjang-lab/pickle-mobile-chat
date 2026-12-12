@@ -79,11 +79,25 @@ def insert_image(pg, path, label):
     print("IMGCOUNT", label, before, "->", after, flush=True)
     return after > before
 
+PARA_SEL = ".se-components-wrap .se-component.se-text .se-text-paragraph"
+
+def body_state(pg):
+    return pg.evaluate("""() => {
+        const nodes = [...document.querySelectorAll('.se-components-wrap .se-component')];
+        const seq = [];
+        for (const n of nodes) {
+            const cls = n.className || '';
+            if (cls.indexOf('se-image') >= 0) { seq.push({k:'img'}); continue; }
+            if (cls.indexOf('se-text') < 0) continue;
+            for (const p of n.querySelectorAll('.se-text-paragraph')) {
+                seq.push({k:'p', t:(p.innerText||'').replace(/\\u200b/g,'').trim(), b: !!p.querySelector('b')});
+            }
+        }
+        return seq;
+    }""")
+
 def para_state(pg):
-    return pg.evaluate("""() => [...document.querySelectorAll('.se-components-wrap .se-text-paragraph')].map(p => ({
-        t: (p.innerText||'').replace(/\\u200b/g,'').trim(),
-        b: !!p.querySelector('b')
-    }))""")
+    return [e for e in body_state(pg) if e["k"] == "p"]
 
 def fix_bold(pg):
     for _pass in range(3):
@@ -94,7 +108,7 @@ def fix_bold(pg):
         if not todo:
             return True
         for i, label, cur, want in todo:
-            loc = pg.locator(".se-components-wrap .se-text-paragraph").nth(i)
+            loc = pg.locator(PARA_SEL).nth(i)
             loc.scroll_into_view_if_needed()
             loc.click(click_count=3)
             pg.wait_for_timeout(350)
@@ -162,14 +176,21 @@ with sync_playwright() as p:
         prev_img = False
     pg.wait_for_timeout(1500)
     # 빈 문단(문단 간격) 검증: 빈 문단 수와, 빈 줄 없이 붙어 있는 문단 쌍(ADJ)의 수를 찍는다.
-    st_all = para_state(pg)
-    empt = sum(1 for e in st_all if not e["t"])
-    adj = [(i, st_all[i]["t"][:16], st_all[i + 1]["t"][:16]) for i in range(len(st_all) - 1)
-           if st_all[i]["t"] and st_all[i + 1]["t"]]
-    print("GAPS empty", empt, "TEXTS", sum(1 for e in st_all if e["t"]), "ADJ", len(adj),
-          json.dumps(adj[:4], ensure_ascii=True), flush=True)
+    seq_all = body_state(pg)
+    empt = sum(1 for e in seq_all if e["k"] == "p" and not e["t"])
+    adj = []
+    prev_t = None
+    for e in seq_all:
+        if e["k"] == "img" or not e["t"]:
+            prev_t = None
+            continue
+        if prev_t is not None:
+            adj.append((prev_t[:16], e["t"][:16]))
+        prev_t = e["t"]
+    print("GAPS empty", empt, "TEXTS", sum(1 for e in seq_all if e["k"] == "p" and e["t"]),
+          "ADJ", len(adj), json.dumps(adj[:4], ensure_ascii=True), flush=True)
     if adj or empt < 35:
-        print("GAPS_BAD 문단 간격이 붙어 있습니다 — go(발행)하지 말고 루프를 고친다", flush=True)
+        print("GAPS_BAD adjacent-or-few-blank paragraphs; not publishable", flush=True)
         if MODE == "go":
             print("ABORT gaps", flush=True)
             sys.exit(4)
@@ -178,11 +199,14 @@ with sync_playwright() as p:
     texts = [v for k, v in article.ITEMS if k != "img"]
     missing = [t[:24] for t in texts if t.replace("\n", " ")[:30] not in joined.replace("\n", " ")]
     print("PARAS", len(para_state(pg)), "BODYLEN", len(body), "MISSING", len(missing), json.dumps(missing, ensure_ascii=True), flush=True)
+    if missing and MODE == "go":
+        print("ABORT missing", flush=True)
+        sys.exit(5)
     nimg = pg.evaluate("() => document.querySelectorAll('.se-components-wrap .se-component.se-image').length")
     print("IMAGES", nimg, flush=True)
     okbold = fix_bold(pg)
     print("BOLD_OK", okbold, flush=True)
-    last = pg.locator(".se-components-wrap .se-text-paragraph").last
+    last = pg.locator(PARA_SEL).last
     last.scroll_into_view_if_needed()
     last.click(click_count=3)
     pg.wait_for_timeout(600)
@@ -200,7 +224,7 @@ with sync_playwright() as p:
             pg.wait_for_timeout(900)
             pg.keyboard.press("Enter")
             pg.wait_for_timeout(1800)
-            html_last = pg.evaluate("() => { const ps=[...document.querySelectorAll('.se-components-wrap .se-text-paragraph')]; return ps[ps.length-1].innerHTML; }")
+            html_last = pg.evaluate("() => { const ps=[...document.querySelectorAll('.se-components-wrap .se-component.se-text .se-text-paragraph')]; return ps[ps.length-1].innerHTML; }")
             print("LASTHTML", json.dumps(html_last, ensure_ascii=True)[:300], flush=True)
             linked = LINKKEY in html_last and ("data-href" in html_last or "se-link" in html_last or "<a" in html_last)
     print("LINKED", linked, flush=True)
