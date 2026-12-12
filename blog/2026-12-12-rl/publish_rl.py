@@ -19,7 +19,7 @@ def dl(url, path):
         print("DLERR", path, repr(e), flush=True)
         return False
 
-dl(BASE + "/article_rl.py?v=1212r1", r"C:\Temp\article.py")
+dl(BASE + "/article_rl.py?v=" + str(int(time.time())), r"C:\Temp\article.py")
 import article
 print("TAGDEF", json.dumps(article.TAGS, ensure_ascii=True), flush=True)
 
