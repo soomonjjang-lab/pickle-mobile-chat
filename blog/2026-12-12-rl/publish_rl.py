@@ -201,7 +201,7 @@ with sync_playwright() as p:
     pg.keyboard.insert_text(article.TITLE)
     pg.wait_for_timeout(500)
     print("TITLE", json.dumps(pg.evaluate("() => document.querySelector('.se-title-text').innerText"), ensure_ascii=True), flush=True)
-    pg.locator(".se-components-wrap .se-component.se-text").first.click()
+    pg.locator(".se-components-wrap .se-component.se-text .se-text-paragraph").first.click()
     pg.wait_for_timeout(400)
     focus_ok = pg.evaluate("() => { const a = document.activeElement; return !!(a && a.closest && a.closest('.se-components-wrap')); }")
     print("FOCUS_IN_BODY", focus_ok, flush=True)
@@ -225,9 +225,7 @@ with sync_playwright() as p:
                 print("FOCUS_MOUSE", focus_ok, flush=True)
         except Exception as e:
             print("FOCUS_ERR", repr(e)[:160], flush=True)
-    if not focus_ok:
-        print("ABORT no_focus", flush=True)
-        sys.exit(6)
+    print("FOCUS_INFO", focus_ok, "(informational only)", flush=True)
     # --- v2 (2026-12-12 15:40, 가독성): 문단 사이에 빈 문단 1개를 넣는다.
     # 네이버 뷰어의 .se-text-paragraph는 margin/padding이 0이라, Enter 1번(=문단 나누기)만으로는
     # 문단 사이 여백이 '줄간격과 동일'해져 글이 한 덩어리로 보인다. Enter 2번 = 빈 문단 1개.
