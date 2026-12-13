@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>똘마니 오피스 · 3D</title>
+<meta name="theme-color" content="#F6E7D2">
+<meta name="description" content="똘마니 1~6번과 탑똘마니가 지금 무엇을 하는지 한눈에 보는 우드톤 미니어처 오피스">
+<link rel="manifest" href="../manifest.json">
+<link rel="icon" href="../icons/icon-192.png" sizes="192x192">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>🏢 <em>똘마니</em> 오피스</h1>
+    <div id="conn"><i id="dot"></i><span id="connText">연결 중</span></div>
+    <div class="hbtns">
+      <button class="ibtn" id="refreshBtn" aria-label="새로고침" title="새로고침">⟳</button>
+      <button class="ibtn" id="zoomBtn" aria-label="무대 크게" title="무대 크게/작게">⛶</button>
+      <a class="ibtn" id="chatBtn" href="../" aria-label="소통창" title="소통창">💬</a>
+    </div>
+  </header>
+
+  <div id="ticker" aria-label="업무 전광판">
+    <div class="tk-hd">◉ 업무 전광판</div>
+    <div class="tk-body" id="tkBody"><div class="tk-empty">완료 보고를 기다리는 중…</div></div>
+  </div>
+
+  <div id="stageWrap">
+    <div id="stage"></div>
+    <div id="labels"></div>
+    <div id="chips">
+      <span class="chip run">작업중 <b id="cRun">0</b></span>
+      <span class="chip wait">대기 <b id="cWait">0</b></span>
+      <span class="chip err">오류 <b id="cErr">0</b></span>
+      <span class="chip upd">갱신 <b id="cUpd">-</b></span>
+    </div>
+    <div id="toast"></div>
+    <div id="hint">끌어서 돌리기 · 두 손가락 확대 · 책상을 눌러 상세</div>
+    <div id="noGl" hidden></div>
+  </div>
+
+  <nav id="tabs" aria-label="보기 전환">
+    <button type="button" data-tab="office" class="on">오피스</button>
+    <button type="button" data-tab="all">전체</button>
+    <button type="button" data-tab="1"><i class="tdot" style="background:#4C8DFF"></i>1번</button>
+    <button type="button" data-tab="2"><i class="tdot" style="background:#FF8A34"></i>2번</button>
+    <button type="button" data-tab="3"><i class="tdot" style="background:#A855F7"></i>3번</button>
+    <button type="button" data-tab="4"><i class="tdot" style="background:#22C55E"></i>4번</button>
+    <button type="button" data-tab="5"><i class="tdot" style="background:#06B6D4"></i>5번</button>
+    <button type="button" data-tab="6"><i class="tdot" style="background:#EC4899"></i>6번</button>
+  </nav>
+
+  <main id="main"></main>
+</div>
+
+<div class="sheet" id="sheet" aria-hidden="true">
+  <div class="panel" id="sheetPanel" role="dialog" aria-modal="true"></div>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="scene.js"></script>
+<script src="fallback.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
