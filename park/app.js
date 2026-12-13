@@ -8,7 +8,7 @@
 (function () {
   'use strict';
 
-  var DEFAULT_API = 'https://newer-following-option-boston.trycloudflare.com';
+  var DEFAULT_API = 'https://desktop-hl66d9o.tail092813.ts.net:8443';  /* 2026-12-13 고정 펑션(relay 8765) */
   var SHORT = 'https://b.ddudun.kr';
   var VERSION = '2026-12-07.6';
 

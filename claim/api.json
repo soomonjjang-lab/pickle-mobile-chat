@@ -1,5 +1,5 @@
 {
- "api": "https://johnny-prefer-achieving-attachments.trycloudflare.com",
- "updated": "2026-12-09T18:55:00+09:00",
- "note": "청구서 링크가 자동으로 붙는 서버 주소. 신규 사무실 PC(DESKTOP-HL66D9O) 8798 bojang_server 공개 퀵터널. 주소가 바뀌면 이 파일과 claim/index.html의 DEFAULT_API를 함께 고칩니다."
+ "api": "https://desktop-hl66d9o.tail092813.ts.net",
+ "updated": "2026-12-13T20:10:00+09:00",
+ "note": "청구서 링크가 자동으로 붙는 서버 주소. 신규 사무실 PC(DESKTOP-HL66D9O) 8798 bojang_server의 고정 펑션 주소(Tailscale Funnel). 퀵터널과 달리 재발급되지 않습니다. 주소가 바뀌면 이 파일과 claim/index.html의 DEFAULT_API를 함께 고칩니다."
 }
