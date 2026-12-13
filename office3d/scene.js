@@ -1137,7 +1137,7 @@
     var tv = Math.tan(S.camera.fov * Math.PI / 360);
     var d = halfW / (tv * Math.max(aspect, 0.45));
     /* 넓은 화면에서는 방 폭에 맞춰 카메라를 당겨 가로로 꽉 차게 */
-    S.cam.tdist = aspect > 1.7 ? Math.max(7.2, d) : Math.max(9.6, Math.min(17.2, d));
+    S.cam.tdist = aspect > 1.7 ? Math.max(7.6, d) : Math.max(9.6, Math.min(17.2, d));
     S.camera.updateProjectionMatrix();
   }
 
