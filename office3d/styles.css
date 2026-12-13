@@ -118,6 +118,9 @@ header h1 em{font-style:normal;color:#B4743D}
 .lbl .l2 .up{color:#B49C85}
 .lbl.mini{padding:2px 5px}
 .lbl.mini .l2{display:none}
+/* 무대를 줄였을 때(탭 전환)는 이름표를 1줄로 */
+#stageWrap.small .lbl .l2{display:none}
+#stageWrap.small .lbl{padding:2px 5px}
 .lbl.on{box-shadow:0 0 0 2px rgba(255,209,102,.9),0 4px 12px rgba(120,88,55,.22);z-index:3}
 .lbl:hover{z-index:4}
 /* 이름표 ↔ 책상 연결선 */

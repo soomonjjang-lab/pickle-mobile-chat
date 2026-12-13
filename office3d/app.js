@@ -222,11 +222,17 @@
     });
     items.sort(function (a, b) { return a.ay - b.ay; });
     items.forEach(function (it) {
-      var x = it.ax - it.w / 2;
+      /* 앞(화면 아래) 자리는 얼굴을 가리지 않게 옆에, 뒤 자리는 머리 위에 붙인다 */
+      var side = it.ay > stage.height * 0.52;
+      var x, y;
+      if (side) {
+        x = (it.ax > stage.width / 2) ? (it.ax + 26) : (it.ax - it.w - 26);
+        y = it.ay - it.h * 0.5;
+      } else {
+        x = it.ax - it.w / 2;
+        y = it.ay - it.h - 5;
+      }
       x = Math.max(4, Math.min(stage.width - it.w - 4, x));
-      /* 앞(화면 아래) 자리는 이름표를 발밑에, 뒤 자리는 머리 위에 붙인다 */
-      var below = it.ay > stage.height * 0.58;
-      var y = below ? (it.ay + 6) : (it.ay - it.h - 4);
       y = Math.max(22, Math.min(stage.height - it.h - 3, y));
       var guard = 0;
       while (guard++ < 8) {

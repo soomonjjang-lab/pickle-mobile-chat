@@ -65,7 +65,7 @@
     agents: [], seats: {}, gpt: null,
     onLabels: null, onPick: null,
     state: null, focusId: null,
-    cam: { yaw: 0.12, pitch: 0.78, dist: 11.3, tyaw: 0.12, tpitch: 0.78, tdist: 11.3, target: null },
+    cam: { yaw: 0.12, pitch: 0.76, dist: 11.9, tyaw: 0.12, tpitch: 0.76, tdist: 11.9, target: null },
     drift: true, motes: null, billboard: null, bbTex: null, bbCanvas: null, bbCtx: null,
     rings: [], pickables: [], disposed: false, lowFrame: 0, labelTick: 0,
     lastStateSig: '', pulse: 0, hintDone: false, reduced: false
@@ -251,7 +251,7 @@
     for (var d2 = 0; d2 < 6; d2++) {
       if (d2 % 2) continue;
       var a = (d2 * 60 + 30) * Math.PI / 180;
-      var px = Math.cos(a) * (RING_R + 0.75), pz = Math.sin(a) * (RING_R + 0.75);
+      var px = Math.cos(a) * (RING_R + 1.28), pz = Math.sin(a) * (RING_R + 1.28);
       var pl = box(1.1, 0.62, 0.10, C.mint, { rough: 0.95 });
       pl.position.set(px, 0.36, pz);
       pl.rotation.y = -a + Math.PI / 2;
@@ -443,7 +443,7 @@
     g.rotation.y = Math.atan2(-Math.cos(a), -Math.sin(a));   /* 로컬 +z = 중앙 방향 */
 
     var accent = hexToInt(agent.color || '#C9B9A6');
-    var HZ = -0.62;                       /* 앉는 쪽(바깥) */
+    var HZ = -0.80;                       /* 앉는 쪽(바깥) */
 
     /* 책상 상판 */
     var topM = box(1.62, 0.08, 0.86, C.deskTop, { rough: 0.72 });
@@ -558,7 +558,7 @@
     g.add(chair);
 
     /* 피클 캐릭터 (의자에 앉아 중앙을 본다) */
-    var pk = makePickle(accent, { scale: 0.92 });
+    var pk = makePickle(accent, { scale: 1.00 });
     pk.position.set(0, 0.50, HZ);
     pk.rotation.y = Math.PI - 0.30;      /* 바깥(카메라) 쪽으로 살짝 3/4 */
     g.add(pk);
@@ -818,7 +818,7 @@
     c.yaw += (c.tyaw - c.yaw) * k;
     c.pitch += (c.tpitch - c.pitch) * k;
     c.dist += (c.tdist - c.dist) * k;
-    var tx = 0, ty = 0.60, tz = 0.10;
+    var tx = 0, ty = 0.58, tz = 0.45;
     var cp = Math.cos(c.pitch), sp = Math.sin(c.pitch);
     S.camera.position.set(
       tx + Math.sin(c.yaw) * c.dist * cp,
@@ -829,16 +829,17 @@
   }
 
   /* ---------------- 이름표 위치 계산 ---------------- */
-  var _v = null;
+  var _v = null, _wv = new THREE.Vector3();
   function projectSeat(seat) {
     if (!_v) _v = new THREE.Vector3();
+
     var a = seat.userData.agent;
     _v.setFromMatrixPosition(seat.matrixWorld);
     if (a.id === 'gpt') { _v.y = 3.35; _v.z += 0.3; }
     else {
       /* 캐릭터 머리 위 */
       var p = seat.userData.pickle;
-      _v.set(p.position.x, 1.30, -0.98);       /* 머리 위 · 링 바깥쪽 */
+      _v.set(p.position.x, 1.34, -1.16);       /* 머리 위 · 링 바깥쪽 */
       seat.localToWorld(_v);
     }
     _v.project(S.camera);
@@ -882,6 +883,10 @@
         var bobSp = st === 'run' ? 2.6 : (st === 'wait' ? 1.4 : 0.9);
         u.pickle.position.y = (id === 'gpt' ? 0.38 : 0.50) + Math.sin(S.t * bobSp + ph) * (st === 'idle' ? 0.008 : 0.022);
         u.pickle.rotation.z = Math.sin(S.t * bobSp * 0.6 + ph) * (st === 'run' ? 0.045 : 0.02);
+        /* 미니어처 인형처럼 늘 이쪽(카메라)을 바라본다 */
+        u.pickle.getWorldPosition(_wv);
+        var faceAng = Math.atan2(S.camera.position.x - _wv.x, S.camera.position.z - _wv.z);
+        u.pickle.rotation.y = faceAng - seat.rotation.y + (id === 'gpt' ? 0 : Math.sin(S.t * 0.7 + ph) * 0.08);
       }
       if (u.ringMat) {
         u.ringMat.color.setHex(col);
@@ -1054,7 +1059,7 @@
     S.camera.aspect = S.w / S.h;
     /* 세로로 긴 폰 화면에서는 조금 더 멀리서 */
     var aspect = S.w / S.h;
-    S.cam.tdist = Math.max(10.4, Math.min(14.5, 11.3 * Math.max(1, 1.05 / Math.max(aspect, 0.55))));
+    S.cam.tdist = Math.max(11.0, Math.min(15.0, 11.9 * Math.max(1, 1.05 / Math.max(aspect, 0.55))));
     S.camera.updateProjectionMatrix();
   }
 
