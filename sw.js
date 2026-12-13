@@ -8,8 +8,9 @@
    - v25: 본문 블록 렌더(제목·목록·표) + ### [방:N] [똘마니N] 닉네임 인식
    - v26: Issue #2 전환(댓글 2,500 한도)
    - v27: 똘마니6(뮤즈) 합류 — 탭 전체·1~6번
-   - v28: 성현 님 할 일·담당자 현황판(Issue #3 ETag)·타임라인 접기·필터 — 캐시 이름 v28 */
-const CACHE = 'pickle-chat-v28';
+   - v28: 성현 님 할 일·담당자 현황판(Issue #3 ETag)·타임라인 접기·필터 — 캐시 이름 v28
+   - v28-1: 상태판 built 파싱(built_short 우선, 연도·초 형식도 읽기) — 캐시 이름 v28-1 */
+const CACHE = 'pickle-chat-v28-1';
 const SHELL = [
   './manifest.json',
   './icons/icon-192.png',

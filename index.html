@@ -315,7 +315,7 @@
 <body>
 <div id="app">
   <header>
-    <h1>💬 똘마니 소통창 <small style="font-size:10px;font-weight:500;color:#80868b;">v28</small></h1>
+    <h1>💬 똘마니 소통창 <small style="font-size:10px;font-weight:500;color:#80868b;">v28-1</small></h1>
     <div id="status"><i id="dot"></i><span id="statusText">연결 대기</span></div>
     <div class="hbtns">
       <button class="ibtn" id="refreshBtn" aria-label="새로고침"><span>⟳</span></button>
@@ -502,6 +502,12 @@
          `[할 일만] / [전체] / [방:1~6]` 필터로 나눈다.
        · 보안 — 상태판 값은 모두 textContent 로만 그리고, 링크는 http(s) 만 받는다.
          비밀번호·토큰·개인정보는 상단 현황에 올리지 않는다.
+     v28-1 (2026-12-13): 상태판 `built` 파싱 수정
+       · 상태판은 `built`(YYYY-MM-DD HH:MM:SS)와 `built_short`(MM-DD HH:MM)를 함께
+         내려준다. 예전엔 `built`만 읽어 `12-13 23:12` 형식 파서가 못 읽었고,
+         그래서 `작성 HH:MM · N분 전`과 20분 `갱신 없음` 배너가 빠졌다.
+       · `built_short`를 먼저 쓰고, 시간 파서는 `YYYY-MM-DD HH:MM(:SS)`(ISO T·
+         소수초·+09:00 오프셋 포함)와 `MM-DD HH:MM` 둘 다 읽는다.
      ========================================================================= */
 
   var OWNER='soomonjjang-lab', REPO='pickle-pc-control', ISSUE=2;
@@ -752,10 +758,30 @@
     if(typeof v==='number') return String(v);
     return '';
   }
-  /* `12-13 16:51` (KST, 연도 없음) → ms */
+  /* `2026-12-13 23:12:55` / `2026-12-13T23:12:55.573+09:00` / `12-13 16:51` → ms
+     v28-1: 상태판 built 는 연도·초까지 붙은 형식으로도 내려오므로 두 형식을 모두 읽는다. */
   function stampToMs(s){
     if(!s) return null;
-    var m=/^(\d{1,2})-(\d{1,2})\s+(\d{1,2}):(\d{2})/.exec(String(s).trim());
+    var t=String(s).trim();
+    var f=/^(\d{4})-(\d{1,2})-(\d{1,2})[T ](\d{1,2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?(Z|[+-]\d{2}:?\d{2})?/.exec(t);
+    if(f){
+      var y=parseInt(f[1],10), mo=parseInt(f[2],10), da=parseInt(f[3],10);
+      var hh=parseInt(f[4],10), mi=parseInt(f[5],10), ss=f[6]?parseInt(f[6],10):0;
+      if(f[7]){
+        var off=0;
+        if(f[7]!=='Z'){
+          var sg=f[7].charAt(0)==='-'?-1:1;
+          var oh=parseInt(f[7].slice(1,3),10), om=parseInt(f[7].slice(-2),10);
+          if(isNaN(oh)||isNaN(om)) return null;
+          off=sg*(oh*60+om);
+        }
+        var u=Date.UTC(y, mo-1, da, hh, mi, ss, 0);
+        return isNaN(u)?null:u-off*60000;
+      }
+      var dF=new Date(y, mo-1, da, hh, mi, ss, 0);
+      return isNaN(dF.getTime())?null:dF.getTime();
+    }
+    var m=/^(\d{1,2})-(\d{1,2})\s+(\d{1,2}):(\d{2})/.exec(t);
     if(!m) return null;
     var now=new Date();
     var d=new Date(now.getFullYear(), parseInt(m[1],10)-1, parseInt(m[2],10), parseInt(m[3],10), parseInt(m[4],10), 0, 0);
@@ -841,7 +867,7 @@
   function applyBoard(st){
     if(!st||!Array.isArray(st.agents)) return false;
     board.state=st;
-    board.built=asText(st.built)||null;
+    board.built=asText(st.built_short||st.built)||null;   // v28-1: MM-DD HH:MM 우선
     var by={};
     (st.agents||[]).forEach(function(a){ if(a&&a.id!=null) by[String(a.id)]=a; });
     board.team=TEAM.map(function(base){
@@ -1115,9 +1141,15 @@
     function p(n){ return (n<10?'0':'')+n; }
     return p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes());
   }
+  /* v28-1: 실제 상태판과 같은 모양(built=연도·초, built_short=MM-DD HH:MM)으로 미리보기 한다 */
+  function demoStampFull(minAgo){
+    var d=new Date(Date.now()-minAgo*60000);
+    function p(n){ return (n<10?'0':'')+n; }
+    return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());
+  }
   function demoBoard(){
     var st={
-      v:1, built:demoStamp(3),
+      v:1, built:demoStampFull(3), built_short:demoStamp(3),
       agents:[
         {id:'1',alias:'1번',name:'똘마니1',status:'wait',declared:true,task:'상태판 빌더에 need_user 연결',last:demoStamp(12),
           done:[{t:'상태판(Issue #3) 개통',at:demoStamp(45)}]},
