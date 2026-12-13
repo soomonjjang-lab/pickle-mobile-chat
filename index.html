@@ -1048,6 +1048,11 @@
       if(!board.state){
         ul.appendChild(dashNote(board.err?('상태판을 못 읽었어요: '+board.err):'담당자 상태를 읽는 중…'));
       } else {
+        var bms=stampToMs(board.built), bAge=bms!=null?agoMin(bms):null;
+        if(bAge!=null && bAge>=STALE_MIN){
+          var hm2=String(board.built||'').match(/\d{1,2}:\d{2}/);
+          ul.appendChild(dashNote('상태판이 '+agoLabel(bAge)+' 갱신되지 않았어요. 아래 담당자 시각은 마지막 상태판('+(hm2?hm2[0]:'')+') 기준입니다.'));
+        }
         board.team.forEach(function(a){ ul.appendChild(teamCard(a)); });
       }
     }
