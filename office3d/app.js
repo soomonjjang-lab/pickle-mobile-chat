@@ -227,6 +227,9 @@
       var x, y;
       if (side) {
         x = (it.ax > stage.width / 2) ? (it.ax + 26) : (it.ax - it.w - 26);
+        /* 화면 밖으로 밀리면 반대쪽으로 (캐릭터를 가리지 않게) */
+        if (x < 4) x = it.ax + 26;
+        if (x + it.w > stage.width - 4) x = it.ax - it.w - 26;
         y = it.ay - it.h * 0.5;
       } else {
         x = it.ax - it.w / 2;
