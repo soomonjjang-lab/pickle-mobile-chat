@@ -196,8 +196,13 @@
     var items = list.slice().map(function (p) {
       var el = S.labelEls[p.id];
       if (!el) return null;
-      if (p.x < -40 || p.x > stage.width + 40 || p.y < -40 || p.y > stage.height + 60) return null;
-      return { id: p.id, ax: p.x, ay: p.y, el: el };
+      /* 계산 이상값·카메라 뒤(NDC z>1)는 숨긴다 (0,0에 남아 있지 않게) */
+      if (!isFinite(p.x) || !isFinite(p.y) || (p.z != null && (p.z > 1 || p.z < -1))) {
+        el.style.opacity = '0'; el.style.pointerEvents = 'none';
+        return null;
+      }
+      el.style.opacity = ''; el.style.pointerEvents = '';
+      return { id: p.id, fy: (p.fy == null ? null : p.fy), ax: Math.max(6, Math.min(stage.width - 6, p.x)), ay: Math.max(6, p.y), el: el };
     }).filter(Boolean);
     if (!items.length) return;
     items.forEach(function (it) {
@@ -226,27 +231,46 @@
       var side = it.ay > stage.height * 0.52;
       var x, y;
       if (side) {
-        x = (it.ax > stage.width / 2) ? (it.ax + 26) : (it.ax - it.w - 26);
-        /* 화면 밖으로 밀리면 반대쪽으로 (캐릭터를 가리지 않게) */
-        if (x < 4) x = it.ax + 26;
-        if (x + it.w > stage.width - 4) x = it.ax - it.w - 26;
+        /* 앞(화면 아래) 자리는 얼굴을 가리지 않게 바깥쪽 옆에 붙인다.
+           바깥쪽에 자리가 없으면 가운데(단상)를 가리지 않도록 캐릭터 아래로 내린다. */
+        var right = it.ax > stage.width / 2;
+        x = right ? (it.ax + 24) : (it.ax - it.w - 24);
         y = it.ay - it.h * 0.5;
+        if (x < 4 || x + it.w > stage.width - 4) {
+          /* 바깥쪽에 자리가 없으면 얼굴·단상을 가리지 않게 발밑으로 */
+          x = it.ax - it.w / 2;
+          y = (it.fy != null) ? (it.fy + 3) : (it.ay - it.h - 5);
+        }
       } else {
         x = it.ax - it.w / 2;
         y = it.ay - it.h - 5;
       }
       x = Math.max(4, Math.min(stage.width - it.w - 4, x));
       y = Math.max(22, Math.min(stage.height - it.h - 3, y));
-      var guard = 0;
-      while (guard++ < 8) {
-        var hit = null;
+      function hitAt(px, py) {
         for (var i = 0; i < placed.length; i++) {
           var p = placed[i];
-          if (!(x + it.w < p.x - pad || x > p.x + p.w + pad || y + it.h < p.y - pad || y > p.y + p.h + pad)) { hit = p; break; }
+          if (!(px + it.w < p.x - pad || px > p.x + p.w + pad || py + it.h < p.y - pad || py > p.y + p.h + pad)) return p;
         }
-        if (!hit) break;
-        y = hit.y - it.h - pad;
-        if (y < 22) y = hit.y + hit.h + pad;
+        return null;
+      }
+      var guard = 0, hit = hitAt(x, y);
+      while (hit && guard++ < 10) {
+        var ny = hit.y - it.h - pad;
+        if (ny < 22) ny = hit.y + hit.h + pad;
+        y = Math.max(2, Math.min(stage.height - it.h - 2, ny));
+        var next = hitAt(x, y);
+        if (!next || next === hit) break;
+        hit = next;
+      }
+      /* 위·아래로도 자리가 없으면 좌우로 비켜 본다 (겹침 0 유지) */
+      if (hit && hitAt(x, y)) {
+        var cands = [hit.x + hit.w + pad, hit.x - it.w - pad, it.ax - it.w / 2, 4, stage.width - it.w - 4];
+        for (var ci = 0; ci < cands.length; ci++) {
+          var cx = Math.max(4, Math.min(stage.width - it.w - 4, cands[ci]));
+          var cy = Math.max(2, Math.min(stage.height - it.h - 2, y));
+          if (!hitAt(cx, cy)) { x = cx; y = cy; hit = null; break; }
+        }
       }
       y = Math.max(2, Math.min(stage.height - it.h - 2, y));
       placed.push({ x: x, y: y, w: it.w, h: it.h, id: it.id });

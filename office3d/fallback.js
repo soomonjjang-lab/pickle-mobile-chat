@@ -10,8 +10,14 @@
 
   var STATUS = { run: '#31D07A', wait: '#FFB020', err: '#FF5A5F', done: '#4C8DFF', idle: '#6B7688' };
   var STATUS_T = { run: '작업중', wait: '대기', err: '오류', done: '완료', idle: '유휴' };
-  var RING_R = 3.15;
-  var RING_DEG = { '6': 0, '1': 120, '5': 60, '3': 180, '2': 240, '4': 300 };
+  var RING_DEG = { '1': 145.5, '2': 34.5, '3': 188.5, '4': 351.5, '5': 230.0, '6': 310.0 };
+  /* scene.js와 같은 부채꼴 배치 (앞 2 · 가운데 2 · 뒤 2) */
+  var RING_POS = { '1': [-3.05, 2.10], '2': [3.05, 2.10], '3': [-3.35, -0.50], '4': [3.35, -0.50], '5': [-2.10, -2.50], '6': [2.10, -2.50] };
+  function seatXZ(a) {
+    if (a.id === 'gpt') return { x: 0, z: 0, rad: 0 };
+    var p = RING_POS[a.id] || [0, 2.0];
+    return { x: p[0], z: p[1], rad: Math.atan2(p[1], p[0]) };
+  }
   var DEFAULT_AGENTS = [
     { id: '1', alias: '1번', dept: '본한방 관제실', color: '#4C8DFF' },
     { id: '2', alias: '2번', dept: '개발·자비스실', color: '#FF8A34' },
@@ -95,7 +101,7 @@
     var ctx = F.ctx, st = statusOf(a.id), col = a.color;
     var r = (F.scale || 40) / 40;
     var bob = Math.sin(now / 480 + (a.id.charCodeAt(0) || 3)) * 2 * r;
-    var w = 15 * r, h = 20 * r;
+    var w = 19 * r, h = 26 * r;
     /* 그림자 */
     ctx.globalAlpha = .16; ctx.fillStyle = '#7A5A3C';
     ctx.beginPath(); ctx.ellipse(sx, sy + 1, w * .8, w * .32, 0, 0, 6.3); ctx.fill();
@@ -140,9 +146,7 @@
 
   function drawDesk(a, now) {
     var ctx = F.ctx;
-    var deg = RING_DEG[a.id] !== undefined ? RING_DEG[a.id] : 0;
-    var rad = deg * Math.PI / 180;
-    var x = Math.cos(rad) * RING_R, z = Math.sin(rad) * RING_R;
+    var xz = seatXZ(a), x = xz.x, z = xz.z, rad = xz.rad;
     var rot = -rad + Math.PI / 2;
     var S = F.scale || 40;
     var st = statusOf(a.id), col = STATUS[st] || STATUS.idle;
@@ -224,12 +228,12 @@
 
     var S = F.scale || 40;
     /* 바닥 */
-    var fl = [proj(-5.6, 0, -4.7), proj(5.6, 0, -4.7), proj(5.6, 0, 4.7), proj(-5.6, 0, 4.7)];
+    var fl = [proj(-6.4, 0, -4.8), proj(6.4, 0, -4.8), proj(6.4, 0, 16), proj(-6.4, 0, 16)];
     poly(fl, '#C79A6B', 'rgba(122,90,60,.25)');
     /* 마루 결 */
     ctx.save(); ctx.globalAlpha = .35; ctx.strokeStyle = '#A9764A'; ctx.lineWidth = 1;
-    for (var zz = -4.5; zz <= 4.5; zz += .62) {
-      var p1 = proj(-5.6, 0.01, zz), p2 = proj(5.6, 0.01, zz);
+    for (var zz = -4.6; zz <= 15.8; zz += .62) {
+      var p1 = proj(-6.4, 0.01, zz), p2 = proj(6.4, 0.01, zz);
       ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
     }
     ctx.restore();
@@ -241,22 +245,22 @@
     ctx.beginPath(); ctx.ellipse(rc.x, rc.y - 1, S * 1.9, S * 1.05, 0, 0, 6.3); ctx.fill();
 
     /* 벽(뒤·왼쪽) */
-    var wb = [proj(-5.7, 0, -4.7), proj(5.7, 0, -4.7), proj(5.7, 2.6, -4.7), proj(-5.7, 2.6, -4.7)];
+    var wb = [proj(-6.5, 0, -4.8), proj(6.5, 0, -4.8), proj(6.5, 2.9, -4.8), proj(-6.5, 2.9, -4.8)];
     poly(wb, '#FFF6E8', 'rgba(200,170,130,.4)');
-    var wl = [proj(-5.7, 0, -4.7), proj(-5.7, 0, 4.7), proj(-5.7, 2.6, 4.7), proj(-5.7, 2.6, -4.7)];
+    var wl = [proj(-6.5, 0, -4.8), proj(-6.5, 0, 5.4), proj(-6.5, 2.9, 5.4), proj(-6.5, 2.9, -4.8)];
     poly(wl, '#FBF0DF', 'rgba(200,170,130,.4)');
     /* 창문·액자 */
-    var win = [proj(-4.2, .9, -4.68), proj(-1.9, .9, -4.68), proj(-1.9, 2.2, -4.68), proj(-4.2, 2.2, -4.68)];
+    var win = [proj(-4.2, .9, -4.78), proj(-1.9, .9, -4.78), proj(-1.9, 2.2, -4.78), proj(-4.2, 2.2, -4.78)];
     poly(win, '#EAF6FF', 'rgba(200,170,130,.8)');
     [[0.3, 0.9, 1.2, 1.0, '#D8C7E8'], [1.9, 1.0, .8, .7, '#BFDCC6']].forEach(function (p) {
-      var f = [proj(p[0], p[1], -4.66), proj(p[0] + p[2], p[1], -4.66), proj(p[0] + p[2], p[1] + p[3], -4.66), proj(p[0], p[1] + p[3], -4.66)];
+      var f = [proj(p[0], p[1], -4.76), proj(p[0] + p[2], p[1], -4.76), proj(p[0] + p[2], p[1] + p[3], -4.76), proj(p[0], p[1] + p[3], -4.76)];
       poly(f, p[4], 'rgba(200,170,130,.85)');
     });
 
     /* 자리들 — 먼 것부터 */
     var order = F.agents.filter(function (a) { return a.id !== 'gpt'; }).map(function (a) {
-      var deg = RING_DEG[a.id] || 0, rad = deg * Math.PI / 180;
-      return { a: a, rz: proj(Math.cos(rad) * RING_R, 0, Math.sin(rad) * RING_R).rz };
+      var xz = seatXZ(a);
+      return { a: a, rz: proj(xz.x, 0, xz.z).rz };
     }).sort(function (p, q) { return p.rz - q.rz; });
     /* 중앙은 자리들 사이 깊이에 */
     var center = agentOf('gpt');
@@ -288,9 +292,9 @@
     F.cv.style.width = F.w + 'px';
     F.cv.style.height = F.h + 'px';
     F.ctx.setTransform(F.dpr, 0, 0, F.dpr, 0, 0);
-    F.scale = Math.min(F.w / 11.4, F.h / 8.0);
+    F.scale = Math.min(F.w / 10.9, F.h / 7.4);
     F.cx = F.w / 2;
-    F.cy = F.h * 0.63;
+    F.cy = F.h * 0.50;
   }
 
   var api = {
@@ -347,10 +351,8 @@
       var r = F.cv.getBoundingClientRect();
       var px = cx - r.left, py = cy - r.top, best = null, bd = 1e9;
       F.agents.forEach(function (a) {
-        var deg = RING_DEG[a.id] || 0, rad = deg * Math.PI / 180;
-        var x = a.id === 'gpt' ? 0 : Math.cos(rad) * RING_R;
-        var z = a.id === 'gpt' ? 0 : Math.sin(rad) * RING_R;
-        var p = proj(a.id === 'gpt' ? x : x + Math.cos(rad) * 0.6, 0.4, a.id === 'gpt' ? z : z + Math.sin(rad) * 0.6);
+        var xz = seatXZ(a);
+        var p = proj(a.id === 'gpt' ? 0 : xz.x - Math.cos(xz.rad) * 0.6, 0.4, a.id === 'gpt' ? 0 : xz.z - Math.sin(xz.rad) * 0.6);
         var d = Math.hypot(p.x - px, p.y - py);
         var lim = (F.scale || 40) * (a.id === 'gpt' ? 1.5 : 0.95);
         if (d < lim && d < bd) { bd = d; best = a.id; }
@@ -360,11 +362,10 @@
     labelPositions: function () {
       var out = [];
       F.agents.forEach(function (a) {
-        var deg = RING_DEG[a.id] || 0, rad = deg * Math.PI / 180;
-        var p;
+        var p, xz = seatXZ(a);
         if (a.id === 'gpt') p = proj(0, 2.2, 0.3);
-        else p = proj(Math.cos(rad) * RING_R + Math.cos(rad) * 0.62, 1.25, Math.sin(rad) * RING_R + Math.sin(rad) * 0.62);
-        out.push({ id: a.id, x: p.x, y: p.y, z: p.rz });
+        else p = proj(xz.x - Math.cos(xz.rad) * 0.62, 1.25, xz.z - Math.sin(xz.rad) * 0.62);
+        out.push({ id: a.id, x: p.x, y: p.y });
       });
       return out;
     },

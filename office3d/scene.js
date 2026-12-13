@@ -22,9 +22,20 @@
   var STATUS = { run: '#31D07A', wait: '#FFB020', err: '#FF5A5F', done: '#4C8DFF', idle: '#6B7688' };
   var STATUS_T = { run: '작업중', wait: '대기', err: '오류', done: '완료', idle: '유휴' };
 
-  /* 방사형 자리 — 중앙 탑똘마니 단상을 6개 책상이 둘러싼다 */
-  var RING_R = 2.95;
-  var RING_DEG = { '6': 0, '1': 120, '5': 60, '3': 180, '2': 240, '4': 300 };
+  /* 자리 배치 — 중앙 단상을 가운데 두고 6개 책상이 넓은 부채꼴(앞 2 · 중간 2 · 뒤 2)로
+     펼쳐진다. 앞 가운데는 비워 두어 카메라가 단상을 바로 본다. */
+  var RING_POS = {
+    '1': [-3.05, 2.10], '2': [3.05, 2.10],     /* 앞줄(카메라 쪽) */
+    '3': [-3.35, -0.50], '4': [3.35, -0.50],   /* 가운데 줄 */
+    '5': [-2.10, -2.50], '6': [2.10, -2.50]    /* 뒤줄 */
+  };
+  var RING_DEG = { '1': 145.5, '2': 34.5, '3': 188.5, '4': 351.5, '5': 230.0, '6': 310.0 };
+  var DESK_SCALE = 1.16;        /* 책상·모니터·의자·캐릭터를 통째로 키운다 */
+  var PICKLE_SCALE = 1.32;      /* 그 위에 캐릭터를 한 번 더 */
+  var PODIUM_SCALE = 1.12;      /* 중앙 단상은 조금만 — 그래도 가장 눈에 띄게 */
+  var ROOM_W = 14.6;
+  var ROOM_Z0 = -4.9, ROOM_Z1 = 7.8;          /* 마루 앞뒤 끝 — 앞마당 넓게 */
+  var ROOM_D = ROOM_Z1 - ROOM_Z0, ROOM_ZC = (ROOM_Z0 + ROOM_Z1) / 2;
   var DEFAULT_AGENTS = [
     { id: '1', alias: '1번', dept: '본한방 관제실', color: '#4C8DFF' },
     { id: '2', alias: '2번', dept: '개발·자비스실', color: '#FF8A34' },
@@ -65,7 +76,7 @@
     agents: [], seats: {}, gpt: null,
     onLabels: null, onPick: null,
     state: null, focusId: null,
-    cam: { yaw: 0.12, pitch: 0.76, dist: 11.9, tyaw: 0.12, tpitch: 0.76, tdist: 11.9, target: null },
+    cam: { yaw: 0.02, pitch: 0.70, dist: 13.0, tyaw: 0.02, tpitch: 0.70, tdist: 13.0, target: null },
     drift: true, motes: null, billboard: null, bbTex: null, bbCanvas: null, bbCtx: null,
     rings: [], pickables: [], disposed: false, lowFrame: 0, labelTick: 0,
     lastStateSig: '', pulse: 0, hintDone: false, reduced: false
@@ -131,51 +142,56 @@
     var g = new THREE.Group();
 
     /* 바닥 원목 마루 */
-    var base = box(11.8, 0.26, 9.8, C.floorB, { noShadow: true });
-    base.position.y = -0.14; base.receiveShadow = true; g.add(base);
+    var base = box(ROOM_W, 0.26, ROOM_D + 0.2, C.floorB, { noShadow: true });
+    base.position.set(0, -0.14, ROOM_ZC); base.receiveShadow = true; g.add(base);
 
-    var plankD = 0.60, n = 16, tones = [C.floorA, C.floorC, C.floorB];
+    var plankD = 0.60, n = Math.round(ROOM_D / plankD), tones = [C.floorA, C.floorC, C.floorB];
     for (var i = 0; i < n; i++) {
-      var z = -4.75 + i * plankD + plankD / 2;
-      var p = box(11.7, 0.06, plankD - 0.012, tones[i % 3], { rough: 0.92, noShadow: true });
+      var z = ROOM_Z0 + 0.15 + i * plankD + plankD / 2;
+      var p = box(ROOM_W - 0.1, 0.06, plankD - 0.012, tones[i % 3], { rough: 0.92, noShadow: true });
       p.position.set(0, 0.01, z);
       p.receiveShadow = true;
       g.add(p);
       /* 나뭇결 — 가는 홈 */
-      var seam = box(11.7, 0.012, 0.012, C.seam, { rough: 1, noShadow: true });
+      var seam = box(ROOM_W - 0.1, 0.012, 0.012, C.seam, { rough: 1, noShadow: true });
       seam.position.set(0, 0.045, z + plankD / 2 - 0.006);
       g.add(seam);
     }
     /* 마루 널 이음(세로) */
-    for (var j = 0; j < 7; j++) {
-      var x = -5.2 + j * 1.72 + 0.5;
+    for (var j = 0; j < 8; j++) {
+      var x = -6.65 + j * 1.95;
       for (var k = 0; k < n; k++) {
         if ((j + k) % 3 !== 0) continue;
         var cut = box(0.012, 0.012, 0.34, C.seam, { rough: 1, noShadow: true });
-        cut.position.set(x, 0.046, -4.75 + k * 0.60 + 0.3);
+        cut.position.set(x, 0.046, ROOM_Z0 + 0.15 + k * 0.60 + 0.3);
         g.add(cut);
       }
     }
 
     /* 벽 — 뒤(z-)과 왼쪽(x-) 두 면만 (미니어처 하우스 시점) */
-    var wallBack = box(11.8, 3.4, 0.22, C.wall, { rough: 0.95 });
-    wallBack.position.set(0, 1.7, -4.9); g.add(wallBack);
-    var wallLeft = box(0.22, 3.4, 9.8, C.wall, { rough: 0.95 });
-    wallLeft.position.set(-5.9, 1.7, 0); g.add(wallLeft);
+    var wallBack = box(ROOM_W, 4.15, 0.22, C.wall, { rough: 0.95 });
+    wallBack.position.set(0, 2.075, -4.9); g.add(wallBack);
+    var wallLeft = box(0.22, 4.15, ROOM_D, C.wall, { rough: 0.95 });
+    wallLeft.position.set(-ROOM_W / 2 + 0.1, 2.075, ROOM_ZC); g.add(wallLeft);
+    /* 천장목 몰딩 */
+    var railTop = box(ROOM_W, 0.12, 0.26, C.trim, { rough: 0.9 });
+    railTop.position.set(0, 3.92, -4.78); g.add(railTop);
+    var railTopL = box(0.26, 0.12, ROOM_D, C.trim, { rough: 0.9 });
+    railTopL.position.set(-ROOM_W / 2 + 0.24, 3.92, ROOM_ZC); g.add(railTopL);
     /* 하단 우드 패널(웨인스코트) */
-    var wb = box(11.8, 0.92, 0.06, C.wallLow, { rough: 0.9 });
+    var wb = box(ROOM_W, 0.92, 0.06, C.wallLow, { rough: 0.9 });
     wb.position.set(0, 0.46, -4.78); g.add(wb);
-    var wl = box(0.06, 0.92, 9.8, C.wallLow, { rough: 0.9 });
-    wl.position.set(-5.78, 0.46, 0); g.add(wl);
+    var wl = box(0.06, 0.92, ROOM_D, C.wallLow, { rough: 0.9 });
+    wl.position.set(-ROOM_W / 2 + 0.22, 0.46, ROOM_ZC); g.add(wl);
     /* 걸레받이 */
-    var s1 = box(11.8, 0.1, 0.1, C.trim, { rough: 0.95 });
+    var s1 = box(ROOM_W, 0.1, 0.1, C.trim, { rough: 0.95 });
     s1.position.set(0, 0.05, -4.75); g.add(s1);
-    var s2 = box(0.1, 0.1, 9.8, C.trim, { rough: 0.95 });
-    s2.position.set(-5.75, 0.05, 0); g.add(s2);
+    var s2 = box(0.1, 0.1, ROOM_D, C.trim, { rough: 0.95 });
+    s2.position.set(-ROOM_W / 2 + 0.25, 0.05, ROOM_ZC); g.add(s2);
     /* 패널 몰딩 */
-    for (var m = 0; m < 6; m++) {
+    for (var m = 0; m < 8; m++) {
       var fr = box(1.55, 0.62, 0.03, C.cream2, { rough: 0.9 });
-      fr.position.set(-4.6 + m * 1.85, 0.5, -4.75); g.add(fr);
+      fr.position.set(-6.3 + m * 1.80, 0.5, -4.75); g.add(fr);
     }
 
     /* 창문 (뒤 벽 왼쪽) — 따뜻한 빛 */
@@ -224,43 +240,41 @@
     });
 
     /* 선반 + 책 */
-    var sh = box(1.9, 0.07, 0.34, C.deskTop); sh.position.set(4.6, 1.55, -4.62); g.add(sh);
+    var sh = box(1.9, 0.07, 0.34, C.deskTop); sh.position.set(6.15, 1.55, -4.62); g.add(sh);
     var books = [C.pink, C.mint, C.sky, C.butter, C.lilac, C.leaf2, C.pink];
     for (var b = 0; b < 7; b++) {
       var bk = box(0.11, 0.34 + (b % 3) * 0.03, 0.24, books[b], { rough: 0.9 });
-      bk.position.set(3.78 + b * 0.13, 1.76, -4.62);
+      bk.position.set(5.33 + b * 0.13, 1.76, -4.62);
       bk.rotation.z = (b === 2 || b === 5) ? 0.16 : 0;
       g.add(bk);
     }
-    /* 화분 두 개 (뒤 벽) */
-    g.add(makePlant(5.3, 0, -4.3, 1.25, C.pot));
-    g.add(makePlant(-5.1, 0, -3.6, 1.05, 0xB98363));
+    /* 화분 (뒤 벽 모서리) */
+    g.add(makePlant(6.6, 0, -4.25, 1.3, C.pot));
+    g.add(makePlant(-6.55, 0, -4.2, 1.25, 0xB98363));
+    g.add(makePlant(-6.9, 0, 0.6, 1.05, C.pot));
 
     /* 가운데 러그 */
-    var rug = cyl(2.35, 2.35, 0.035, C.pink, 40, { rough: 1, noShadow: true });
+    var rug = cyl(2.55, 2.55, 0.035, C.pink, 40, { rough: 1, noShadow: true });
     rug.position.y = 0.055; rug.receiveShadow = true; g.add(rug);
-    var rug2 = cyl(1.95, 1.95, 0.04, 0xF8DCD0, 40, { rough: 1, noShadow: true });
+    var rug2 = cyl(2.15, 2.15, 0.04, 0xF8DCD0, 40, { rough: 1, noShadow: true });
     rug2.position.y = 0.062; g.add(rug2);
-    var rug3 = new THREE.Mesh(new THREE.TorusGeometry(2.16, 0.03, 6, 44),
+    var rug3 = new THREE.Mesh(new THREE.TorusGeometry(2.36, 0.03, 6, 44),
       new THREE.MeshStandardMaterial({ color: C3(0xE8B7A6), roughness: 1 }));
     rug3.rotation.x = Math.PI / 2; rug3.position.y = 0.075; g.add(rug3);
 
     g.add(buildProps());
 
-    /* 책상 사이 낮은 파티션 (아기자기) */
-    for (var d2 = 0; d2 < 6; d2++) {
-      if (d2 % 2) continue;
-      var a = (d2 * 60 + 30) * Math.PI / 180;
-      var px = Math.cos(a) * (RING_R + 1.28), pz = Math.sin(a) * (RING_R + 1.28);
-      var pl = box(1.1, 0.62, 0.10, C.mint, { rough: 0.95 });
-      pl.position.set(px, 0.36, pz);
-      pl.rotation.y = -a + Math.PI / 2;
+    /* 책상 사이 낮은 파티션 — 양쪽 끝에 두 개 */
+    [-1, 1].forEach(function (sx) {
+      var pl = box(1.2, 0.62, 0.10, C.mint, { rough: 0.95 });
+      pl.position.set(sx * 5.45, 0.36, 0.95);
+      pl.rotation.y = sx * 0.42;
       g.add(pl);
-      var plTop = box(1.16, 0.07, 0.16, C.leaf2, { rough: 0.9 });
-      plTop.position.set(px, 0.70, pz);
-      plTop.rotation.y = -a + Math.PI / 2;
+      var plTop = box(1.26, 0.07, 0.16, C.leaf2, { rough: 0.9 });
+      plTop.position.set(sx * 5.45, 0.70, 0.95);
+      plTop.rotation.y = sx * 0.42;
       g.add(plTop);
-    }
+    });
     return g;
   }
 
@@ -271,9 +285,9 @@
 
     /* 뒤 벽 전구줄 */
     var bulbs = new THREE.Group();
-    for (var i = 0; i < 26; i++) {
-      var t = i / 25;
-      var x = -5.4 + t * 10.8;
+    for (var i = 0; i < 30; i++) {
+      var t = i / 29;
+      var x = -6.8 + t * 13.6;
       var sag = Math.sin(t * Math.PI) * 0.16;
       var bulb = sph(0.045, 0xFFF0C4, { seg: 8, segY: 6, emissive: 0xFFE3A0, ei: 1.2, noShadow: true });
       bulb.position.set(x, 2.92 - sag, -4.66);
@@ -296,11 +310,11 @@
     });
     var c1 = box(0.34, 0.30, 0.12, C.butter, { rough: 0.95 }); c1.position.set(-0.28, 0.52, -0.10); c1.rotation.z = 0.12; sofa.add(c1);
     var c2 = box(0.30, 0.26, 0.12, C.pink, { rough: 0.95 }); c2.position.set(0.22, 0.50, -0.10); c2.rotation.z = -0.14; sofa.add(c2);
-    sofa.position.set(-4.55, 0, 0.85);
+    sofa.position.set(-6.05, 0, -1.2);
     sofa.rotation.y = 1.55;
     g.add(sofa);
 
-    /* 낮은 탁자 + 머그 */
+    /* 낮은 탁자 + 머그 (소파 앞) */
     var table = new THREE.Group();
     var tt = cyl(0.52, 0.52, 0.06, C.deskTop, 24); tt.position.y = 0.42; table.add(tt);
     var tl = cyl(0.05, 0.05, 0.42, C.deskLeg, 8); tl.position.y = 0.21; table.add(tl);
@@ -308,7 +322,7 @@
     var m1 = cyl(0.05, 0.045, 0.09, C.pink, 12); m1.position.set(0.16, 0.49, 0.10); table.add(m1);
     var m2 = cyl(0.05, 0.045, 0.09, C.sky, 12); m2.position.set(-0.14, 0.49, -0.08); table.add(m2);
     var mag = box(0.24, 0.02, 0.16, C.cream2, { rough: 0.9 }); mag.position.set(-0.02, 0.47, 0.24); mag.rotation.y = 0.3; table.add(mag);
-    table.position.set(-3.25, 0, 1.95);
+    table.position.set(-5.05, 0, -1.1);
     g.add(table);
 
     /* 바닥 스탠드 (왼쪽) */
@@ -320,13 +334,60 @@
     fs.position.y = 1.72; fl.add(fs);
     var flt = new THREE.PointLight(0xFFDCA8, S.quality === 'low' ? 0 : 0.6, 4.5, 2);
     flt.position.set(0, 1.6, 0); fl.add(flt);
-    fl.position.set(-5.35, 0, -0.55);
+    fl.position.set(-6.85, 0, -0.35);
     g.add(fl);
 
-    /* 앞쪽 화분 */
-    g.add(makePlant(4.75, 0, 1.15, 1.15, C.pot));
-    g.add(makePlant(-2.05, 0, 4.25, 0.95, 0xC98A6B));
-    g.add(makePlant(2.05, 0, 4.35, 0.8, 0xB98363));
+    /* 앞마당 라운지 — 넓어진 마루 앞쪽을 채운다 */
+    var lrug = cyl(1.45, 1.45, 0.03, 0xDFC7A8, 40, { rough: 1, noShadow: true });
+    lrug.position.set(-0.4, 0.05, 4.15); lrug.receiveShadow = true; g.add(lrug);
+    var lrug2 = cyl(1.2, 1.2, 0.035, 0xEFDCC2, 40, { rough: 1, noShadow: true });
+    lrug2.position.set(-0.4, 0.056, 4.15); g.add(lrug2);
+
+    /* 둥근 다과 탁자 + 의자 2 */
+    var lounge = new THREE.Group();
+    var lt = cyl(0.78, 0.78, 0.07, C.deskTop, 28); lt.position.y = 0.47; lounge.add(lt);
+    var ltp = cyl(0.62, 0.62, 0.05, C.deskTop2, 28); ltp.position.y = 0.44; lounge.add(ltp);
+    var lst = cyl(0.06, 0.07, 0.44, C.deskLeg, 10); lst.position.y = 0.22; lounge.add(lst);
+    var lbf = cyl(0.30, 0.32, 0.04, C.deskLeg, 18); lbf.position.y = 0.03; lounge.add(lbf);
+    var lm1 = cyl(0.055, 0.05, 0.09, C.pink, 12); lm1.position.set(0.22, 0.55, 0.16); lounge.add(lm1);
+    var lm2 = cyl(0.055, 0.05, 0.09, C.mint, 12); lm2.position.set(-0.2, 0.55, -0.12); lounge.add(lm2);
+    var lpaper = box(0.3, 0.02, 0.22, 0xFFFDF6, { rough: 0.95 }); lpaper.position.set(0.02, 0.52, -0.28); lpaper.rotation.y = 0.3; lounge.add(lpaper);
+    lounge.position.set(-0.4, 0, 4.15);
+    g.add(lounge);
+
+    /* 낮은 원형 스툴 2 */
+    [[1.45, 3.75], [-2.15, 4.35]].forEach(function (sp) {
+      var st = new THREE.Group();
+      var sTop = cyl(0.30, 0.30, 0.10, C.butter, 20); sTop.position.y = 0.34; st.add(sTop);
+      var sLeg = cyl(0.05, 0.06, 0.30, C.deskLeg, 10); sLeg.position.y = 0.16; st.add(sLeg);
+      var sBase = cyl(0.19, 0.21, 0.03, C.deskLeg, 16); sBase.position.y = 0.02; st.add(sBase);
+      st.position.set(sp[0], 0, sp[1]);
+      g.add(st);
+    });
+
+    /* 앞 화분 */
+    g.add(makePlant(6.3, 0, 1.4, 1.15, C.pot));
+    g.add(makePlant(-3.15, 0, 5.55, 1.05, 0xC98A6B));
+    g.add(makePlant(2.85, 0, 5.65, 0.95, 0xB98363));
+    g.add(makePlant(6.0, 0, 4.9, 1.25, C.pot));
+
+    /* 앞 오른쪽 캐비닛 + 프린터 */
+    var cab = new THREE.Group();
+    var cbody = box(1.45, 0.86, 0.56, C.cream2, { rough: 0.88 });
+    cbody.position.y = 0.43; cab.add(cbody);
+    var ctop = box(1.55, 0.07, 0.64, C.deskTop2, { rough: 0.8 });
+    ctop.position.y = 0.89; cab.add(ctop);
+    [0.30, 0.58].forEach(function (yy) {
+      var dr = box(1.24, 0.02, 0.5, C.trim, { rough: 0.85, noShadow: true });
+      dr.position.set(0, yy, 0.04); cab.add(dr);
+    });
+    var ptr = box(0.62, 0.26, 0.46, C.sky, { rough: 0.6 });
+    ptr.position.set(-0.1, 1.06, 0.02); cab.add(ptr);
+    var slot = box(0.5, 0.03, 0.02, 0xDCEBF6, { rough: 0.5, noShadow: true });
+    slot.position.set(-0.1, 1.12, 0.25); cab.add(slot);
+    cab.position.set(4.75, 0, 5.05);
+    cab.rotation.y = -0.35;
+    g.add(cab);
 
     /* 벽 쪽 책장 */
     var shelf = new THREE.Group();
@@ -342,7 +403,7 @@
         shelf.add(bk);
       }
     }
-    shelf.position.set(-5.45, 0, -2.4);
+    shelf.position.set(-6.9, 0, -2.4);
     shelf.rotation.y = Math.PI / 2;
     g.add(shelf);
 
@@ -438,9 +499,11 @@
   /* ---------------- 책상 한 자리 ---------------- */
   function makeDesk(agent, deg) {
     var g = new THREE.Group();
-    var a = deg * Math.PI / 180;
-    g.position.set(Math.cos(a) * RING_R, 0, Math.sin(a) * RING_R);
-    g.rotation.y = Math.atan2(-Math.cos(a), -Math.sin(a));   /* 로컬 +z = 중앙 방향 */
+    var pos = RING_POS[agent.id] || [0, -RING_POS['1'][1]];
+    var px = pos[0], pz = pos[1];
+    g.position.set(px, 0, pz);
+    g.rotation.y = Math.atan2(-px, -pz);   /* 로컬 +z = 중앙 방향 */
+    g.scale.setScalar(DESK_SCALE);
 
     var accent = hexToInt(agent.color || '#C9B9A6');
     var HZ = -0.80;                       /* 앉는 쪽(바깥) */
@@ -555,11 +618,12 @@
     var foot = cyl(0.20, 0.22, 0.035, C.deskLeg, 14);
     foot.position.y = 0.035; chair.add(foot);
     chair.position.set(0, 0, HZ);
+    chair.scale.setScalar(1.15);
     g.add(chair);
 
     /* 피클 캐릭터 (의자에 앉아 중앙을 본다) */
-    var pk = makePickle(accent, { scale: 1.00 });
-    pk.position.set(0, 0.50, HZ);
+    var pk = makePickle(accent, { scale: PICKLE_SCALE });
+    pk.position.set(0, 0.54, HZ);
     pk.rotation.y = Math.PI - 0.30;      /* 바깥(카메라) 쪽으로 살짝 3/4 */
     g.add(pk);
 
@@ -690,6 +754,7 @@
 
     g.userData = { agent: agent, pickle: pk, accent: accent, halos: [] };
     g.traverse(function (o) { if (o.userData && o.userData.spin) g.userData.halos.push(o); });
+    g.scale.setScalar(PODIUM_SCALE);
     S.gpt = g;
     S.seats[agent.id] = g;
     return g;
@@ -772,9 +837,9 @@
     key.castShadow = S.quality !== 'low';
     key.shadow.mapSize.width = S.quality === 'low' ? 512 : 1024;
     key.shadow.mapSize.height = S.quality === 'low' ? 512 : 1024;
-    key.shadow.camera.left = -8; key.shadow.camera.right = 8;
-    key.shadow.camera.top = 8; key.shadow.camera.bottom = -8;
-    key.shadow.camera.near = 1; key.shadow.camera.far = 26;
+    key.shadow.camera.left = -9.5; key.shadow.camera.right = 9.5;
+    key.shadow.camera.top = 8.5; key.shadow.camera.bottom = -8.5;
+    key.shadow.camera.near = 1; key.shadow.camera.far = 30;
     key.shadow.bias = -0.0016;
     g.add(key);
 
@@ -797,9 +862,9 @@
     var geo = new THREE.BufferGeometry();
     var pos = new Float32Array(n * 3);
     for (var i = 0; i < n; i++) {
-      pos[i * 3] = (Math.random() - 0.5) * 10.5;
+      pos[i * 3] = (Math.random() - 0.5) * 13.0;
       pos[i * 3 + 1] = 0.3 + Math.random() * 3.0;
-      pos[i * 3 + 2] = (Math.random() - 0.5) * 8.5;
+      pos[i * 3 + 2] = (Math.random() - 0.5) * 11.5;
     }
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     var mat = new THREE.PointsMaterial({
@@ -818,7 +883,7 @@
     c.yaw += (c.tyaw - c.yaw) * k;
     c.pitch += (c.tpitch - c.pitch) * k;
     c.dist += (c.tdist - c.dist) * k;
-    var tx = 0, ty = 0.58, tz = 0.45;
+    var tx = 0, ty = 0.78, tz = 0.95;
     var cp = Math.cos(c.pitch), sp = Math.sin(c.pitch);
     S.camera.position.set(
       tx + Math.sin(c.yaw) * c.dist * cp,
@@ -829,23 +894,29 @@
   }
 
   /* ---------------- 이름표 위치 계산 ---------------- */
-  var _v = null, _wv = new THREE.Vector3();
+  var _v = null, _wv = new THREE.Vector3(), _fv = new THREE.Vector3();
   function projectSeat(seat) {
     if (!_v) _v = new THREE.Vector3();
 
     var a = seat.userData.agent;
     _v.setFromMatrixPosition(seat.matrixWorld);
-    if (a.id === 'gpt') { _v.y = 3.35; _v.z += 0.3; }
+    var fy = null;
+    if (a.id === 'gpt') { _v.y = 3.40 * PODIUM_SCALE; _v.z += 0.3; }
     else {
       /* 캐릭터 머리 위 */
       var p = seat.userData.pickle;
-      _v.set(p.position.x, 1.34, -1.16);       /* 머리 위 · 링 바깥쪽 */
+      _v.set(p.position.x, 1.56, -1.16);       /* 머리 위 · 링 바깥쪽 */
       seat.localToWorld(_v);
+      /* 발밑 — 앞자리 이름표를 캐릭터 아래에 두기 위해 */
+      _fv.set(0, 0.02, -1.16);
+      seat.localToWorld(_fv);
+      _fv.project(S.camera);
+      fy = (-_fv.y * 0.5 + 0.5) * S.h;
     }
     _v.project(S.camera);
     var x = (_v.x * 0.5 + 0.5) * S.w;
     var y = (-_v.y * 0.5 + 0.5) * S.h;
-    return { x: x, y: y, z: _v.z, id: a.id };
+    return { x: x, y: y, fy: fy, z: _v.z, id: a.id };
   }
 
   function emitLabels() {
@@ -1056,10 +1127,17 @@
     S.dpr = Math.min(S.quality === 'low' ? 1.5 : 2, global.devicePixelRatio || 1);
     S.renderer.setPixelRatio(S.dpr);
     S.renderer.setSize(S.w, S.h, false);
-    S.camera.aspect = S.w / S.h;
-    /* 세로로 긴 폰 화면에서는 조금 더 멀리서 */
     var aspect = S.w / S.h;
-    S.cam.tdist = Math.max(11.0, Math.min(15.0, 11.9 * Math.max(1, 1.05 / Math.max(aspect, 0.55))));
+    S.camera.aspect = aspect;
+    S.camera.fov = aspect > 1.15 ? 50 : 46;      /* 넓은 화면은 시야를 더 넓게 */
+    /* 화면 가로에 담을 방의 반폭(단위)을 기준으로 카메라 거리를 잠근다.
+       세로로 긴 폰에서는 조금 잘려도 책상이 크게 보이게, 넓은 화면에서는
+       방이 가로로 꽉 차게. */
+    var halfW = aspect > 1.15 ? 5.6 : 5.15;
+    var tv = Math.tan(S.camera.fov * Math.PI / 360);
+    var d = halfW / (tv * Math.max(aspect, 0.45));
+    /* 넓은 화면에서는 방 폭에 맞춰 카메라를 당겨 가로로 꽉 차게 */
+    S.cam.tdist = aspect > 1.7 ? Math.max(7.2, d) : Math.max(9.6, Math.min(17.2, d));
     S.camera.updateProjectionMatrix();
   }
 
@@ -1086,7 +1164,7 @@
       el.appendChild(S.canvas);
 
       S.scene = new THREE.Scene();
-      S.camera = new THREE.PerspectiveCamera(38, 1, 0.1, 80);
+      S.camera = new THREE.PerspectiveCamera(46, 1, 0.1, 90);
       S.scene.add(buildLights());
       S.root = buildRoom();
       S.scene.add(S.root);
@@ -1134,11 +1212,11 @@
     focus: function (id) {
       S.focusId = id;
       var deg = RING_DEG[id];
-      if (id === 'gpt') { S.cam.tyaw = 0; S.cam.tdist = 11.4; }
+      if (id === 'gpt') { S.cam.tyaw = 0; S.cam.tdist = 12.6; }
       else if (deg !== undefined) {
         /* 그 자리가 카메라 쪽(화면 아래)으로 오도록 카메라를 돌린다 */
         S.cam.tyaw = Math.PI / 2 - (deg * Math.PI / 180);
-        S.cam.tdist = 10.6;
+        S.cam.tdist = 11.6;
       }
       S.drift = false;
       setTimeout(function () { S.drift = true; }, 7000);
