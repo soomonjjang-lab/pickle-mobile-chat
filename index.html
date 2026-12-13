@@ -38,7 +38,8 @@
     display:flex; align-items:center; gap:8px; padding-left:12px; padding-right:6px;
     min-height:52px; position:relative; z-index:5;
   }
-  header h1{font-size:17px;font-weight:800;margin:0;letter-spacing:-.2px;white-space:nowrap}
+  header h1{font-size:17px;font-weight:800;margin:0;letter-spacing:-.2px;white-space:nowrap;flex:0 0 auto}
+  header h1 small{margin-left:4px;vertical-align:1px;letter-spacing:0}
   #status{font-size:11px;font-weight:600;color:#5c5300;margin-left:2px;display:flex;align-items:center;gap:4px;overflow:hidden}
   #dot{width:7px;height:7px;border-radius:50%;background:#8a8a8a;flex:0 0 auto}
   #dot.on{background:#1E7E34}
@@ -202,15 +203,23 @@
   .dash-bar{width:100%;display:flex;align-items:center;gap:7px;border:0;background:transparent;
     padding:6px 10px;min-height:38px;font-family:inherit;cursor:pointer;text-align:left}
   .dash-bar:active{background:#F7F8FA}
-  #todoChip{flex:0 0 auto;display:inline-flex;align-items:center;font-size:12.5px;font-weight:800;color:#111;
-    background:#F1F3F5;border-radius:99px;padding:4px 10px;white-space:nowrap}
-  #todoChip.hot{background:#FDECEA;color:#B3261E}
-  #teamDots{flex:1 1 auto;display:flex;align-items:center;gap:5px;min-width:0;overflow:hidden;justify-content:flex-end}
-  .dotchip{display:inline-flex;align-items:center;gap:3px;font-size:10.5px;font-weight:800;color:#5F6368;white-space:nowrap}
-  .dotchip i{width:8px;height:8px;border-radius:50%;background:#B0B5BB;display:inline-block;flex:0 0 auto}
-  .dotchip.none{color:#9AA0A6}
+  /* v28-2: 맨 위 한 줄 요약 — `하는 중 N건 · 성현 님 결정 대기 M건 · 최근 완료 K건`
+     결정 대기만 알약 모양으로 색·굵기를 올려 가장 먼저 눈에 들어오게 한다. */
+  #sumLine{flex:1 1 auto;display:flex;align-items:center;gap:4px;min-width:0;white-space:nowrap;
+    overflow:hidden;font-size:11.5px;font-weight:700;color:#5F6368;letter-spacing:-.2px}
+  #sumLine b{font-weight:900;color:#202124;font-variant-numeric:tabular-nums}
+  #sumLine .sl-sep{flex:0 0 auto;color:#C3C8CE;font-weight:700}
+  #sumLine .sl-run,#sumLine .sl-done{flex:0 0 auto}
+  #sumLine .sl-decide{flex:0 0 auto;display:inline-flex;align-items:center;gap:2px;background:#FDECEA;color:#B3261E;
+    border:0;font-family:inherit;border-radius:99px;padding:3px 8px;font-weight:900;cursor:pointer}
+  .dash-tgl{flex:0 0 auto;border:0;background:transparent;color:#80868B;font-size:11px;line-height:1;
+    width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;font-family:inherit}
+  .dash-tgl:active{background:#F1F3F5}
+  #sumLine .sl-decide b{color:#8C1D18;font-size:13px;line-height:1}
+  #sumLine.unknown{opacity:.72}
+  #sumNeed{cursor:pointer}
   #dashCaret{flex:0 0 auto;font-size:11px;color:#80868B;width:14px;text-align:center}
-  #dashPanel{border-top:1px solid #F1F2F4;padding:2px 10px 10px;max-height:min(40vh,340px);overflow-y:auto;-webkit-overflow-scrolling:touch}
+  #dashPanel{border-top:1px solid #F1F2F4;padding:2px 10px 10px;max-height:min(56vh,480px);overflow-y:auto;-webkit-overflow-scrolling:touch}
   .dash-h{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:800;color:#111;margin:9px 0 6px}
   .dash-h .cnt{font-size:11px;font-weight:800;color:#B3261E;background:#FDECEA;border-radius:99px;padding:1px 7px}
   .dash-h .meta{margin-left:auto;font-size:10.5px;font-weight:600;color:#8A9199;text-align:right;line-height:1.35}
@@ -230,20 +239,51 @@
   .todo-where{font-size:11.5px;color:#3C4043;line-height:1.45;margin-top:3px;word-break:break-word}
   .todo-where b{color:#8A9199;font-weight:700;margin-right:4px}
   .todo-link{display:inline-block;margin-top:4px;font-size:11px;font-weight:700;color:#0B57D0;text-decoration:none}
-  .tcard{border:1px solid #E9EDF1;border-radius:10px;padding:7px 9px;margin-bottom:6px;background:#fff}
+  /* v28-2: 할 일 확인 완료 버튼 · 확인 완료(되돌리기) 줄 */
+  .todo-acts{display:flex;align-items:center;gap:6px;margin-top:0;margin-left:auto;flex:0 0 auto}
+  .todo-top .tdue{margin-left:auto}
+  .todo-top .tdue + .todo-acts{margin-left:6px}
+  .todo-donebtn{flex:0 0 auto;border:1px solid #CFE6D2;background:#E8F5E9;color:#1E7E34;border-radius:8px;
+    padding:4px 9px;font-size:11.5px;font-weight:800;font-family:inherit;cursor:pointer;white-space:nowrap}
+  .todo-donebtn:active{background:#D7EEDB}
+  .todo-donebtn:disabled{opacity:.6;cursor:default}
+  .done-wrap{border-top:1px dashed #E3E7EC;margin-top:2px;padding-top:2px}
+  .done-toggle{width:100%;display:flex;align-items:center;gap:5px;border:0;background:transparent;
+    padding:6px 2px;font-family:inherit;font-size:11.5px;font-weight:700;color:#5F6368;cursor:pointer;text-align:left}
+  .done-toggle .num{font-weight:800;color:#1E7E34}
+  .done-toggle .caret{margin-left:auto;font-size:10px;color:#80868B}
+  .done-item{display:flex;align-items:center;gap:6px;padding:5px 2px;border-bottom:1px solid #F1F2F4}
+  .done-item:last-child{border-bottom:0}
+  .done-title{flex:1 1 auto;min-width:0;font-size:11.5px;line-height:1.4;color:#8A9199;text-decoration:line-through;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .done-undobtn{flex:0 0 auto;border:1px solid #E3E6EA;background:#F1F3F5;color:#3C4043;border-radius:99px;
+    padding:3px 9px;font-size:11px;font-weight:800;font-family:inherit;cursor:pointer}
+  .done-undobtn:disabled{opacity:.6;cursor:default}
+  /* v28-2: 담당자 카드 — 하는 중/했음/할 것 세 줄 고정, 누르면 상세 펼침.
+     좁은 화면은 1열 컴팩트 카드, 넓은 화면은 2~3열 그리드. */
+  #teamList.team{display:grid;grid-template-columns:1fr;gap:6px;align-items:start}
+  .tcard{border:1px solid #E9EDF1;border-radius:10px;padding:7px 9px;margin-bottom:0;background:#fff;
+    cursor:pointer;-webkit-user-select:none;user-select:none}
+  .tcard:active{background:#FAFBFC}
   .tcard .top{display:flex;align-items:center;gap:5px;min-width:0}
   .tcard .top i{width:8px;height:8px;border-radius:50%;flex:0 0 auto}
   .tcard .nm{font-size:12.5px;font-weight:800;color:#111;white-space:nowrap}
   .tcard .stt{font-size:10.5px;font-weight:800;white-space:nowrap}
   .tcard .inf{margin-left:auto;font-size:10.5px;font-weight:700;color:#8A9199;white-space:nowrap}
-  .tcard .inf.stale{color:#B26A00}
+  .tcard .inf.stale{color:#B0B5BB;font-weight:600}
+  .tcard .caret{flex:0 0 auto;font-size:9.5px;color:#B0B5BB;margin-left:2px}
   .tcard .ln{display:flex;gap:5px;margin-top:3px;font-size:11.5px;line-height:1.45;color:#3C4043;min-width:0}
-  .tcard .ln>b{flex:0 0 auto;width:30px;font-size:10px;font-weight:800;color:#9AA0A6;padding-top:1px}
+  .tcard .ln>b{flex:0 0 auto;width:38px;font-size:10px;font-weight:800;color:#9AA0A6;padding-top:1px}
   .tcard .ln>span{min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
   .tcard .ln.muted span{color:#B0B5BB}
-  .tcard .ln.dn>span{-webkit-line-clamp:1}
+  .tcard .ln.dn>span{-webkit-line-clamp:2}
   .tcard .ln.errln span{color:#C5221F}
   .tcard .ln a{color:#0B57D0;text-decoration:none}
+  .tdetail{border-top:1px dashed #E3E7EC;margin-top:6px;padding-top:5px;font-size:11px;line-height:1.5;color:#3C4043}
+  .tdetail .dl{display:flex;gap:5px;margin-top:2px}
+  .tdetail .dl>b{flex:0 0 auto;width:54px;font-size:10px;font-weight:800;color:#9AA0A6;padding-top:1px}
+  .tdetail .dl>span{min-width:0;word-break:break-word}
+  .tdetail a{color:#0B57D0;text-decoration:none;font-weight:700}
 
   #filters{flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:5px 8px;background:#fff;
     border-bottom:1px solid var(--line);position:relative;z-index:3;overflow-x:auto;scrollbar-width:none}
@@ -254,10 +294,15 @@
   .fchip .num{opacity:.8;margin-left:3px}
   #filters .sp{margin-left:auto}
 
-  /* 넓은 화면: 담당자 카드를 2열로 */
-  @media (min-width:720px){
-    .team{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-items:start}
-    #dashPanel{max-height:min(52vh,460px)}
+  /* 넓은 화면: 담당자 카드 2열 → 아주 넓으면 3열, 할 일도 2열 */
+  @media (min-width:520px){
+    #teamList.team{grid-template-columns:repeat(2,minmax(0,1fr))}
+    #dashPanel{max-height:min(58vh,520px)}
+  }
+  @media (min-width:1000px){
+    #teamList.team{grid-template-columns:repeat(3,minmax(0,1fr))}
+    #dashPanel{max-height:min(72vh,660px)}
+    #todoList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-items:start}
   }
 
   .bubble.ackrow{padding:6px 8px 6px 10px;font-size:12.5px;background:#F6F7F9;border:1px dashed #E1E5EA;color:#5F6368}
@@ -291,17 +336,27 @@
     #tabs .bdg{box-shadow:0 0 0 2px #1C1F23}
     #dash{background:#1C1F23;border-color:var(--line)}
     .dash-bar:active{background:#24272B}
-    #todoChip{background:#2A2E33;color:#F1F3F4}
-    #todoChip.hot{background:#3B1D1B;color:#FF8A80}
+    #sumLine{color:#C7CBD1}
+    #sumLine b{color:#F1F3F4}
+    #sumLine .sl-decide{background:#3B1D1B;color:#FF8A80}
+    #sumLine .sl-decide b{color:#FFB4AB}
     #dashPanel{border-color:#2A2E33}
     .dash-h{color:#F1F3F4}
     .dash-note{color:#9AA0A6}
     .todo-card{background:#24272B;border-color:#33373D;border-left-color:#FF6659}
     .todo-title{color:#F1F3F4}
     .todo-where{color:#C7CBD1}
+    .todo-donebtn{background:#1E3A24;border-color:#2E5A36;color:#9BE3A8}
+    .done-wrap{border-color:#2E3237}
+    .done-toggle{color:#C7CBD1}
+    .done-item{border-color:#2A2E33}
+    .done-title{color:#9AA0A6}
+    .done-undobtn{background:#2A2E33;border-color:#34383D;color:#E8EAED}
     .tcard{background:#24272B;border-color:#33373D}
+    .tcard:active{background:#282C31}
     .tcard .nm{color:#F1F3F4}
     .tcard .ln{color:#C7CBD1}
+    .tdetail{border-color:#33373D;color:#C7CBD1}
     #filters{background:#1C1F23;border-color:var(--line)}
     .fchip{background:#2A2E33;color:#C7CBD1;border-color:#34383D}
     .fchip.on{background:var(--yellow);color:#111;border-color:var(--yellow)}
@@ -315,7 +370,7 @@
 <body>
 <div id="app">
   <header>
-    <h1>💬 똘마니 소통창 <small style="font-size:10px;font-weight:500;color:#80868b;">v28-1</small></h1>
+    <h1>💬 똘마니 소통창 <small style="font-size:10px;font-weight:500;color:#80868b;">v28-2</small></h1>
     <div id="status"><i id="dot"></i><span id="statusText">연결 대기</span></div>
     <div class="hbtns">
       <button class="ibtn" id="refreshBtn" aria-label="새로고침"><span>⟳</span></button>
@@ -323,18 +378,30 @@
     </div>
   </header>
 
-  <!-- v28: 맨 위 한 줄 현황 — 누르면 할 일·담당자 패널이 펼쳐집니다 -->
+  <!-- v28-2: 맨 위 한 줄 요약 — 누르면 할 일·담당자 패널이 접히고 펼쳐집니다 -->
   <section id="dash" aria-label="팀 현황">
-    <button type="button" class="dash-bar" id="dashToggle" aria-expanded="false" aria-controls="dashPanel">
-      <span id="todoChip" title="성현 님 지금 하실 일">📌 할 일 —</span>
-      <span id="teamDots"></span>
-      <span id="dashCaret">▾</span>
-    </button>
+  <div class="dash-bar" id="dashBar">
+    <span id="sumLine">
+      <span class="sl-run">하는 중 <b id="sumRunN">—</b>건</span>
+      <span class="sl-sep">·</span>
+      <button type="button" class="sl-decide" id="sumNeed" aria-label="성현 님 결정 대기 — 눌러서 할 일 보기">성현 님 결정 대기 <b id="sumNeedN">—</b>건</button>
+      <span class="sl-sep">·</span>
+      <span class="sl-done">최근 완료 <b id="sumDoneN">—</b>건</span>
+    </span>
+    <button type="button" class="dash-tgl" id="dashToggle" aria-expanded="true" aria-controls="dashPanel" aria-label="팀 현황 접기·펼치기"><span id="dashCaret">▴</span></button>
+  </div>
     <div id="dashPanel" hidden>
       <div class="dash-h">📌 성현 님 지금 하실 일 <span class="cnt" id="todoN">—</span>
         <span class="meta" id="todoMeta"></span>
       </div>
       <div id="todoList"></div>
+      <!-- v28-2: 확인 완료로 내린 건 — 접힌 줄에서 되돌리기 -->
+      <div class="done-wrap" id="doneWrap" hidden>
+        <button type="button" class="done-toggle" id="doneToggle" aria-expanded="false" aria-controls="doneList">
+          ✓ 확인 완료 <span class="num" id="doneN">0</span>건 · 되돌리기 <span class="caret" id="doneCaret">▾</span>
+        </button>
+        <div id="doneList" hidden></div>
+      </div>
       <div class="dash-h">📋 담당자별 현황
         <span class="meta" id="boardMeta"></span>
       </div>
@@ -508,6 +575,31 @@
          그래서 `작성 HH:MM · N분 전`과 20분 `갱신 없음` 배너가 빠졌다.
        · `built_short`를 먼저 쓰고, 시간 파서는 `YYYY-MM-DD HH:MM(:SS)`(ISO T·
          소수초·+09:00 오프셋 포함)와 `MM-DD HH:MM` 둘 다 읽는다.
+     v28-2 (2026-12-13): 할 일 `[✓ 확인 완료]`·되돌리기 (성현 님 통화 지적 #7674332291)
+       · 할 일 카드에 `[✓ 확인 완료]` — 누르면 카운터(`📌 할 일 N건`)와 목록에서 즉시
+         빠지고, Issue #2 에 `[PC] 확인 완료: {title}` + `[NEED-DONE] {id}` 를 올린다.
+         전송이 실패하면 기기 기록을 되돌리고(롤백) 알린다.
+       · 새로고침·다른 기기: Issue #2 댓글의 `[NEED-DONE] {id}` / `[NEED-REOPEN] {id}`
+         중 마지막 사건을 읽어, 상태판(Issue #3)이 다음 5분 주기에 갱신되기 전에도
+         같은 id 를 자동으로 뺀다. 이 기기에서는 localStorage
+         `pickle_chat_done_todos_v1`(누른 시각 보관)로 API 캐시 지연과 무관하게 즉시 반영한다.
+       · 상태판 built 보다 먼저 올라온 사건, 상태판이 이미 내린 건은 숨김 판단에서 뺀다
+         (id·제목 재사용 때 잘못 숨기지 않도록).
+       · 할 일 패널 아래 `✓ 확인 완료 N건 · 되돌리기` 접이줄 — 펼치면 최근 건마다
+         `[되돌리기]` 로 `[PC] 확인 취소: {title}` + `[NEED-REOPEN] {id}` 를 올리고
+         즉시 목록에 복구한다.
+       · 맨 위 한 줄 요약 — `하는 중 N건 · 성현 님 결정 대기 M건 · 최근 완료 K건`.
+         결정 대기만 빨간 알약(색·굵기)으로 가장 눈에 띄게 두고, 390px 에서도
+         한 줄에 들어가도록 글자 크기를 자동으로 줄인다(실제로 넘칠 때만).
+         누르면 할 일 목록이 바로 펼쳐진다. 화면 글씨는 한국어만 쓴다.
+       · 담당자 카드 — 첫 화면부터 펼쳐짐(마지막에 접었으면 그 선택 유지).
+         카드마다 `하는 중`(30자 이내 한 줄)·`했음`(최근 1~2건, 시각 포함)·
+         `할 것` 세 줄을 고정하고, 누르면 담당·전문·기록·결정 필요·원문까지 펼친다.
+         좁은 화면 1열, 520px 부터 2열, 1000px 부터 3열 그리드.
+       · 상태 자동 갱신 — Issue #3 상태판(ETag 304)이 기본이고, Issue #2 의
+         `[하는중]`·`[했음]`·`[할것]` 한 줄 태그와 `<!-- PICKLE-BOARD v2 -->`
+         댓글을 읽어 상태판보다 새로울 때만 보강한다(오래된 보고로 되돌리지 않음).
+         20분 넘게 갱신이 없으면 `갱신 없음 · N분 전`을 흐리게 표시한다.
      ========================================================================= */
 
   var OWNER='soomonjjang-lab', REPO='pickle-pc-control', ISSUE=2;
@@ -527,8 +619,10 @@
   /* ---------- v28: 상단 현황(성현 님 할 일 · 담당자) ---------- */
   var BOARD_ISSUE=3;                                  // Issue #3 = 똘마니 오피스 상태판(PATCH 전용 댓글 1개)
   var BOARD_MARK='<!-- OFFICE3D-BOARD v1 -->';        // 3D 오피스(/office3d/)와 같은 표식
+  var BOARD_MARK_V2='<!-- PICKLE-BOARD v2 -->';       // v28-2: Issue #2 에 비서가 올리는 보강 상태판
   var BOARD_EVERY=2;                                  // 폴링 2번에 1번(≈18초) 상태판 확인 (304면 한도 0)
   var STALE_MIN=20;                                   // 마지막 보고가 이만큼 지났으면 `갱신 없음`
+  var RECENT_MIN=180;                                 // `최근 완료`로 세는 시간(3시간)
   var K_DASH='pickle_dash_open_v1';
   var AG_STATUS={
     run:{t:'작업중',c:'#1E7E34'}, wait:{t:'대기',c:'#B26A00'},
@@ -544,10 +638,228 @@
     {id:'6',alias:'6번',color:'#EC4899'},
     {id:'gpt',alias:'탑똘마니',color:'#FFD166'}
   ];
-  var board={state:null,built:null,team:[],todos:[],fetchedAt:0,result:'',err:null,busy:false};
-  var dashOpen=false;
-  try{ dashOpen=localStorage.getItem(K_DASH)==='1'; }catch(e){ dashOpen=false; }
+  var board={state:null,built:null,team:[],todos:[],fetchedAt:0,result:'',err:null,busy:false,v2ts:0};
+  /* v28-2: 첫 화면부터 담당자 카드가 보이도록 기본 펼침(접은 적이 있으면 그 선택을 따른다). */
+  var dashOpen=true;  try{ if(localStorage.getItem(K_DASH)==='0') dashOpen=false; }catch(e){ dashOpen=true; }
+  var teamOpen={};                                     // 담당자 카드 상세 펼침
+  var tagSig=null;                                     // [하는중]/[했음]/[할것] 보강 계산 서명
   var expandAll=false, expandedIds={}, collapsedIds={}, tasksOnly=false;
+
+  /* =========================================================================
+     v28-2: 할 일 확인 완료 · 되돌리기 (성현 님 지적 #7674332291 “확인 창을 누르면
+     없어져야 되는 거 아니야?”)
+     -------------------------------------------------------------------------
+     · [✓ 확인 완료] → 이 기기 localStorage 에 먼저 기록해 즉시 카운터·목록에서 빼고,
+       Issue #2 에 `[PC] 확인 완료: {title}` + `[NEED-DONE] {id}` 를 올린다.
+       실패하면 기록을 되돌리고(롤백) 알린다.
+     · 다른 기기·새로고침: Issue #2 댓글의 `[NEED-DONE] {id}` / `[NEED-REOPEN] {id}`
+       중 마지막 사건을 읽어 상태판(Issue #3)이 갱신되기 전에도 같이 뺀다.
+     · 상태판이 그 id 를 이미 내렸으면(built 이후) 그 사건은 반영된 것으로 보고 무시하며,
+       기기에 남은 기록도 정리한다 — 나중에 같은 id 가 다시 올라와도 숨기지 않는다.
+     ========================================================================= */
+  var K_DONE='pickle_chat_done_todos_v1';
+  var doneLocal={};          // id -> {id,title,at}  (확인 완료로 내린 건)
+  var doneState={ids:{},titles:{}};   // 화면에 적용할 유효 집합(이 기기 + 다른 기기)
+  var doneBusy={};           // id -> true (전송 중 — 중복 탭 방지)
+  var doneOpen=false;        // 확인 완료 목록 펼침
+  var NEED_RE=/\[NEED-(DONE|REOPEN)\]\s*([A-Za-z0-9._:\-]+)/g;
+  (function loadDone(){
+    try{
+      var j=JSON.parse(localStorage.getItem(K_DONE)||'{}')||{};
+      Object.keys(j).forEach(function(k){
+        var v=j[k];
+        if(!v || typeof v!=='object' || !v.at) return;
+        doneLocal[k]={id:k,title:asText(v.title),at:asText(v.at),hide:v.hide!==false};
+      });
+    }catch(e){ doneLocal={}; }
+  })();
+  function saveDone(){
+    try{ localStorage.setItem(K_DONE,JSON.stringify(doneLocal)); }catch(e){}
+  }
+  function normTitle(s){ return String(s||'').replace(/\s+/g,' ').trim().toLowerCase(); }
+
+  /* Issue #2 댓글에서 [NEED-DONE]/[NEED-REOPEN] 를 읽어 id 별 마지막 사건만 남긴다.
+     상태판 built 시각보다 먼저 올라온 사건은 이미 반영된 것으로 보아 보지 않는다. */
+  function needEvents(){
+    var ev={}, builtMs=stampToMs(board.built);
+    msgs.forEach(function(c){
+      var b=String((c&&c.body)||'');
+      if(b.indexOf('NEED-')<0) return;
+      var ts=Date.parse((c&&c.created_at)||'')||0;
+      if(builtMs!=null && ts && ts<=builtMs) return;
+      NEED_RE.lastIndex=0;
+      var m;
+      while((m=NEED_RE.exec(b))){
+        var id=m[2], cur=ev[id];
+        if(!cur || ts>cur.ts) ev[id]={kind:(m[1]==='DONE'?'done':'reopen'),ts:ts,at:(c&&c.created_at)||''};
+      }
+    });
+    return ev;
+  }
+  /* 이 기기 기록 + 다른 기기 사건을 합쳐 “지금 내려야 할 건”을 만든다. */
+  function buildDoneState(){
+    var ev=needEvents(), ids={}, titles={};
+    function titleOf(id){
+      for(var i=0;i<board.todos.length;i++){
+        if(board.todos[i].id===id) return board.todos[i].title||'';
+      }
+      return '';
+    }
+    Object.keys(doneLocal).forEach(function(id){
+      var l=doneLocal[id], r=ev[id];
+      if(l.hide===false) return;                       // 상태판이 이미 내린 건 — 기록만 남김
+      var isDone = r ? ((Date.parse(l.at)||0) >= (r.ts||0) ? true : r.kind==='done') : true;
+      if(!isDone) return;
+      ids[id]=l;
+      var tt=normTitle(l.title);
+      if(tt) titles[tt]=1;
+    });
+    Object.keys(ev).forEach(function(id){
+      if(ids[id] || doneLocal[id]) return;
+      if(ev[id].kind!=='done') return;
+      var t=titleOf(id);
+      ids[id]={id:id,title:t,at:ev[id].at||''};
+      var tt=normTitle(t);
+      if(tt) titles[tt]=1;
+    });
+    return {ids:ids,titles:titles};
+  }
+  function isDoneTodo(t){
+    if(doneState.ids[t.id]) return true;
+    return !!(t.title && doneState.titles[normTitle(t.title)]);
+  }
+  function visibleTodos(){
+    return board.todos.filter(function(t){ return !isDoneTodo(t); });
+  }
+  function doneList_(){
+    var seen={}, arr=[];
+    function add(r){ if(!r||!r.id||seen[r.id]) return; seen[r.id]=1; arr.push(r); }
+    Object.keys(doneState.ids).forEach(function(id){ add(doneState.ids[id]); });
+    Object.keys(doneLocal).forEach(function(id){ add(doneLocal[id]); });   // 상태판이 이미 내린 건도 되돌리기 줄에 남긴다
+    arr.sort(function(a,b){ return (Date.parse(b.at)||0)-(Date.parse(a.at)||0); });
+    return arr.slice(0,10);
+  }
+  /* 상태판이 이미 내린 건은 숨김에서만 빼고(오래된 id 재사용 때 잘못 숨기지 않게)
+     되돌리기 줄에는 남긴다. 24시간이 지난 기록은 정리한다. */
+  function pruneDone(){
+    var cut=Date.now()-86400000, changed=false;
+    Object.keys(doneLocal).forEach(function(id){
+      var l=doneLocal[id];
+      if((Date.parse(l.at)||0)<cut){ delete doneLocal[id]; changed=true; }
+    });
+    var builtMs=stampToMs(board.built);
+    if(builtMs!=null){
+      var ids={}, titles={};
+      board.todos.forEach(function(t){ ids[t.id]=1; if(t.title) titles[normTitle(t.title)]=1; });
+      Object.keys(doneLocal).forEach(function(id){
+        var l=doneLocal[id];
+        if(l.hide===false) return;
+        if((Date.parse(l.at)||0)>=builtMs) return;      // 상태판보다 최근에 누른 건
+        if(ids[id]) return;                               // 상태판에 아직 남아 있음
+        if(l.title && titles[normTitle(l.title)]) return;
+        l.hide=false; changed=true;
+      });
+    }
+    if(changed) saveDone();
+  }
+
+  /* `[PC] 확인 완료: {title}` + `[NEED-DONE] {id}` (취소는 확인 취소 / [NEED-REOPEN]) */
+  function postNeed(kind,rec){
+    var label = kind==='done' ? '[PC] 확인 완료: ' : '[PC] 확인 취소: ';
+    var mark  = kind==='done' ? '[NEED-DONE] ' : '[NEED-REOPEN] ';
+    var body=label+(rec.title||rec.id)+'\n'+mark+rec.id;
+    return api('/issues/'+ISSUE+'/comments',{method:'POST',body:{body:body}}).then(function(c){
+      if(c && c.id!=null){
+        msgs.set(c.id,c);
+        totalComments++;
+        if(!lastSync||c.updated_at>lastSync) lastSync=c.updated_at;
+      }
+      return c;
+    });
+  }
+  function markTodoDone(t){
+    var id=asText(t&&t.id);
+    if(!id){ toast('이 할 일에는 id 가 없어 확인 완료를 기록할 수 없어요.'); return; }
+    if(doneBusy[id]) return;
+    if(!DEMO && !token){ openToken('확인 완료를 기록하려면 먼저 토큰을 연결해 주세요.'); return; }
+    doneBusy[id]=true;
+    var rec={id:id,title:asText(t&&t.title),at:new Date().toISOString(),hide:true};
+    doneLocal[id]=rec; saveDone();
+    doneState=buildDoneState();
+    renderDash();
+    if(DEMO){
+      doneBusy[id]=false; renderDash();
+      toast('미리보기 — 이 기기에서만 내렸어요(기록은 안 보냅니다)');
+      return;
+    }
+    toast('확인 완료 — 소통창에 기록하는 중…');
+    postNeed('done',rec).then(function(){
+      doneBusy[id]=false;
+      doneState=buildDoneState(); renderDash();
+      toast('확인 완료 — 모든 기기에서 내렸어요');
+    }).catch(function(e){
+      doneBusy[id]=false;
+      delete doneLocal[id]; saveDone();              // 롤백: 다시 할 일로
+      doneState=buildDoneState(); renderDash();
+      if(e && e.code===401) openToken('토큰을 다시 넣어 주세요.');
+      else toast('확인 완료를 못 보냈어요. 잠시 뒤 다시 눌러 주세요.');
+    });
+  }
+  function undoTodoDone(rec){
+    var id=asText(rec&&rec.id);
+    if(!id || doneBusy[id]) return;
+    if(!DEMO && !token){ openToken('되돌리려면 먼저 토큰을 연결해 주세요.'); return; }
+    doneBusy[id]=true;
+    var prev=doneLocal[id]||null;
+    var title=(rec&&rec.title)||(prev&&prev.title)||'';
+    delete doneLocal[id]; saveDone();
+    doneState=buildDoneState(); renderDash();
+    if(DEMO){
+      doneBusy[id]=false; renderDash();
+      toast('미리보기 — 다시 올렸어요(기록은 안 보냅니다)');
+      return;
+    }
+    toast('되돌리는 중…');
+    postNeed('reopen',{id:id,title:title}).then(function(){
+      doneBusy[id]=false;
+      doneState=buildDoneState(); renderDash();
+      toast('할 일 목록에 다시 올렸어요');
+    }).catch(function(e){
+      doneBusy[id]=false;
+      if(prev){ doneLocal[id]=prev; saveDone(); }   // 롤백: 확인 완료 상태 유지
+      doneState=buildDoneState(); renderDash();
+      if(e && e.code===401) openToken('토큰을 다시 넣어 주세요.');
+      else toast('되돌리기를 못 보냈어요. 아직 확인 완료로 남아 있어요.');
+    });
+  }
+  function doneRow(rec){
+    var row=document.createElement('div'); row.className='done-item';
+    var t=document.createElement('span'); t.className='done-title';
+    t.textContent=rec.title||rec.id;
+    t.title=rec.title||rec.id;
+    row.appendChild(t);
+    var b=document.createElement('button');
+    b.type='button'; b.className='done-undobtn';
+    b.textContent=doneBusy[rec.id]?'…':'되돌리기';
+    b.disabled=!!doneBusy[rec.id];
+    b.addEventListener('click',function(){ undoTodoDone(rec); });
+    row.appendChild(b);
+    return row;
+  }
+  function renderDoneWrap(){
+    var wrap=$('doneWrap'); if(!wrap) return;
+    var items=doneList_();
+    wrap.hidden=!items.length;
+    var n=$('doneN'); if(n) n.textContent=String(items.length);
+    var tog=$('doneToggle');
+    if(tog) tog.setAttribute('aria-expanded',doneOpen?'true':'false');
+    var car=$('doneCaret'); if(car) car.textContent=doneOpen?'▴':'▾';
+    var le=$('doneList'); if(!le) return;
+    le.hidden=!doneOpen;
+    if(!doneOpen) return;
+    le.textContent='';
+    items.forEach(function(rec){ le.appendChild(doneRow(rec)); });
+  }
 
   var SPEAKERS=[
     {tag:'[똘마니1]', name:'똘마니1', cls:'p', av:'1'},
@@ -864,18 +1176,17 @@
     return out;
   }
 
-  function applyBoard(st){
-    if(!st||!Array.isArray(st.agents)) return false;
-    board.state=st;
-    board.built=asText(st.built_short||st.built)||null;   // v28-1: MM-DD HH:MM 우선
+  /* 상태판 JSON → 담당자 7명 카드 값(태그 보강 전 기본값). */
+  function teamBase(st){
     var by={};
-    (st.agents||[]).forEach(function(a){ if(a&&a.id!=null) by[String(a.id)]=a; });
-    board.team=TEAM.map(function(base){
+    ((st&&st.agents)||[]).forEach(function(a){ if(a&&a.id!=null) by[String(a.id)]=a; });
+    return TEAM.map(function(base){
       var a=by[base.id]||{};
       return {
         id:base.id,
         alias:asText(a.alias)||base.alias,
         name:asText(a.name),
+        dept: asText(a.dept), role: asText(a.role),
         color:asText(a.color)||base.color,
         status: AG_STATUS[a.status]?asText(a.status):'idle',
         declared: a.declared===true,
@@ -884,12 +1195,126 @@
         pct: (typeof a.pct==='number'?a.pct:null),
         last: asText(a.last),
         lastMin: (typeof a.last_min==='number'?a.last_min:null),
-        done: (Array.isArray(a.done)?a.done:[]).slice(0,2),
+        tagLastMs: stampToMs(a.last)||0,
+        done: (Array.isArray(a.done)?a.done:[]).slice(0,4),
         recent: (Array.isArray(a.recent)?a.recent:[]).slice(0,1)
       };
     });
+  }
+
+  /* ---------- v28-2: Issue #2 보고 댓글의 [하는중]/[했음]/[할것] 보강 ----------
+     상태판(Issue #3)이 5분 주기로 늦게 따라와도, 비서가 올린 한 줄 태그를 읽어
+     카드를 최신으로 보강한다. 상태판 작성 시각보다 오래된 보고는 상태판이 이미
+     반영한 것으로 보고 건너뛴다(상태판을 되돌리지 않는다). */
+  var TAG_LINE=/^\[\s*(하는중|했음|할것)\s*\]\s*(.+)$/;
+  function shortStamp(iso){
+    if(!iso) return '';
+    var d=new Date(iso);
+    if(isNaN(d.getTime())) return '';
+    function p(n){ return (n<10?'0':'')+n; }
+    return p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes());
+  }
+  /* 댓글 한 건이 누구 보고인지: [방:N] → N, [똘마니N]·별명 → N, [탑똘마니] → gpt */
+  function agentIdOfComment(body){
+    var b=String(body||'');
+    var head=peelLead(b).text.slice(0,100);
+    if(/^\[\s*탑똘마니\s*\]/.test(head)) return 'gpt';
+    var sp=speakerFor(b);
+    if(sp){
+      var m=/^똘마니([1-6])$/.exec(sp.name||'');
+      if(m) return m[1];
+    }
+    var r=ROOM_TAG.exec(b.replace(/^\s+/,''));
+    if(r) return r[1];
+    return null;
+  }
+  function applyTagReports(team){
+    if(!team||!team.length) return;
+    var idx={}; team.forEach(function(a){ idx[String(a.id)]=a; });
+    var builtMs=stampToMs(board.built);
+    var evs=[];
+    msgs.forEach(function(c){
+      var b=String((c&&c.body)||'');
+      if(b.indexOf('[하는중]')<0 && b.indexOf('[했음]')<0 && b.indexOf('[할것]')<0) return;
+      var ts=Date.parse((c&&c.created_at)||'')||0;
+      if(builtMs!=null && (!ts || ts<builtMs)) return;   // 상태판이 이미 반영한 보고
+      var id=agentIdOfComment(b);
+      if(!id || !idx[id]) return;
+      b.replace(/\r/g,'').split('\n').forEach(function(line){
+        /* 줄 앞의 방·말머리 표시([방:4] [똘마니4] 등)를 걷어낸 뒤 태그를 본다. */
+        var t=peelLead(line).text;
+        for(var k=0;k<4 && t.charAt(0)==='[' && !/^\[\s*(하는중|했음|할것)\s*\]/.test(t);k++){
+          t=t.replace(/^\[[^\]]{0,24}\]\s*/,'');
+        }
+        var m=TAG_LINE.exec(t);
+        if(!m) return;
+        var txt=m[2].replace(/^[*_`>\s]+|[*_`\s]+$/g,'').trim();
+        if(!txt) return;
+        evs.push({id:id,kind:m[1],text:txt,ts:ts,at:c.created_at||''});
+      });
+    });
+    evs.sort(function(a,b){ return a.ts-b.ts; });
+    evs.forEach(function(e){
+      var a=idx[e.id];
+      var at=shortStamp(e.at);
+      if(e.kind==='하는중'){ a.task=e.text; a.status='run'; }
+      else if(e.kind==='했음'){
+        var d={t:e.text, at:at};
+        a.done=[d].concat(a.done||[]).filter(function(x,i,arr){
+          return x && asText(x.t) && arr.findIndex(function(y){ return asText(y&&y.t)===asText(x.t); })===i;
+        }).slice(0,4);
+      }
+      else { a.next=e.text; }
+      if(!a.tagLastMs || e.ts>a.tagLastMs){ a.tagLastMs=e.ts; if(at) a.last=at; }
+    });
+  }
+  /* 상태판 + 태그 보강을 합칩니다. 댓글이 바뀔 때만 다시 계산합니다. */
+  function computeTeam(){
+    var sig=msgs.size+'|'+(lastSync||'');
+    if(tagSig===sig && board.team && board.team.length) return;
+    tagSig=sig;
+    if(!board.state) return;
+    var team=teamBase(board.state);
+    applyTagReports(team);
+    board.team=team;
+  }
+
+  function applyBoard(st){
+    if(!st||!Array.isArray(st.agents)) return false;
+    board.state=st;
+    board.built=asText(st.built_short||st.built)||null;   // v28-1: MM-DD HH:MM 우선
+    board.team=teamBase(st);
     board.todos=collectTodos(st);
+    tagSig=null;
+    pruneDone();
     return true;
+  }
+
+  /* ---------- v28-2: Issue #2 의 `<!-- PICKLE-BOARD v2 -->` 보강 ----------
+     비서가 상태판 형식 그대로 Issue #2 에 올리면, Issue #3 상태판보다 새로울 때만 쓴다. */
+  function boardV2Latest(){
+    var best=null;
+    msgs.forEach(function(c){
+      var b=String((c&&c.body)||'');
+      var k=b.indexOf(BOARD_MARK_V2);
+      if(k<0) return;
+      var raw=b.slice(k+BOARD_MARK_V2.length).replace(/```(?:json)?/g,'').trim();
+      var st=null;
+      try{ st=JSON.parse(raw); }catch(e){ return; }
+      if(!st||!Array.isArray(st.agents)) return;
+      var ts=Date.parse((c&&c.created_at)||'')||stampToMs(st.built_short||st.built)||0;
+      if(!best || ts>best.ts) best={st:st,ts:ts};
+    });
+    return best;
+  }
+  function syncBoardV2(){
+    var v=boardV2Latest();
+    if(!v || board.v2ts===v.ts) return;
+    var cur=stampToMs(board.built)||0;
+    if(board.state && v.ts<cur) return;          // Issue #3 상태판이 더 새로우면 그대로 둔다
+    board.v2ts=v.ts;
+    applyBoard(v.st);
+    if(!board.result) board.result='ok';
   }
 
   function fetchBoard(force){
@@ -955,6 +1380,18 @@
     top.appendChild(bd);
     if(t.who){ var w=document.createElement('span'); w.className='twho'; w.textContent=t.who; top.appendChild(w); }
     if(t.due){ var du=document.createElement('span'); du.className='tdue'; du.textContent='마감 '+t.due; top.appendChild(du); }
+    /* v28-2: 누르면 이 카드가 즉시 내려가고 소통창에 [NEED-DONE] 이 올라간다.
+       버튼은 첫 줄 오른쪽에 두어 카드 높이를 줄인다(상세보다 요약 우선). */
+    var acts=document.createElement('div'); acts.className='todo-acts';
+    var doneBtn=document.createElement('button');
+    doneBtn.type='button'; doneBtn.className='todo-donebtn';
+    doneBtn.setAttribute('data-todo-id',t.id);
+    doneBtn.textContent=doneBusy[t.id]?'기록 중…':'✓ 확인 완료';
+    doneBtn.disabled=!!doneBusy[t.id];
+    doneBtn.title='확인 창을 처리했으면 눌러 주세요. 소통창에 기록하고 목록에서 내립니다.';
+    doneBtn.addEventListener('click',function(){ markTodoDone(t); });
+    acts.appendChild(doneBtn);
+    top.appendChild(acts);
     d.appendChild(top);
     var ti=document.createElement('div'); ti.className='todo-title'; ti.textContent=t.title; d.appendChild(ti);
     if(t.where){
@@ -980,9 +1417,9 @@
     return {txt:agoLabel(age),stale:false};
   }
 
-  function addTeamLine(card, label, text, url, muted, err){
+  function addTeamLine(card, label, text, url, muted, err, cls, full){
     var ln=document.createElement('div');
-    ln.className='ln'+(muted?' muted':'')+(err?' errln':'')+(label==='최근'?' dn':'');
+    ln.className='ln'+(muted?' muted':'')+(err?' errln':'')+(cls?(' '+cls):'');
     var b=document.createElement('b'); b.textContent=label;
     var s=document.createElement('span');
     var u=httpUrl(url);
@@ -992,14 +1429,82 @@
       a.textContent=text;
       s.appendChild(a);
     } else s.textContent=text;
+    s.title=full||text;
     ln.appendChild(b); ln.appendChild(s);
     card.appendChild(ln);
     return ln;
   }
 
+  /* 한 줄 30자 이내 — 카드 높이를 고정한다(전문은 누르면 펼친다). */
+  function clipText(s, n){
+    var t=String(s||'').replace(/\s+/g,' ').trim();
+    return t.length>(n||30)?(t.slice(0,(n||30)-1)+'…'):t;
+  }
+  function doneLine(a){
+    var items=(a.done||[]).filter(function(d){ return d && asText(d.t); }).slice(0,2);
+    if(!items.length) return '';
+    return items.map(function(d){
+      var t=clipText(d.t,24), at=asText(d.at);
+      return t+(at?(' · '+at):'');
+    }).join('  /  ');
+  }
+  function teamLineValues(a){
+    /* `하는 중`은 실제로 작업 중(run)·오류 대응(err)인 카드만 — 끝난·대기·유辱는 `—` */
+    var active=(a.status==='run'||a.status==='err');
+    var doing=active?(a.task||''):'';
+    var next=a.next||'';
+    if(!next && a.status==='wait' && a.task) next=a.task;
+    return {doing:doing, done:doneLine(a), next:next};
+  }
+  function toggleTeam(id){
+    teamOpen[id]=!teamOpen[id];
+    renderPanel();
+  }
+  function tdetailRow(d, label, text, url){
+    var r=document.createElement('div'); r.className='dl';
+    var b=document.createElement('b'); b.textContent=label; r.appendChild(b);
+    var s=document.createElement('span');
+    var u=httpUrl(url);
+    if(u){
+      var a=document.createElement('a'); a.href=u; a.target='_blank'; a.rel='noopener noreferrer';
+      a.textContent=text; s.appendChild(a);
+    } else s.textContent=text;
+    r.appendChild(s); d.appendChild(r);
+  }
+  /* 카드를 누르면 펼치는 상세 — 잘라두었던 전문·기록·대기 사유를 여기서 다 보인다. */
+  function teamDetail(a){
+    var d=document.createElement('div'); d.className='tdetail';
+    if(a.name || a.dept || a.role){
+      var who=[a.name,a.dept,a.role].filter(Boolean).join(' · ');
+      tdetailRow(d,'담당',who);
+    }
+    if(a.task) tdetailRow(d,'하는 중',a.task);
+    (a.done||[]).forEach(function(x){
+      var t=asText(x&&x.t), at=asText(x&&x.at);
+      if(t) tdetailRow(d,'했음',t+(at?(' · '+at):''),x&&x.u);
+    });
+    if(a.next) tdetailRow(d,'할 것',a.next);
+    if(a.wait) tdetailRow(d,'결정 필요',a.wait);
+    if(a.err) tdetailRow(d,'오류',a.err);
+    if(a.pct!=null) tdetailRow(d,'진행',a.pct+'%');
+    if(a.last){
+      var age=(function(){ var m=stampToMs(a.last); return m!=null?agoMin(m):(a.lastMin!=null?a.lastMin:null); })();
+      tdetailRow(d,'마지막 보고',a.last+(age!=null?(' · '+agoLabel(age)):'')+(age!=null&&age>=STALE_MIN?' · 갱신 없음':''));
+    }
+    if(a.recent&&a.recent[0]&&httpUrl(a.recent[0].u)){
+      tdetailRow(d,'원문','최근 보고 열기 ↗',a.recent[0].u);
+    }
+    return d;
+  }
+
   function teamCard(a){
     var st=AG_STATUS[a.status]||AG_STATUS.idle;
+    var open=!!teamOpen[a.id];
     var card=document.createElement('div'); card.className='tcard';
+    card.setAttribute('data-agent',a.id);
+    card.setAttribute('role','button'); card.tabIndex=0;
+    card.setAttribute('aria-expanded',open?'true':'false');
+    card.title=open?'눌러서 접기':'눌러서 상세 보기';
     var top=document.createElement('div'); top.className='top';
     var i=document.createElement('i'); i.style.background=st.c; top.appendChild(i);
     var nm=document.createElement('span'); nm.className='nm';
@@ -1012,30 +1517,24 @@
     var lt=lastText(a);
     var inf=document.createElement('span'); inf.className='inf'+(lt.stale?' stale':''); inf.textContent=lt.txt;
     top.appendChild(inf);
+    var car=document.createElement('span'); car.className='caret'; car.textContent=open?'▴':'▾';
+    top.appendChild(car);
     card.appendChild(top);
 
-    var running=(a.status==='run'||a.status==='err'||a.status==='done');
-    var doing = running ? a.task : '';
-    var next  = a.next || (!running ? a.task : '');
-    addTeamLine(card,'지금',doing||'—',null,!doing,false);
-    addTeamLine(card,'다음',next||'—',null,!next,false);
-    if(a.err) addTeamLine(card,'오류',a.err,null,false,true);
-    if(a.pct!=null) addTeamLine(card,'진행',a.pct+'%',null,false,false);
-    if(a.done&&a.done.length){
-      a.done.forEach(function(d){
-        var t=asText(d&&d.t)||'';
-        var at=asText(d&&d.at)||'';
-        if(!t) return;
-        addTeamLine(card,'최근',(t.length>62?t.slice(0,61)+'…':t)+(at?(' · '+at):''),d&&d.u,false,false);
-      });
-    } else addTeamLine(card,'최근','—',null,true,false);
-    if(a.recent&&a.recent[0]&&a.recent[0].u){
-      var a2=document.createElement('a');
-      a2.className='todo-link'; a2.style.fontSize='10.5px';
-      a2.href=httpUrl(a.recent[0].u)||'#'; a2.target='_blank'; a2.rel='noopener noreferrer';
-      a2.textContent='최근 보고 원문 ↗';
-      if(httpUrl(a.recent[0].u)) card.appendChild(a2);
-    }
+    /* v28-2: 세 줄 고정 — 하는 중 / 했음 / 할 것 */
+    var v=teamLineValues(a);
+    addTeamLine(card,'하는 중',v.doing?clipText(v.doing,30):'—',null,!v.doing,false,'doing',v.doing);
+    addTeamLine(card,'했음',v.done?clipText(v.done,52):'—',null,!v.done,false,'dn done',v.done);
+    addTeamLine(card,'할 것',v.next?clipText(v.next,30):'—',null,!v.next,false,'next',v.next);
+    if(open) card.appendChild(teamDetail(a));
+
+    card.addEventListener('click',function(ev){
+      if(ev.target && ev.target.closest && ev.target.closest('a')) return;   // 링크는 그대로
+      toggleTeam(a.id);
+    });
+    card.addEventListener('keydown',function(ev){
+      if(ev.key==='Enter' || ev.key===' '){ ev.preventDefault(); toggleTeam(a.id); }
+    });
     return card;
   }
 
@@ -1056,18 +1555,22 @@
 
   function renderPanel(){
     var tl=$('todoList');
+    var todoNow=visibleTodos();
     if(tl){
       tl.textContent='';
       if(!board.state){
         tl.appendChild(dashNote(board.err
           ? ('상태판: '+board.err+' — 잠시 후 다시 확인합니다.')
           : (token?'상태판(Issue #'+BOARD_ISSUE+') 확인 중…':'토큰이 없어 상태판을 읽을 수 없어요. ⚙ 설정에서 토큰을 넣어 주세요.')));
-      } else if(!board.todos.length){
-        tl.appendChild(dashNote('지금 성현 님이 직접 하셔야 할 일은 없어요. (상태판 need_user 기준, 추측해서 채우지 않습니다)'));
+      } else if(!todoNow.length){
+        tl.appendChild(dashNote(board.todos.length
+          ? '할 일을 모두 확인 완료로 내렸어요. 목록에서 잘못 내렸으면 아래 `되돌리기`를 눌러 주세요.'
+          : '지금 성현 님이 직접 하셔야 할 일은 없어요. (상태판의 결정 대기 기준, 추측해서 채우지 않습니다)'));
       } else {
-        board.todos.forEach(function(t){ tl.appendChild(todoCard(t)); });
+        todoNow.forEach(function(t){ tl.appendChild(todoCard(t)); });
       }
     }
+    renderDoneWrap();
     var ul=$('teamList');
     if(ul){
       ul.textContent='';
@@ -1083,9 +1586,9 @@
       }
     }
     var tn=$('todoN');
-    if(tn) tn.textContent=board.state?String(board.todos.length):'—';
+    if(tn) tn.textContent=board.state?String(todoNow.length):'—';
     var tm=$('todoMeta');
-    if(tm) tm.textContent=board.state?'상태판 need_user 기준':'';
+    if(tm) tm.textContent=board.state?'상태판 결정 대기 기준':'';
     var bm=$('boardMeta');
     if(bm){
       bm.textContent=boardMetaText();
@@ -1094,36 +1597,60 @@
     }
   }
 
-  function renderDash(){
-    var chip=$('todoChip');
+  /* ---------- v28-2: 맨 위 한 줄 요약 ----------
+     `하는 중 N건 · 성현 님 결정 대기 M건 · 최근 완료 K건`
+     · 하는 중 = 상태판에서 작업 중(run)인 담당자 수
+     · 결정 대기 = 상태판 need_user 중 확인 완료로 내리지 않은 건
+     · 최근 완료 = 최근 3시간 안에 끝난 일(담당자 했음 기록) */
+  function recentDoneCount(){
+    var cut=Date.now()-RECENT_MIN*60000, n=0;
+    (board.team||[]).forEach(function(a){
+      (a.done||[]).forEach(function(d){
+        if(!d||!asText(d.t)) return;
+        var ms=stampToMs(d.at);
+        if(ms==null || ms>=cut) n++;
+      });
+    });
+    return n;
+  }
+  /* 390px 에서도 한 줄로 들어가게 글자를 조금씩 줄인다(넘칠 때만). */
+  function fitSumLine(){
+    var el=$('sumLine'); if(!el) return;
+    el.style.fontSize='';
+    var fs=parseFloat(window.getComputedStyle(el).fontSize)||11.5;
+    for(var i=0;i<10 && el.scrollWidth>el.clientWidth+1 && fs>9.5;i++){
+      fs-=0.5; el.style.fontSize=fs.toFixed(1)+'px';
+    }
+  }
+  function renderSummary(){
     var known=!!board.state;
-    var n=board.todos.length;
-    if(chip){
-      chip.textContent=known?('📌 할 일 '+n+'건'):'📌 할 일 —';
-      chip.classList.toggle('hot', known && n>0);
-      chip.title=known?(n?('지금 성현 님이 하셔야 할 일 '+n+'건'):'지금 성현 님이 하실 일은 없어요'):'상태판(Issue #3) 대기 중';
+    var run=null, need=null, done=null;
+    if(known){
+      run=0;
+      board.team.forEach(function(a){ if(a.status==='run'||a.status==='err') run++; });
+      need=visibleTodos().length;
+      done=recentDoneCount();
     }
-    var dots=$('teamDots');
-    if(dots){
-      dots.textContent='';
-      var team=known?board.team:TEAM.map(function(b){
-        return {id:b.id,alias:b.alias,color:b.color,status:'',declared:false,task:''};
-      });
-      team.forEach(function(a){
-        var st=AG_STATUS[a.status]||null;
-        var d=document.createElement('span');
-        d.className='dotchip'+(st?'':' none');
-        var i=document.createElement('i');
-        if(st) i.style.background=st.c;
-        d.appendChild(i);
-        var t=document.createElement('span');
-        t.textContent=(a.id==='gpt')?'탑':String(a.alias||'').replace('번','');
-        d.appendChild(t);
-        d.title=String(a.alias||'')+(st?(' · '+st.t):' · 상태판 연결 전')
-          +(a.task?(' · '+String(a.task).slice(0,60)):'');
-        dots.appendChild(d);
-      });
-    }
+    var a=$('sumRunN'); if(a) a.textContent=(run==null?'—':String(run));
+    var b=$('sumNeedN'); if(b) b.textContent=(need==null?'—':String(need));
+    var c=$('sumDoneN'); if(c) c.textContent=(done==null?'—':String(done));
+    var line=$('sumLine'); if(line) line.classList.toggle('unknown',!known);
+    var nd=$('sumNeed');
+    if(nd) nd.title = known
+      ? (need?('지금 성현 님이 결정해 주셔야 하는 일 '+need+'건 — 눌러서 바로 보기'):'지금 결정해 주실 일은 없어요')
+      : '상태판(Issue #3) 확인 중 — 연결되면 채워집니다';
+    var tg=$('dashToggle');
+    if(tg) tg.setAttribute('title', known
+      ? ('하는 중 '+run+'건 · 성현 님 결정 대기 '+need+'건 · 최근 완료 '+done+'건')
+      : '팀 현황 — 상태판 확인 중');
+    fitSumLine();
+  }
+
+  function renderDash(){
+    syncBoardV2();                 // v28-2: Issue #2 `<!-- PICKLE-BOARD v2 -->` 보강
+    computeTeam();                 // v28-2: [하는중]/[했음]/[할것] 태그 보강
+    doneState=buildDoneState();
+    renderSummary();
     var panel=$('dashPanel');
     if(panel) panel.hidden=!dashOpen;
     var caret=$('dashCaret');
@@ -1132,7 +1659,7 @@
     if(tg) tg.setAttribute('aria-expanded',dashOpen?'true':'false');
     if(dashOpen) renderPanel();
     var bs=$('boardState');
-    if(bs) bs.textContent=board.state?('Issue #'+BOARD_ISSUE+' · '+boardMetaText()):(board.err||'대기 중');
+    if(bs) bs.textContent=board.state?('상태판 #'+BOARD_ISSUE+' · '+boardMetaText()):(board.err||'대기 중');
   }
 
   /* 미리보기(?demo=1)에서만 쓰는 예시 상태판 — 실제 연결에서는 절대 쓰지 않는다. */
@@ -1400,6 +1927,8 @@
       setStatus('on','연결됨 · '+nowLabel());
       if(res.fresh>0 && !atBottom) pendingNewCount=res.fresh;
       if(res.changed || res.hard || lastRenderedCount===0) render();
+      /* v28-2: 새 보고가 들어오면 [하는중]/[했음]/[할것]·[NEED-DONE]·보강 상태판을 다시 본다. */
+      if(res.changed || res.hard) renderDash();
     }).catch(function(err){
       if(mySession!==session) return;
       handleErr(err);
@@ -2305,7 +2834,7 @@
     token='';
     resetChatState();
     /* v28: 토큰을 지우면 상태판(공개 현황)도 화면에서 내린다 */
-    board.state=null; board.team=[]; board.todos=[]; board.built=null; board.result=''; board.err=null; board.fetchedAt=0;
+    board.state=null; board.team=[]; board.todos=[]; board.built=null; board.result=''; board.err=null; board.fetchedAt=0; board.v2ts=0; tagSig=null;
     render(); updateTokenState(); setStatus('','토큰 없음'); renderDash();
   }
   document.getElementById('clearSavedBtn').addEventListener('click',function(e){
@@ -2476,13 +3005,43 @@
       if(atBottom) scrollBottom();
     });
   });
-  $('dashToggle').addEventListener('click',function(){
+  function toggleDash(){
     dashOpen=!dashOpen;
     try{ localStorage.setItem(K_DASH,dashOpen?'1':'0'); }catch(e){}
     renderDash();
     if(!board.state || Date.now()-(board.fetchedAt||0)>60000) fetchBoard();
     if(atBottom) scrollBottom();
+  }
+  $('dashToggle').addEventListener('click',function(ev){ ev.stopPropagation(); toggleDash(); });
+  var dashBar=$('dashBar');
+  if(dashBar){
+    dashBar.addEventListener('click',function(ev){
+      if(ev.target && ev.target.closest && ev.target.closest('#sumNeed')) return;
+      toggleDash();
+    });
+  }
+  $('doneToggle').addEventListener('click',function(){
+    doneOpen=!doneOpen;
+    renderDoneWrap();
   });
+  /* v28-2: `성현 님 결정 대기` 알약을 누르면 할 일 목록을 바로 연다. */
+  var sumNeedBtn=$('sumNeed');
+  if(sumNeedBtn){
+    var openTodos=function(ev){
+      if(ev){ ev.stopPropagation(); ev.preventDefault(); }
+      if(!dashOpen){
+        dashOpen=true;
+        try{ localStorage.setItem(K_DASH,'1'); }catch(e){}
+        renderDash();
+      }
+      var p=$('dashPanel'); if(p) p.scrollTop=0;
+      if(!board.state || Date.now()-(board.fetchedAt||0)>60000) fetchBoard();
+    };
+    sumNeedBtn.addEventListener('click',openTodos);
+    sumNeedBtn.addEventListener('keydown',function(ev){
+      if(ev.key==='Enter' || ev.key===' '){ ev.preventDefault(); openTodos(); }
+    });
+  }
   syncExpandAllBtn();
 
   /* ---------- 방 탭 ---------- */
@@ -2505,6 +3064,7 @@
     demoBoard();
   } else if(token){
     setStatus('','연결 중…');
+    renderDash();
     requestSync('initial');
     fetchBoard();
     schedule();

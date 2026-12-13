@@ -9,8 +9,10 @@
    - v26: Issue #2 전환(댓글 2,500 한도)
    - v27: 똘마니6(뮤즈) 합류 — 탭 전체·1~6번
    - v28: 성현 님 할 일·담당자 현황판(Issue #3 ETag)·타임라인 접기·필터 — 캐시 이름 v28
-   - v28-1: 상태판 built 파싱(built_short 우선, 연도·초 형식도 읽기) — 캐시 이름 v28-1 */
-const CACHE = 'pickle-chat-v28-1';
+   - v28-1: 상태판 built 파싱(built_short 우선, 연도·초 형식도 읽기) — 캐시 이름 v28-1
+   - v28-2: 확인 완료·되돌리기, 맨 위 1줄 요약, 담당자 3줄 카드 기본 펼침,
+            [하는중]/[했음]/[할것] 태그 보강 — 캐시 이름 v28-2 */
+const CACHE = 'pickle-chat-v28-2';
 const SHELL = [
   './manifest.json',
   './icons/icon-192.png',
