@@ -77,6 +77,15 @@
     text-align:center; box-shadow:0 0 0 2px #fff;
   }
   #tabs button.has .bdg{display:block}
+  /* v28-4: 탭 결정 대기 배지(확인 완료 안 한 건수) — 미읽음(빨강)은 오른쪽 위, 이건 왼쪽 위 */
+  #tabs .ndg{
+    display:none; position:absolute; top:-5px; left:-3px; min-width:16px; height:16px; padding:0 4px;
+    border-radius:99px; background:#B45309; color:#fff; font-size:10px; font-weight:800; line-height:16px;
+    text-align:center; box-shadow:0 0 0 2px #fff;
+  }
+  #tabs button.hasneed .ndg{display:block}
+  #tabs button.dim{background:#F6F7F9; color:#A0A6AD}
+  #tabs button.dim.on{background:var(--yellow); color:#111}
   .day{text-align:center;margin:14px 0 10px}
   .day span{background:rgba(0,0,0,.16);color:#fff;font-size:11.5px;font-weight:700;padding:4px 11px;border-radius:99px}
 
@@ -259,8 +268,7 @@
   .done-undobtn{flex:0 0 auto;border:1px solid #E3E6EA;background:#F1F3F5;color:#3C4043;border-radius:99px;
     padding:3px 9px;font-size:11px;font-weight:800;font-family:inherit;cursor:pointer}
   .done-undobtn:disabled{opacity:.6;cursor:default}
-  /* v28-2: 담당자 카드 — 하는 중/했음/할 것 세 줄 고정, 누르면 상세 펼침.
-     좁은 화면은 1열 컴팩트 카드, 넓은 화면은 2~3열 그리드. */
+  /* v28-2: 담당자 카드 스타일 — v28-4부터는 방 탭 상세(`.rcard`)가 같은 모양을 써서 메인에서 안 쓰인다. */
   #teamList.team{display:grid;grid-template-columns:1fr;gap:6px;align-items:start}
   .tcard{border:1px solid #E9EDF1;border-radius:10px;padding:7px 9px;margin-bottom:0;background:#fff;
     cursor:pointer;-webkit-user-select:none;user-select:none}
@@ -284,6 +292,43 @@
   .tdetail .dl>b{flex:0 0 auto;width:54px;font-size:10px;font-weight:800;color:#9AA0A6;padding-top:1px}
   .tdetail .dl>span{min-width:0;word-break:break-word}
   .tdetail a{color:#0B57D0;text-decoration:none;font-weight:700}
+  /* v28-4: 탭 안 담당 상세(방 탭) — 상태 한 줄 · 결정 대기 · 예약·감시 · 최근 보고 */
+  #roomPanel{padding:0 0 6px}
+  .sec-h{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:800;color:#111;margin:10px 0 6px}
+  .sec-h .cnt{font-size:11px;font-weight:800;color:#3730A3;background:#E0E7FF;border-radius:99px;padding:1px 7px}
+  .sec-h .cnt.amber{color:#92400E;background:#FDE68A}
+  .sec-h .sub{margin-left:auto;font-size:10.5px;font-weight:600;color:#8A9199}
+  .rcard{border:1px solid #E9EDF1;border-radius:10px;background:#fff;padding:8px 10px}
+  .rcard .rtop{display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap}
+  .rcard .rtop i{width:8px;height:8px;border-radius:50%;flex:0 0 auto}
+  .rcard .rnm{font-size:13px;font-weight:800;color:#111;white-space:nowrap}
+  .rcard .rst{font-size:11px;font-weight:800;white-space:nowrap}
+  .rcard .rnote{font-size:10.5px;font-weight:800;border-radius:6px;padding:2px 6px;background:#FEF3C7;color:#92400E}
+  .rcard .rnote.grey{background:#F1F3F5;color:#5F6368}
+  .rcard .rage{margin-left:auto;font-size:10.5px;font-weight:700;color:#8A9199;white-space:nowrap}
+  .rline{display:flex;gap:6px;margin-top:4px;font-size:11.5px;line-height:1.45;color:#3C4043;min-width:0}
+  .rline>b{flex:0 0 auto;width:40px;font-size:10px;font-weight:800;color:#9AA0A6;padding-top:1px}
+  .rline>span{min-width:0;word-break:break-word}
+  .rline.muted span{color:#B0B5BB}
+  .rline a{color:#0B57D0;text-decoration:none}
+  .sched-item{display:flex;gap:6px;align-items:flex-start;padding:4px 0;border-bottom:1px solid #F4F6F8;font-size:11.5px;line-height:1.42;color:#3C4043}
+  .sched-item:last-child{border-bottom:0}
+  .sched-item .sm{flex:0 0 auto;width:12px;text-align:center;font-size:10px;color:#5F6368}
+  .sched-item .sb{min-width:0;flex:1 1 auto}
+  .sched-item .snm{font-weight:800;color:#111;word-break:break-word}
+  .sched-item .smeta{color:#7A828B;font-size:10.5px;margin-top:1px}
+  .sched-item.paused .snm,.sched-item.paused .smeta{color:#A0A6AD}
+  .recent-item{display:flex;gap:6px;padding:4px 0;border-bottom:1px solid #F4F6F8;font-size:11.5px;line-height:1.42}
+  .recent-item:last-child{border-bottom:0}
+  .recent-item .rat{flex:0 0 auto;width:70px;font-size:10.5px;font-weight:700;color:#9AA0A6}
+  .recent-item a,.recent-item span{min-width:0;color:#3C4043;word-break:break-word;text-decoration:none}
+  .recent-item a{color:#0B57D0}
+  .led-item{display:flex;gap:6px;padding:4px 0;border-bottom:1px solid #F4F6F8;font-size:11.5px;line-height:1.42}
+  .led-item:last-child{border-bottom:0}
+  .led-item .lat{flex:0 0 auto;width:68px;font-size:10.5px;font-weight:700;color:#9AA0A6}
+  .led-item .lwho{flex:0 0 auto;width:34px;font-size:10.5px;font-weight:800}
+  .led-item a,.led-item span{min-width:0;color:#3C4043;word-break:break-word;text-decoration:none}
+  .led-item a{color:#0B57D0}
 
   #filters{flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:5px 8px;background:#fff;
     border-bottom:1px solid var(--line);position:relative;z-index:3;overflow-x:auto;scrollbar-width:none}
@@ -370,7 +415,7 @@
 <body>
 <div id="app">
   <header>
-    <h1>💬 똘마니 소통창 <small style="font-size:10px;font-weight:500;color:#80868b;">v28-2</small></h1>
+    <h1>💬 똘마니 소통창 <small style="font-size:10px;font-weight:500;color:#80868b;">v28-4</small></h1>
     <div id="status"><i id="dot"></i><span id="statusText">연결 대기</span></div>
     <div class="hbtns">
       <button class="ibtn" id="refreshBtn" aria-label="새로고침"><span>⟳</span></button>
@@ -391,6 +436,8 @@
     <button type="button" class="dash-tgl" id="dashToggle" aria-expanded="true" aria-controls="dashPanel" aria-label="팀 현황 접기·펼치기"><span id="dashCaret">▴</span></button>
   </div>
     <div id="dashPanel" hidden>
+      <!-- v28-4: 전체 탭 = 성현 님 할 일 + 확인 완료 + 최근 원장 (담당자별 현황 카드는 삭제) -->
+      <div id="allPanel">
       <div class="dash-h">📌 성현 님 지금 하실 일 <span class="cnt" id="todoN">—</span>
         <span class="meta" id="todoMeta"></span>
       </div>
@@ -402,21 +449,26 @@
         </button>
         <div id="doneList" hidden></div>
       </div>
-      <div class="dash-h">📋 담당자별 현황
-        <span class="meta" id="boardMeta"></span>
+      <!-- v28-4: 최근 원장(상태판 ledger[]) -->
+      <div class="dash-h">🧾 최근 원장 <span class="cnt" id="ledN">—</span>
+        <span class="meta" id="ledMeta"></span>
       </div>
-      <div id="teamList" class="team"></div>
+      <div id="ledgerList"></div>
+      </div>
+      <!-- v28-4: 방 탭(1~6번·GPT) 상세 — 메인에서 빠진 담당별 현황이 여기 들어간다 -->
+      <div id="roomPanel" hidden></div>
     </div>
   </section>
 
   <nav id="tabs" aria-label="방 선택">
     <button type="button" data-room="" class="on">전체</button>
-    <button type="button" data-room="1">1번<span class="bdg"></span></button>
-    <button type="button" data-room="2">2번<span class="bdg"></span></button>
-    <button type="button" data-room="3">3번<span class="bdg"></span></button>
-    <button type="button" data-room="4">4번<span class="bdg"></span></button>
-    <button type="button" data-room="5">5번<span class="bdg"></span></button>
-    <button type="button" data-room="6">6번<span class="bdg"></span></button>
+    <button type="button" data-room="1">1번<span class="ndg"></span><span class="bdg"></span></button>
+    <button type="button" data-room="2">2번<span class="ndg"></span><span class="bdg"></span></button>
+    <button type="button" data-room="3">3번<span class="ndg"></span><span class="bdg"></span></button>
+    <button type="button" data-room="4">4번<span class="ndg"></span><span class="bdg"></span></button>
+    <button type="button" data-room="5">5번<span class="ndg"></span><span class="bdg"></span></button>
+    <button type="button" data-room="6">6번<span class="ndg"></span><span class="bdg"></span></button>
+    <button type="button" data-room="gpt">GPT<span class="ndg"></span><span class="bdg"></span></button>
   </nav>
 
   <!-- v28: 타임라인 정리 필터 — 방 탭(전체·1~6번)과 함께 적용됩니다 -->
@@ -575,8 +627,7 @@
          그래서 `작성 HH:MM · N분 전`과 20분 `갱신 없음` 배너가 빠졌다.
        · `built_short`를 먼저 쓰고, 시간 파서는 `YYYY-MM-DD HH:MM(:SS)`(ISO T·
          소수초·+09:00 오프셋 포함)와 `MM-DD HH:MM` 둘 다 읽는다.
-     v28-2 (2026-12-13): 할 일 `[✓ 확인 완료]`·되돌리기 (성현 님 통화 지적 #7674332291)
-       · 할 일 카드에 `[✓ 확인 완료]` — 누르면 카운터(`📌 할 일 N건`)와 목록에서 즉시
+     v28-2 (2026-12-13): 할 일 `[✓ 확인 완료]`·되돌리기 (성현 님 통화 지적 #7674332291)       · 할 일 카드에 `[✓ 확인 완료]` — 누르면 카운터(`📌 할 일 N건`)와 목록에서 즉시
          빠지고, Issue #2 에 `[PC] 확인 완료: {title}` + `[NEED-DONE] {id}` 를 올린다.
          전송이 실패하면 기기 기록을 되돌리고(롤백) 알린다.
        · 새로고침·다른 기기: Issue #2 댓글의 `[NEED-DONE] {id}` / `[NEED-REOPEN] {id}`
@@ -600,6 +651,17 @@
          `[하는중]`·`[했음]`·`[할것]` 한 줄 태그와 `<!-- PICKLE-BOARD v2 -->`
          댓글을 읽어 상태판보다 새로울 때만 보강한다(오래된 보고로 되돌리지 않음).
          20분 넘게 갱신이 없으면 `갱신 없음 · N분 전`을 흐리게 표시한다.
+     v28-4 (2026-12-14): 담당자별 현황을 메인에서 걷어내고 방 탭 안으로 (성현 님 지시)
+       · 메인(전체)은 `성현 님 지금 하실 일` + `확인 완료·되돌리기` + `최근 원장(ledger)`만.
+         맨 위 한 줄 요약(하는 중·결정 대기·최근 완료)은 그대로 둔다.
+       · 방 탭(1~6번·GPT)을 고르면 타임라인 위에 그 담당 상세 — 상태 한 줄
+         (`status_label` + `note` 배지, 예: `⏸ 크레딧 소진`), 하는중·했음·할것,
+         그 담당 소관 결정 대기(`✓ 확인 완료` 동작), 예약·감시(가동/⏸ 일시중지 ·
+         주기 · 다음 · 마지막), 최근 보고 3건(원문 링크). 탭을 고르면 패널이 열린다.
+       · 탭 라벨에 결정 대기 건수(확인 완료 안 한 건수) 배지, 크레딧 소진·할 일
+         없음 담당 탭은 회색. 미읽음 빨간 점은 그대로.
+       · 상태판 새 구조(`tabs[]`·`ledger[]`·`stats`)를 읽고, 없으면 이전 구조
+         (`agents[]`)로 자동 폴백한다.
      ========================================================================= */
 
   var OWNER='soomonjjang-lab', REPO='pickle-pc-control', ISSUE=2;
@@ -626,8 +688,13 @@
   var K_DASH='pickle_dash_open_v1';
   var AG_STATUS={
     run:{t:'작업중',c:'#1E7E34'}, wait:{t:'대기',c:'#B26A00'},
-    err:{t:'오류',c:'#D93025'}, done:{t:'완료',c:'#0B57D0'}, idle:{t:'유휴',c:'#8A9199'}
+    err:{t:'오류',c:'#D93025'}, done:{t:'완료',c:'#0B57D0'}, idle:{t:'유휴',c:'#8A9199'},
+    credit:{t:'⏸ 크레딧 소진',c:'#B45309'}, out_of_credit:{t:'⏸ 크레딧 소진',c:'#B45309'},
+    paused:{t:'⏸ 잠시 멈춤',c:'#B45309'}, off:{t:'자리 비움',c:'#8A9199'},
+    stale:{t:'보고 지연',c:'#B45309'}, free:{t:'여유',c:'#0B57D0'}
   };
+  /* v28-4: 화면에 부르는 이름 — 6번은 `6번 뮤즈`, 탑똘마니는 `GPT` */
+  var DISPLAY_NAME={'6':'6번 뮤즈', gpt:'GPT'};
   /* 상태판에 아직 없는 사람도 자리를 지킨다(3D 오피스와 같은 기본값). */
   var TEAM=[
     {id:'1',alias:'1번',color:'#4C8DFF'},
@@ -638,7 +705,7 @@
     {id:'6',alias:'6번',color:'#EC4899'},
     {id:'gpt',alias:'탑똘마니',color:'#FFD166'}
   ];
-  var board={state:null,built:null,team:[],todos:[],fetchedAt:0,result:'',err:null,busy:false,v2ts:0};
+  var board={state:null,built:null,team:[],todos:[],ledger:[],stats:{},schema:'agents',fetchedAt:0,result:'',err:null,busy:false,v2ts:0};
   /* v28-2: 첫 화면부터 담당자 카드가 보이도록 기본 펼침(접은 적이 있으면 그 선택을 따른다). */
   var dashOpen=true;  try{ if(localStorage.getItem(K_DASH)==='0') dashOpen=false; }catch(e){ dashOpen=true; }
   var teamOpen={};                                     // 담당자 카드 상세 펼침
@@ -982,6 +1049,7 @@
     });
     if(changed) saveRoomSeen();
   }
+  var TAB_ROOMS=['1','2','3','4','5','6','gpt'];
   function updateBadges(){
     var counts={};
     msgs.forEach(function(c){
@@ -990,13 +1058,23 @@
       var seen=roomSeen[String(r)]||'';
       if(seen && c.created_at>seen) counts[r]=(counts[r]||0)+1;
     });
-    [1,2,3,4,5,6].forEach(function(n){
-      var btn=document.querySelector('#tabs button[data-room="'+n+'"]');
+    TAB_ROOMS.forEach(function(key){
+      var btn=document.querySelector('#tabs button[data-room="'+key+'"]');
       if(!btn) return;
-      var unread=counts[n]||0;
+      var num=(key==='gpt')?null:parseInt(key,10);
+      var unread=num?(counts[num]||0):0;
       var b=btn.querySelector('.bdg');
       if(b) b.textContent=unread>9?'9+':String(unread);
-      btn.classList.toggle('has', unread>0 && curRoom!==n);
+      btn.classList.toggle('has', unread>0 && (curRoom===null || String(curRoom)!==key));
+      /* v28-4: 결정 대기(확인 완료 안 한 건수) 배지 */
+      var need=board.state?needCountOf(key):0;
+      var nb=btn.querySelector('.ndg');
+      if(nb) nb.textContent=need>9?'9+':String(need);
+      btn.classList.toggle('hasneed', need>0);
+      /* v28-4: 크레딧 소진·할 일 없음 담당 탭은 회색 */
+      var ag=agentForRoom(key);
+      var note=ag?asText(ag.note):'';
+      btn.classList.toggle('dim', !!(note && (note.indexOf('크레딧')>=0 || note.indexOf('⏸')>=0 || note.indexOf('할 일 없음')>=0)));
     });
   }
   function paintTabs(){
@@ -1009,10 +1087,13 @@
   function setRoom(n){
     curRoom=n;
     if(n!==null){ roomSeen[String(n)]=latestTagged(n)||new Date().toISOString(); saveRoomSeen(); }
+    /* v28-4: 방 탭을 고르면 그 담당 상세를 바로 보이게 패널을 연다(전체로 돌아갈 땐 그대로) */
+    if(n!==null && !dashOpen){ dashOpen=true; try{ localStorage.setItem(K_DASH,'1'); }catch(e){} }
     renderLimit=RENDER_MIN;
     paintTabs();
     render();
     updateBadges();
+    renderDash();
     scrollBottom();
   }
 
@@ -1134,7 +1215,7 @@
     var st=asText(x.status).toLowerCase();
     if(x.done===true||x.resolved===true||x.canceled===true||x.cancelled===true) return null;
     if(/^(done|resolved|canceled|cancelled|complete|completed|완료|취소|처리됨)$/.test(st)) return null;
-    var title=asText(x.title||x.what||x.text||x.task||x.label);
+    var title=asText(x.title||x.t||x.what||x.text||x.task||x.label);
     if(!title) return null;
     return {
       id: asText(x.id||x.key)||('n'+i),
@@ -1166,38 +1247,50 @@
         else push(v,k);
       });
     }
-    var ags=(st&&st.agents)||[];
+    var ags=((st&&st.tabs)||[]).concat((st&&st.agents)||[]);
     ags.forEach(function(a){
       if(!a||!a.need_user) return;
-      var owner=asText(a.alias||a.id);
+      var owner=asText(a.label||a.alias||a.id);
       if(Array.isArray(a.need_user)) a.need_user.forEach(function(x){ push(x,owner); });
       else push(a.need_user,owner);
     });
     return out;
   }
 
-  /* 상태판 JSON → 담당자 7명 카드 값(태그 보강 전 기본값). */
+  /* 상태판 JSON → 담당자 7명 값. v28-4: `tabs[]`(새 구조) 우선, 없으면 `agents[]`(이전 구조). */
   function teamBase(st){
-    var by={};
+    var by={}, tabs={};
     ((st&&st.agents)||[]).forEach(function(a){ if(a&&a.id!=null) by[String(a.id)]=a; });
+    ((st&&st.tabs)||[]).forEach(function(t){ if(t&&t.id!=null) tabs[String(t.id)]=t; });
     return TEAM.map(function(base){
-      var a=by[base.id]||{};
+      var a=by[base.id]||{}, t=tabs[base.id]||{};
+      var hasTab=Object.keys(t).length>0;
+      var nu=t.need_user!=null?t.need_user:a.need_user;
+      var status=AG_STATUS[t.status]?asText(t.status):(AG_STATUS[a.status]?asText(a.status):'idle');
+      if(asText(t.credit||a.credit).toLowerCase()==='exhausted') status='credit';
       return {
         id:base.id,
-        alias:asText(a.alias)||base.alias,
-        name:asText(a.name),
-        dept: asText(a.dept), role: asText(a.role),
-        color:asText(a.color)||base.color,
-        status: AG_STATUS[a.status]?asText(a.status):'idle',
-        declared: a.declared===true,
-        task: asText(a.task), wait: asText(a.wait), err: asText(a.err),
-        next: asText(a.next||a.next_task||a.plan),
-        pct: (typeof a.pct==='number'?a.pct:null),
-        last: asText(a.last),
-        lastMin: (typeof a.last_min==='number'?a.last_min:null),
-        tagLastMs: stampToMs(a.last)||0,
+        alias:DISPLAY_NAME[base.id]||asText(t.label)||asText(a.alias)||base.alias,
+        name:asText(t.owner)||asText(a.name),
+        dept: asText(t.dept)||asText(a.dept), role: asText(t.role)||asText(a.role)||asText(t.dept),
+        color:asText(t.color)||asText(a.color)||base.color,
+        status: status,
+        statusLabel: asText(t.status_label)||asText(a.status_label),
+        note: asText(t.note),
+        declared: a.declared===true || hasTab,
+        task: asText(t.task)||asText(a.task), wait: asText(a.wait), err: asText(t.err)||asText(a.err),
+        next: asText(t.next)||asText(a.next||a.next_task||a.plan),
+        pct: (typeof t.pct==='number'?t.pct:(typeof a.pct==='number'?a.pct:null)),
+        last: asText(t.last)||asText(a.last),
+        lastMin: (typeof t.last_min==='number'?t.last_min:(typeof a.last_min==='number'?a.last_min:null)),
+        updatedAt: asText(t.updated_at)||asText(a.updated_at),
+        tagLastMs: stampToMs(t.last||a.last)||0,
+        needUser: Array.isArray(nu)?nu:(nu?[nu]:[]),
+        needN: (typeof t.need_user_n==='number'?t.need_user_n:null),
+        sched: Array.isArray(t.schedules)?t.schedules:((a.schedules||a.reservations)||[]),
         done: (Array.isArray(a.done)?a.done:[]).slice(0,4),
-        recent: (Array.isArray(a.recent)?a.recent:[]).slice(0,1)
+        recent: (Array.isArray(t.recent)?t.recent:Array.isArray(a.recent)?a.recent:[]).slice(0,3),
+        hasTab: hasTab
       };
     });
   }
@@ -1280,11 +1373,16 @@
   }
 
   function applyBoard(st){
-    if(!st||!Array.isArray(st.agents)) return false;
+    if(!st) return false;
+    var hasTabs=(Array.isArray(st.tabs)&&st.tabs.length>0);
+    if(!hasTabs && !Array.isArray(st.agents)) return false;   /* 이전 구조면 agents[], 새 구조면 tabs[] */
     board.state=st;
+    board.schema=hasTabs?'tabs':'agents';
     board.built=asText(st.built_short||st.built)||null;   // v28-1: MM-DD HH:MM 우선
     board.team=teamBase(st);
     board.todos=collectTodos(st);
+    board.ledger=(Array.isArray(st.ledger)?st.ledger:[]).filter(function(x){ return x&&typeof x==='object'; });
+    board.stats=(st.stats&&typeof st.stats==='object')?st.stats:{};
     tagSig=null;
     pruneDone();
     return true;
@@ -1456,88 +1554,6 @@
     if(!next && a.status==='wait' && a.task) next=a.task;
     return {doing:doing, done:doneLine(a), next:next};
   }
-  function toggleTeam(id){
-    teamOpen[id]=!teamOpen[id];
-    renderPanel();
-  }
-  function tdetailRow(d, label, text, url){
-    var r=document.createElement('div'); r.className='dl';
-    var b=document.createElement('b'); b.textContent=label; r.appendChild(b);
-    var s=document.createElement('span');
-    var u=httpUrl(url);
-    if(u){
-      var a=document.createElement('a'); a.href=u; a.target='_blank'; a.rel='noopener noreferrer';
-      a.textContent=text; s.appendChild(a);
-    } else s.textContent=text;
-    r.appendChild(s); d.appendChild(r);
-  }
-  /* 카드를 누르면 펼치는 상세 — 잘라두었던 전문·기록·대기 사유를 여기서 다 보인다. */
-  function teamDetail(a){
-    var d=document.createElement('div'); d.className='tdetail';
-    if(a.name || a.dept || a.role){
-      var who=[a.name,a.dept,a.role].filter(Boolean).join(' · ');
-      tdetailRow(d,'담당',who);
-    }
-    if(a.task) tdetailRow(d,'하는 중',a.task);
-    (a.done||[]).forEach(function(x){
-      var t=asText(x&&x.t), at=asText(x&&x.at);
-      if(t) tdetailRow(d,'했음',t+(at?(' · '+at):''),x&&x.u);
-    });
-    if(a.next) tdetailRow(d,'할 것',a.next);
-    if(a.wait) tdetailRow(d,'결정 필요',a.wait);
-    if(a.err) tdetailRow(d,'오류',a.err);
-    if(a.pct!=null) tdetailRow(d,'진행',a.pct+'%');
-    if(a.last){
-      var age=(function(){ var m=stampToMs(a.last); return m!=null?agoMin(m):(a.lastMin!=null?a.lastMin:null); })();
-      tdetailRow(d,'마지막 보고',a.last+(age!=null?(' · '+agoLabel(age)):'')+(age!=null&&age>=STALE_MIN?' · 갱신 없음':''));
-    }
-    if(a.recent&&a.recent[0]&&httpUrl(a.recent[0].u)){
-      tdetailRow(d,'원문','최근 보고 열기 ↗',a.recent[0].u);
-    }
-    return d;
-  }
-
-  function teamCard(a){
-    var st=AG_STATUS[a.status]||AG_STATUS.idle;
-    var open=!!teamOpen[a.id];
-    var card=document.createElement('div'); card.className='tcard';
-    card.setAttribute('data-agent',a.id);
-    card.setAttribute('role','button'); card.tabIndex=0;
-    card.setAttribute('aria-expanded',open?'true':'false');
-    card.title=open?'눌러서 접기':'눌러서 상세 보기';
-    var top=document.createElement('div'); top.className='top';
-    var i=document.createElement('i'); i.style.background=st.c; top.appendChild(i);
-    var nm=document.createElement('span'); nm.className='nm';
-    nm.textContent=a.alias+(a.name&&a.name!==a.alias?(' '+a.name):'');
-    if(a.name) nm.title=a.name;
-    top.appendChild(nm);
-    var stt=document.createElement('span'); stt.className='stt'; stt.style.color=st.c;
-    stt.textContent=st.t+(a.declared?'':' ·추정');
-    top.appendChild(stt);
-    var lt=lastText(a);
-    var inf=document.createElement('span'); inf.className='inf'+(lt.stale?' stale':''); inf.textContent=lt.txt;
-    top.appendChild(inf);
-    var car=document.createElement('span'); car.className='caret'; car.textContent=open?'▴':'▾';
-    top.appendChild(car);
-    card.appendChild(top);
-
-    /* v28-2: 세 줄 고정 — 하는 중 / 했음 / 할 것 */
-    var v=teamLineValues(a);
-    addTeamLine(card,'하는 중',v.doing?clipText(v.doing,30):'—',null,!v.doing,false,'doing',v.doing);
-    addTeamLine(card,'했음',v.done?clipText(v.done,52):'—',null,!v.done,false,'dn done',v.done);
-    addTeamLine(card,'할 것',v.next?clipText(v.next,30):'—',null,!v.next,false,'next',v.next);
-    if(open) card.appendChild(teamDetail(a));
-
-    card.addEventListener('click',function(ev){
-      if(ev.target && ev.target.closest && ev.target.closest('a')) return;   // 링크는 그대로
-      toggleTeam(a.id);
-    });
-    card.addEventListener('keydown',function(ev){
-      if(ev.key==='Enter' || ev.key===' '){ ev.preventDefault(); toggleTeam(a.id); }
-    });
-    return card;
-  }
-
   function boardMetaText(){
     if(!board.state){
       if(board.err) return '상태판 '+board.err;
@@ -1553,7 +1569,158 @@
     return bits.join(' · ');
   }
 
+  /* ---------- v28-4: 방 탭(1~6번·GPT) 안 담당 상세 ---------- */
+  function agentKeyOf(who){
+    var s=asText(who).trim().toLowerCase();
+    if(!s) return null;
+    if(s==='gpt'||s==='g'||s==='탑'||s==='탑똘마니'||s==='탑 똘마니'||s.indexOf('gpt')>=0||s.indexOf('탑똘마니')>=0) return 'gpt';
+    var m=/^(?:똘\s*마니\s*)?([1-6])\s*(?:번|$|\s)/.exec(s);
+    return m?m[1]:null;
+  }
+  function agentForRoom(n){
+    if(n===null||n===undefined||n==='') return null;
+    var key=String(n);
+    if(!/^(?:[1-6]|gpt)$/.test(key)) return null;
+    for(var i=0;i<board.team.length;i++){ if(String(board.team[i].id)===key) return board.team[i]; }
+    var base=null;
+    TEAM.forEach(function(b){ if(String(b.id)===key) base=b; });
+    if(!base) return null;
+    return {id:base.id,alias:DISPLAY_NAME[base.id]||base.alias,status:'idle',sched:[],recent:[],done:[]};
+  }
+  function roomTodos(a){
+    if(!a) return [];
+    return visibleTodos().filter(function(t){ return agentKeyOf(t.who)===String(a.id); });
+  }
+  function needCountOf(id){
+    return roomTodos(agentForRoom(id)).length;
+  }
+  function humanEvery(s){
+    var t=asText(s).trim();
+    if(!t) return '';
+    var m=/^every\s+(\d+)\s*m$/i.exec(t); if(m) return parseInt(m[1],10)+'분마다';
+    m=/^every\s+(\d+)\s*h$/i.exec(t); if(m) return parseInt(m[1],10)+'시간마다';
+    m=/^daily\s+(.+)$/i.exec(t); if(m) return '매일 '+m[1];
+    m=/^weekly\s+([a-z,\s]+?)\s*(\d{1,2}:\d{2})?$/i.exec(t);
+    if(m){
+      var map={mon:'월',tue:'화',wed:'수',thu:'목',fri:'금',sat:'토',sun:'일'};
+      var days=m[1].split(',').map(function(x){ var k=x.trim().toLowerCase(); return map[k]||x.trim(); }).filter(Boolean);
+      return '매주 '+days.join('·')+(m[2]?(' '+m[2]):'');
+    }
+    m=/^once\s+(.+)$/i.exec(t); if(m) return '단발 '+m[1];
+    return t;
+  }
+  function schedState(s){
+    var v=asText(s&&s.state).trim().toLowerCase();
+    if(/^(run|running|active|on|가동|실행)$/.test(v)) return '가동';
+    if(/^(paused|pause|off|stop|일시중지|중지)$/.test(v)) return '⏸ 일시중지';
+    if(/^(fail|failed|error|실패|오류)$/.test(v)) return '⚠ 실패';
+    return v||'가동';
+  }
+  function secHead(title,count,sub,amber){
+    var h=document.createElement('div'); h.className='sec-h';
+    h.appendChild(document.createTextNode(title));
+    if(count!=null){ var c=document.createElement('span'); c.className='cnt'+(amber?' amber':''); c.textContent=String(count); h.appendChild(c); }
+    if(sub){ var s=document.createElement('span'); s.className='sub'; s.textContent=sub; h.appendChild(s); }
+    return h;
+  }
+  function renderRoom(a){
+    var rp=$('roomPanel');
+    if(!rp) return;
+    rp.textContent='';
+    if(!board.state){
+      rp.appendChild(dashNote(board.err?('상태판: '+board.err+' — 잠시 후 다시 확인합니다.')
+        :(token?'상태판(Issue #'+BOARD_ISSUE+') 확인 중…':'토큰이 없어 상태판을 읽을 수 없어요.')));
+      return;
+    }
+    if(!a){ rp.appendChild(dashNote('상태판에 이 담당자 정보가 아직 없어요.')); return; }
+
+    /* ① 상태 한 줄 + 하는중·했음·할것 */
+    var st=AG_STATUS[a.status]||AG_STATUS.idle;
+    var card=document.createElement('div'); card.className='rcard';
+    var top=document.createElement('div'); top.className='rtop';
+    var dot=document.createElement('i'); dot.style.background=st.c; top.appendChild(dot);
+    var nm=document.createElement('span'); nm.className='rnm'; nm.textContent=a.alias; top.appendChild(nm);
+    var stl=document.createElement('span'); stl.className='rst'; stl.style.color=st.c;
+    stl.textContent=a.statusLabel||st.t; top.appendChild(stl);
+    if(a.note){
+      var nt=document.createElement('span');
+      var paused=(a.note.indexOf('⏸')>=0||a.note.indexOf('크레딧')>=0||a.note.indexOf('할 일 없음')>=0);
+      nt.className='rnote'+(paused?'':' grey'); nt.textContent=a.note; top.appendChild(nt);
+    }
+    var lt=lastText(a);
+    var ag=document.createElement('span'); ag.className='rage'; ag.textContent=lt.txt; top.appendChild(ag);
+    card.appendChild(top);
+    var v=teamLineValues(a);
+    [['하는중',v.doing],['했음',v.done],['할것',v.next]].forEach(function(p){
+      var ln=document.createElement('div'); ln.className='rline'+(p[1]?'':' muted');
+      var b=document.createElement('b'); b.textContent=p[0];
+      var sp=document.createElement('span'); sp.textContent=p[1]||'없음';
+      ln.appendChild(b); ln.appendChild(sp); card.appendChild(ln);
+    });
+    rp.appendChild(card);
+
+    /* ② 결정 대기 — 그 담당 소관, 확인 완료 버튼 유지 */
+    var todos=roomTodos(a);
+    rp.appendChild(secHead('📌 결정 대기 · 해야 할 것',todos.length,todos.length?'이 담당 소관':'',true));
+    if(todos.length){ todos.forEach(function(t){ rp.appendChild(todoCard(t)); }); }
+    else rp.appendChild(dashNote('이 담당이 올린 결정 대기 없음'));
+
+    /* ③ 예약·감시 — 가동/일시중지 구분 · 주기 · 다음 · 마지막 */
+    var scheds=Array.isArray(a.sched)?a.sched:[];
+    var states=scheds.map(schedState);
+    var runN=states.filter(function(s){ return s.indexOf('일시중지')<0; }).length;
+    var pauseN=states.length-runN;
+    rp.appendChild(secHead('🗓 예약·감시',scheds.length,
+      scheds.length?('가동 '+runN+' · ⏸ 일시중지 '+pauseN):'',false));
+    if(!scheds.length){ rp.appendChild(dashNote('예약·감시 작업 없음')); }
+    else{
+      var box=document.createElement('div'); box.className='rcard';
+      scheds.slice().sort(function(x,y){
+        return (schedState(x).indexOf('일시중지')<0?0:1)-(schedState(y).indexOf('일시중지')<0?0:1);
+      }).forEach(function(s){
+        var sm=schedState(s);
+        var it=document.createElement('div'); it.className='sched-item'+(sm.indexOf('일시중지')>=0?' paused':'');
+        var mk=document.createElement('span'); mk.className='sm';
+        mk.textContent=(sm.indexOf('일시중지')>=0?'⏸':(sm.indexOf('실패')>=0?'⚠':'·'));
+        var body=document.createElement('div'); body.className='sb';
+        var n=document.createElement('div'); n.className='snm';
+        n.textContent=asText(s.name)+(s.target?(' (감시: '+asText(s.target)+')'):'');
+        body.appendChild(n);
+        var bits=[humanEvery(s.cadence||s.every),sm];
+        if(s.next) bits.push('다음 '+asText(s.next));
+        bits.push((/감시/.test(asText(s.name))?'마지막 확인 ':'마지막 실행 ')+(asText(s.last)||'기록 없음'));
+        var meta=document.createElement('div'); meta.className='smeta';
+        meta.textContent=bits.filter(Boolean).join(' · ');
+        body.appendChild(meta);
+        it.appendChild(mk); it.appendChild(body); box.appendChild(it);
+      });
+      rp.appendChild(box);
+    }
+
+    /* ④ 최근 보고 3건 */
+    var rec=(a.recent||[]).filter(function(x){ return x&&asText(x.t); }).slice(0,3);
+    rp.appendChild(secHead('🧾 최근 보고',rec.length,rec.length?'원문 누르면 열림':'',false));
+    if(!rec.length){ rp.appendChild(dashNote('기록 없음')); }
+    else{
+      var rb=document.createElement('div'); rb.className='rcard';
+      rec.forEach(function(x){
+        var it=document.createElement('div'); it.className='recent-item';
+        var at=document.createElement('span'); at.className='rat'; at.textContent=asText(x.at)||'—'; it.appendChild(at);
+        var u=httpUrl(x.u);
+        var tx=document.createElement(u?'a':'span'); tx.textContent=clipText(x.t,90);
+        if(u){ tx.href=u; tx.target='_blank'; tx.rel='noopener noreferrer'; }
+        it.appendChild(tx); rb.appendChild(it);
+      });
+      rp.appendChild(rb);
+    }
+  }
+
   function renderPanel(){
+    var ag=agentForRoom(curRoom);
+    var all=$('allPanel'), rp=$('roomPanel');
+    if(all) all.hidden=!!ag;
+    if(rp) rp.hidden=!ag;
+    if(ag){ renderRoom(ag); return; }
     var tl=$('todoList');
     var todoNow=visibleTodos();
     if(tl){
@@ -1571,30 +1738,45 @@
       }
     }
     renderDoneWrap();
-    var ul=$('teamList');
-    if(ul){
-      ul.textContent='';
-      if(!board.state){
-        ul.appendChild(dashNote(board.err?('상태판을 못 읽었어요: '+board.err):'담당자 상태를 읽는 중…'));
-      } else {
-        var bms=stampToMs(board.built), bAge=bms!=null?agoMin(bms):null;
-        if(bAge!=null && bAge>=STALE_MIN){
-          var hm2=String(board.built||'').match(/\d{1,2}:\d{2}/);
-          ul.appendChild(dashNote('상태판이 '+agoLabel(bAge)+' 갱신되지 않았어요. 아래 담당자 시각은 마지막 상태판('+(hm2?hm2[0]:'')+') 기준입니다.'));
-        }
-        board.team.forEach(function(a){ ul.appendChild(teamCard(a)); });
-      }
-    }
+    renderLedger();
     var tn=$('todoN');
     if(tn) tn.textContent=board.state?String(todoNow.length):'—';
     var tm=$('todoMeta');
     if(tm) tm.textContent=board.state?'상태판 결정 대기 기준':'';
-    var bm=$('boardMeta');
-    if(bm){
-      bm.textContent=boardMetaText();
-      var age=(function(){ var m=stampToMs(board.built); return m!=null?agoMin(m):null; })();
-      bm.classList.toggle('stale', !!(board.state && age!=null && age>=STALE_MIN));
+  }
+
+  /* v28-4: 최근 원장(상태판 ledger[]) — 메인에 남는 건 할 일·확인 완료·원장 뿐 */
+  function renderLedger(){
+    var ul=$('ledgerList');
+    if(ul){
+      ul.textContent='';
+      if(!board.state){
+        ul.appendChild(dashNote(board.err?('상태판을 못 읽었어요: '+board.err):'최근 원장을 읽는 중…'));
+      } else if(!board.ledger.length){
+        ul.appendChild(dashNote('최근 원장이 아직 없어요.'));
+      } else {
+        var box=document.createElement('div'); box.className='rcard';
+        board.ledger.slice(0,8).forEach(function(it){
+          var row=document.createElement('div'); row.className='led-item';
+          var at=document.createElement('span'); at.className='lat'; at.textContent=asText(it.at)||'—';
+          row.appendChild(at);
+          var who=document.createElement('span'); who.className='lwho'; who.textContent=asText(it.who)||'—';
+          var col=asText(it.color);
+          if(/^#[0-9a-f]{6}$/i.test(col)) who.style.color=col;
+          row.appendChild(who);
+          var u=httpUrl(it.u);
+          var tx=document.createElement(u?'a':'span');
+          tx.textContent=clipText(it.t,70)||'—';
+          if(u){ tx.href=u; tx.target='_blank'; tx.rel='noopener noreferrer'; }
+          row.appendChild(tx); box.appendChild(row);
+        });
+        ul.appendChild(box);
+      }
     }
+    var n=$('ledN');
+    if(n) n.textContent=board.state?String(board.ledger.length):'—';
+    var m=$('ledMeta');
+    if(m) m.textContent=board.state?boardMetaText():'';
   }
 
   /* ---------- v28-2: 맨 위 한 줄 요약 ----------
@@ -1658,6 +1840,7 @@
     var tg=$('dashToggle');
     if(tg) tg.setAttribute('aria-expanded',dashOpen?'true':'false');
     if(dashOpen) renderPanel();
+    updateBadges();
     var bs=$('boardState');
     if(bs) bs.textContent=board.state?('상태판 #'+BOARD_ISSUE+' · '+boardMetaText()):(board.err||'대기 중');
   }
@@ -1677,21 +1860,36 @@
   function demoBoard(){
     var st={
       v:1, built:demoStampFull(3), built_short:demoStamp(3),
-      agents:[
-        {id:'1',alias:'1번',name:'똘마니1',status:'wait',declared:true,task:'상태판 빌더에 need_user 연결',last:demoStamp(12),
-          done:[{t:'상태판(Issue #3) 개통',at:demoStamp(45)}]},
-        {id:'2',alias:'2번',name:'똘마니2',status:'run',declared:true,task:'자비스 실시간 두뇌 연결',last:demoStamp(4),
-          done:[{t:'13시 국가장학금 글 발행',at:demoStamp(80)}]},
-        {id:'3',alias:'3번',name:'똘마니3',status:'run',declared:true,task:'해외 설문 참여 진행',last:demoStamp(8)},
-        {id:'4',alias:'4번',name:'똘마니4',status:'idle',declared:true,task:'',last:demoStamp(25)},
-        {id:'5',alias:'5번',name:'똘마니5',status:'run',declared:true,task:'체험단 신청 정리',last:demoStamp(2),
-          done:[{t:'가입·프로필 4단계 완료',at:demoStamp(60)}]},
-        {id:'6',alias:'6번',name:'똘마니6',status:'run',declared:false,task:'뮤즈 영상 편집',last:demoStamp(36)},
-        {id:'gpt',alias:'탑똘마니',name:'탑똘마니',status:'run',declared:true,task:'3D 오피스 scene.js 2차안',last:demoStamp(6)}
-      ],
+      stats:{need_user_n:2,running_n:3,off_n:1,free_n:1},
+      layout:{main_cards:false,main:['summary','need_user_short','ledger'],tabs:['status','need_user','schedules','recent']},
       need_user:[
         {id:'u1',type:'로그인',title:'새 PC 크롬 9333 첫 탭에서 네이버 로그인',where:'새 PC 크롬 9333 첫 번째 탭',who:'3번'},
         {id:'u2',type:'선택',title:'자비스 두뇌를 지금 있는 Gemini로 먼저 붙여볼지, OpenAI 키를 줄지',where:'소통창 #7673400787 확인',who:'2번',due:'오늘 23:00'}
+      ],
+      tabs:[
+        {id:'1',label:'1번',owner:'똘마니1',role:'본한방 관제실',status:'off',status_label:'자리 비움',
+         note:'크레딧 소진 — 자리 비움',task:'구형 PC 듀얼 모니터 경고창 수정',next:null,last:demoStamp(12),
+         recent:[{t:'구형 PC 모니터 2대 실측 완료',at:demoStamp(12)}],need_user:[],schedules:[]},
+        {id:'2',label:'2번',owner:'똘마니2',role:'오피스 인프라',status:'run',status_label:'작업 중',
+         note:null,task:'자비스 실시간 두뇌 연결',next:null,last:demoStamp(4),
+         recent:[{t:'소통창 탭 개편 반영',at:demoStamp(4)}],
+         need_user:[{id:'u2',owner:'2번',t:'자비스 두뇌 교체 여부'}],
+         schedules:[{name:'☀️ 아침 브리핑',state:'run',cadence:'daily 06:34',next:'06:34',last:'12-13 06:34 성공'},
+                    {name:'📸 본한방 인스타',state:'paused',cadence:'daily 12:30'}]},
+        {id:'3',label:'3번',owner:'똘마니3',role:'콘텐츠 스튜디오',status:'run',status_label:'작업 중',
+         note:null,task:'해외 설문 참여 진행',next:null,last:demoStamp(8),recent:[],need_user:[],schedules:[]},
+        {id:'4',label:'4번',owner:'똘마니4',role:'소통창 개발',status:'idle',status_label:'유휴',
+         note:null,task:'',next:null,last:demoStamp(25),recent:[],need_user:[],schedules:[]},
+        {id:'5',label:'5번',owner:'똘마니5',role:'커머스',status:'run',status_label:'작업 중',
+         note:null,task:'체험단 신청 정리',next:null,last:demoStamp(2),recent:[],need_user:[],schedules:[]},
+        {id:'6',label:'6번',owner:'뮤즈',status:'free',status_label:'할 일 없음',note:'현재 배정된 작업 없음',
+         task:'소통창 상시 감시',last:demoStamp(36),recent:[],need_user:[],schedules:[]},
+        {id:'gpt',label:'탑똘마니',owner:'GPT',status:'idle',status_label:'보고 없음',note:null,
+         task:'3D 오피스 scene.js 2차안',last:demoStamp(6),recent:[],need_user:[],schedules:[]}
+      ],
+      ledger:[
+        {at:demoStamp(4),who:'2번',color:'#FF8A34',t:'소통창 탭 개편 반영'},
+        {at:demoStamp(12),who:'1번',color:'#4C8DFF',t:'구형 PC 모니터 2대 실측 완료'}
       ]
     };
     applyBoard(st);
