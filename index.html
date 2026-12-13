@@ -1074,7 +1074,7 @@
       /* v28-4: 크레딧 소진·할 일 없음 담당 탭은 회색 */
       var ag=agentForRoom(key);
       var note=ag?asText(ag.note):'';
-      btn.classList.toggle('dim', !!(note && (note.indexOf('크레딧')>=0 || note.indexOf('⏸')>=0 || note.indexOf('할 일 없음')>=0)));
+      btn.classList.toggle('dim', !!(note && (note.indexOf('크레딧')>=0 || note.indexOf('⏸')>=0 || note.indexOf('할 일 없음')>=0 || note.indexOf('작업 없음')>=0)));
     });
   }
   function paintTabs(){
