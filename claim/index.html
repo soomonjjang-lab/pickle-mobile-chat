@@ -272,6 +272,11 @@
           <label class="f"><span>주민등록번호</span><input type="text" id="cl_rrn" inputmode="numeric" placeholder="000000-0000000" maxlength="14"></label>
           <label class="f"><span>연락처 <b>*</b></span><input type="tel" id="cl_phone" inputmode="tel" placeholder="010-0000-0000"></label>
           <label class="f" style="grid-column:1/-1"><span>주소</span><input type="text" id="cl_addr" autocomplete="street-address"></label>
+          <label class="f" id="trialCodeWrap" style="grid-column:1/-1;display:none">
+            <span>원수사 취급자코드(설계사 번호) <b>*</b></span>
+            <input type="text" id="trialCode" inputmode="numeric" maxlength="15" placeholder="무료 체험 확인용 취급자코드를 입력해 주세요" autocomplete="off">
+            <div class="hint" style="margin-top:6px">무료 체험 링크는 원수사 취급자코드 기준 10회까지 사용할 수 있습니다.</div>
+          </label>
         </div>
       </div>
 
@@ -431,7 +436,7 @@
       <div class="card">
         <h2><i class="dot"></i>보내는 사람</h2>
         <div class="grid two">
-          <label class="f"><span>발신자 이름</span><input type="text" id="faxFromName" placeholder="예: 프라임에셋 박성현"></label>
+          <label class="f"><span>발신자 이름</span><input type="text" id="faxFromName" placeholder="예: 홍길동"></label>
           <label class="f"><span>발신자 연락처</span><input type="tel" id="faxFromNumber" inputmode="tel"></label>
           <label class="f" style="grid-column:1/-1"><span>메모 (선택)</span><input type="text" id="faxMemo" placeholder="예: 2026-11-20 본한방병원 외래"></label>
         </div>
@@ -521,7 +526,7 @@
 
   var $ = function(id){ return document.getElementById(id); };
   var state = { step:1, sel:[], carriers:[], files:[], built:null, apiOk:false, faxMode:"dry_run", minor:false, busy:false, locked:false,
-                vfax:{}, faxTo:{} };
+                vfax:{}, faxTo:{}, onlineTest:false, online:false };
 
   function toast(msg){
     var t = $("toast"); t.textContent = msg; t.classList.add("on");
@@ -1038,6 +1043,10 @@
   });
 
   function validateStep1(){
+    if (state.onlineTest && !/^\d{4,15}$/.test(($("trialCode").value || "").replace(/\D/g, ""))) {
+      toast("원수사 취급자코드(숫자)를 입력해 주세요."); try { $("trialCode").focus(); } catch(e){}
+      return false;
+    }
     if ($("etcChk").checked && !$("carrierName").value.trim()) { toast("직접 입력할 보험회사명을 입력해 주세요."); return false; }
     if (!state.sel.length) { toast("보험사를 한 곳 이상 선택해 주세요."); go(1); return false; }
     if (state.sel.length > 5) { toast("한 번에 최대 5곳까지 보낼 수 있습니다."); return false; }
@@ -1275,6 +1284,7 @@
     var companies = state.sel.map(function(s){ return {id: s.id || "", name: s.id ? "" : s.name}; });
     return {
       t: TOKEN,
+      agent_code: ($("trialCode").value || "").replace(/\D/g, ""),
       companies: companies,
       carrier: state.sel.length === 1 ? (state.sel[0].id || "") : "",
       carrierName: (state.sel.length === 1 && !state.sel[0].id) ? state.sel[0].name : "",
@@ -1581,6 +1591,7 @@
       return;
     }
     var body = {t:TOKEN, kind:kind, items:items,
+                agent_code: ($("trialCode").value || "").replace(/\D/g, ""),
                 fromName:val("faxFromName"), fromNumber:val("faxFromNumber"), memo:val("faxMemo")};
     var btn = this;
     state.busy = true;
@@ -1666,6 +1677,15 @@
       .then(function(r){ return r.json(); })
       .then(function(d){
         if (d && (d.completed || d.expired)){ showLocked(d); return; }
+        if (d && d.valid){
+          state.online = !!d.online;
+          state.onlineTest = !!d.online_test;
+          if (state.onlineTest){
+            var tw = $("trialCodeWrap"); if (tw) tw.style.display = "";
+            var tc = $("trialCode");
+            if (tc) tc.addEventListener("input", function(){ this.value = this.value.replace(/\D/g, "").slice(0,15); });
+          }
+        }
         if (d && d.valid === false){
           var n = document.createElement("div");
           n.className = "note bad";
