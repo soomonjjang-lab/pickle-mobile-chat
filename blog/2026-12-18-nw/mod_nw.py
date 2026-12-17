@@ -114,7 +114,8 @@ with sync_playwright() as p:
           "hasA", any(NEW_A == t for t in texts), "hasB", any(NEW_B == t for t in texts),
           "link_para", any("energyv.or.kr" in t for t in texts), flush=True)
     hope = [v for v in (NEW_A, NEW_B) if v not in texts]
-    if len(texts) != 45 or imgs != 2 or hope:
+    # 수정 에디터는 se-link 카드URL을 별도 문단(P89)으로 하나 더 갖는다 → 45+1=46
+    if len(texts) != 46 or imgs != 2 or hope:
         print("ABORT structure mismatch", json.dumps(hope[:1], ensure_ascii=True), flush=True)
         sys.exit(9)
     # 소제목 굵기 유지 확인
