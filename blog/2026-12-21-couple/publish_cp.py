@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright
 MODE = sys.argv[1] if len(sys.argv) > 1 else "dry"
 print("MODE", MODE, flush=True)
 
-BASE = "https://raw.githubusercontent.com/soomonjjang-lab/pickle-mobile-chat/main/blog/2026-12-21-nhis"
+BASE = "https://raw.githubusercontent.com/soomonjjang-lab/pickle-mobile-chat/main/blog/2026-12-21-couple"
 
 def dl(url, path):
     try:
@@ -20,13 +20,13 @@ def dl(url, path):
         return False
 
 if not os.path.exists(r"C:\Temp\article.py"):
-    dl(BASE + "/article_nh.py?v=" + str(int(time.time())), r"C:\Temp\article.py")
+    dl(BASE + "/article_cp.py?v=" + str(int(time.time())), r"C:\Temp\article.py")
 else:
     print("ARTICLE_PREFETCHED", flush=True)
 import article
 print("TAGDEF", json.dumps(article.TAGS, ensure_ascii=True), flush=True)
 print("ARTTITLE", json.dumps(article.TITLE, ensure_ascii=True), flush=True)
-if "상한액" not in article.TITLE or len(article.ITEMS) < 40:
+if "맞벌이" not in article.TITLE or len(article.ITEMS) < 40:
     print("ABORT article wrong version", flush=True)
     sys.exit(6)
 
@@ -38,7 +38,7 @@ if not os.path.exists(CARD):
     dl(BASE + "/cp-card.png", CARD)
 
 HEADS = set(v.strip() for k, v in article.ITEMS if k == "h")
-LINKKEY = "nhis.or.kr"
+LINKKEY = "nts.go.kr"
 
 def dismiss(pg, action="cancel"):
     hit = False
