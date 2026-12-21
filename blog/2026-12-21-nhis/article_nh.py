@@ -11,6 +11,7 @@ TAGS = [
     "국민건강보험공단",
     "의료비세액공제",
 ]
+LINK_URL = "https://www.nhis.or.kr/nhis/minwon/wbhapa01000m01.do?articleNo=10946900&mode=view"
 
 ITEMS = [
     ("p", "1년 동안 병의원과 약국에 낸 건강보험 급여 본인부담금이 개인별 상한액을 넘으면 공단에서 초과액을 돌려받을 수 있습니다."),
