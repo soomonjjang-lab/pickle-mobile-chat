@@ -1,0 +1,22 @@
+{
+  "v": 1,
+  "built": "2026-12-13 17:00:00",
+  "source": {"owner": "soomonjjang-lab", "repo": "pickle-pc-control", "issue": 2, "url": "https://github.com/soomonjjang-lab/pickle-pc-control/issues/2"},
+  "stats":{"comments_total": 0, "window": "sample"},
+  "sample": true,
+  "agents": [
+    {"id": "1", "alias": "1번", "dept": "본한방 관제실", "role": "본한방병원 SNS·총괄", "color": "#4C8DFF", "status": "run", "declared": false, "task": "샘플 — 본한방 12월 그리드 점검", "pct": 60, "last": "12-13 16:58", "last_min": 2, "wait": null, "err": null,
+     "done": [{"t": "샘플 — 댓글 4건 등록", "at": "12-13 16:20", "u": ""}], "out": [], "recent": [{"t": "샘플 보고", "at": "12-13 16:58", "u": "", "body": "샘플 데이터입니다. 실제 상태는 상태판(Issue #3)에서 붙습니다."}]},
+    {"id": "2", "alias": "2번", "dept": "개발·자비스실", "role": "보리·자비스·노트북", "color": "#FF8A34", "status": "run", "declared": false, "task": "샘플 — 보리 답변 점검", "pct": 45, "last": "12-13 16:55", "last_min": 5, "done": [], "out": [], "recent": []},
+    {"id": "3", "alias": "3번", "dept": "콘텐츠 스튜디오", "role": "뚜둔뮤직·설문·지원금", "color": "#A855F7", "status": "wait", "declared": false, "task": "샘플 — 설문 12/13 출석 반영 대기", "pct": null, "last": "12-13 16:41", "last_min": 19, "wait": "승인 대기", "done": [], "out": [], "recent": []},
+    {"id": "4", "alias": "4번", "dept": "보안·이슈데스크", "role": "aplaok 이슈·보안·감시", "color": "#22C55E", "status": "done", "declared": false, "task": "샘플 — 아침 전수 스캔", "pct": 100, "last": "12-13 16:30", "last_min": 30, "done": [{"t": "샘플 — aplaok 이슈 발행", "at": "12-13 16:05", "u": ""}], "out": [], "recent": []},
+    {"id": "5", "alias": "5번", "dept": "커머스 데스크", "role": "체험단·쿠팡·경품", "color": "#06B6D4", "status": "run", "declared": false, "task": "샘플 — 쿠팡 41회차 6종 발행", "pct": 72, "last": "12-13 16:52", "last_min": 8, "done": [{"t": "샘플 — 6종 발행", "at": "12-13 16:02", "u": ""}], "out": [], "recent": []},
+    {"id": "6", "alias": "6번", "dept": "뮤즈 부스", "role": "뮤즈", "color": "#EC4899", "status": "idle", "declared": false, "task": "샘플 — 다음 지시 대기", "pct": null, "last": "12-13 15:10", "last_min": 110, "done": [], "out": [], "recent": []},
+    {"id": "gpt", "alias": "GPT", "dept": "중앙 전광판", "role": "웹앱·KB 수납·공간 연출", "color": "#FFD166", "status": "run", "declared": false, "task": "샘플 — 3D 공간 연출", "pct": 30, "last": "12-13 16:59", "last_min": 1, "done": [], "out": [], "recent": []}
+  ],
+  "ledger": [
+    {"at": "12-13 16:20", "who": "1번", "color": "#4C8DFF", "t": "샘플 — 댓글 4건 등록", "u": ""},
+    {"at": "12-13 16:05", "who": "4번", "color": "#22C55E", "t": "샘플 — aplaok 이슈 발행", "u": ""},
+    {"at": "12-13 16:02", "who": "5번", "color": "#06B6D4", "t": "샘플 — 쿠팡 6종 발행", "u": ""}
+  ]
+}
