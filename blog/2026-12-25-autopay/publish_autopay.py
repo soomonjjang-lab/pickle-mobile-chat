@@ -26,7 +26,7 @@ else:
 import article
 print("TAGDEF", json.dumps(article.TAGS, ensure_ascii=True), flush=True)
 print("ARTTITLE", json.dumps(article.TITLE, ensure_ascii=True), flush=True)
-if "디지털 온누리상품권" not in article.TITLE or len(article.ITEMS) < 38:
+if "신청 안 해도 받는 복지급여" not in article.TITLE or len(article.ITEMS) < 38:
     print("ABORT article wrong version", flush=True)
     sys.exit(6)
 
@@ -38,7 +38,7 @@ if not os.path.exists(CARD):
     dl(BASE + "/autopay-card.png", CARD)
 
 HEADS = set(v.strip() for k, v in article.ITEMS if k == "h")
-LINKKEY = "eiec.kdi.re.kr"
+LINKKEY = "korea.kr"
 
 def dismiss(pg, action="cancel"):
     hit = False
