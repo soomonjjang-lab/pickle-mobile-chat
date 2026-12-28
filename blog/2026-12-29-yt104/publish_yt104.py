@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright
 MODE = sys.argv[1] if len(sys.argv) > 1 else "dry"
 print("MODE", MODE, flush=True)
 
-BASE = "https://raw.githubusercontent.com/soomonjjang-lab/pickle-mobile-chat/main/blog/2026-12-28-yt104"
+BASE = "https://raw.githubusercontent.com/soomonjjang-lab/pickle-mobile-chat/main/blog/2026-12-29-yt104"
 
 def dl(url, path):
     try:
@@ -26,7 +26,7 @@ else:
 import article
 print("TAGDEF", json.dumps(article.TAGS, ensure_ascii=True), flush=True)
 print("ARTTITLE", json.dumps(article.TITLE, ensure_ascii=True), flush=True)
-if "출산지원금 임신기간 비과세 확대" not in article.TITLE or len(article.ITEMS) < 38:
+if "다주택자 양도세 중과 완화" not in article.TITLE or len(article.ITEMS) < 38:
     print("ABORT article wrong version", flush=True)
     sys.exit(6)
 
