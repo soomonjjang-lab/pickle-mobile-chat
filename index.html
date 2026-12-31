@@ -415,7 +415,7 @@
 <body>
 <div id="app">
   <header>
-    <h1>💬 똘마니 소통창 <small style="font-size:10px;font-weight:500;color:#80868b;">v28-4</small></h1>
+    <h1>💬 똘마니 소통창 <small style="font-size:10px;font-weight:500;color:#80868b;">v28-5</small></h1>
     <div id="status"><i id="dot"></i><span id="statusText">연결 대기</span></div>
     <div class="hbtns">
       <button class="ibtn" id="refreshBtn" aria-label="새로고침"><span>⟳</span></button>
@@ -662,9 +662,13 @@
          없음 담당 탭은 회색. 미읽음 빨간 점은 그대로.
        · 상태판 새 구조(`tabs[]`·`ledger[]`·`stats`)를 읽고, 없으면 이전 구조
          (`agents[]`)로 자동 폴백한다.
+     v28-5 (2026-12-31): 소통창 #3 전환
+       · Issue #2 가 댓글 2,500개 한도에 걸려(403) 새 댓글을 못 씀 → 소통창을
+         Issue #8(`💬 똘마니 ↔ PC 소통창 #3`)로 옮겼다. 이전 #1·#2 는 열람 전용.
+       · 읽기·전송·확인 완료 표시가 모두 `ISSUE=8` 을 본다.
      ========================================================================= */
 
-  var OWNER='soomonjjang-lab', REPO='pickle-pc-control', ISSUE=2;
+  var OWNER='soomonjjang-lab', REPO='pickle-pc-control', ISSUE=8;   // v28-5: Issue #2 댓글 2,500개 한도 → 소통창 #3(Issue #8)로 전환(2026-12-30)
   var API='https://api.github.com/repos/'+OWNER+'/'+REPO;
   var K_TOKEN='pickle_chat_token_v1';
 
@@ -681,7 +685,7 @@
   /* ---------- v28: 상단 현황(성현 님 할 일 · 담당자) ---------- */
   var BOARD_ISSUE=3;                                  // Issue #3 = 똘마니 오피스 상태판(PATCH 전용 댓글 1개)
   var BOARD_MARK='<!-- OFFICE3D-BOARD v1 -->';        // 3D 오피스(/office3d/)와 같은 표식
-  var BOARD_MARK_V2='<!-- PICKLE-BOARD v2 -->';       // v28-2: Issue #2 에 비서가 올리는 보강 상태판
+  var BOARD_MARK_V2='<!-- PICKLE-BOARD v2 -->';       // v28-2: 소통창(Issue #8)에 비서가 올리는 보강 상태판
   var BOARD_EVERY=2;                                  // 폴링 2번에 1번(≈18초) 상태판 확인 (304면 한도 0)
   var STALE_MIN=20;                                   // 마지막 보고가 이만큼 지났으면 `갱신 없음`
   var RECENT_MIN=180;                                 // `최근 완료`로 세는 시간(3시간)
@@ -717,9 +721,9 @@
      없어져야 되는 거 아니야?”)
      -------------------------------------------------------------------------
      · [✓ 확인 완료] → 이 기기 localStorage 에 먼저 기록해 즉시 카운터·목록에서 빼고,
-       Issue #2 에 `[PC] 확인 완료: {title}` + `[NEED-DONE] {id}` 를 올린다.
+       Issue #8(소통창 #3)에 `[PC] 확인 완료: {title}` + `[NEED-DONE] {id}` 를 올린다.
        실패하면 기록을 되돌리고(롤백) 알린다.
-     · 다른 기기·새로고침: Issue #2 댓글의 `[NEED-DONE] {id}` / `[NEED-REOPEN] {id}`
+     · 다른 기기·새로고침: 소통창 댓글(Issue #8)의 `[NEED-DONE] {id}` / `[NEED-REOPEN] {id}`
        중 마지막 사건을 읽어 상태판(Issue #3)이 갱신되기 전에도 같이 뺀다.
      · 상태판이 그 id 를 이미 내렸으면(built 이후) 그 사건은 반영된 것으로 보고 무시하며,
        기기에 남은 기록도 정리한다 — 나중에 같은 id 가 다시 올라와도 숨기지 않는다.
@@ -745,7 +749,7 @@
   }
   function normTitle(s){ return String(s||'').replace(/\s+/g,' ').trim().toLowerCase(); }
 
-  /* Issue #2 댓글에서 [NEED-DONE]/[NEED-REOPEN] 를 읽어 id 별 마지막 사건만 남긴다.
+  /* 소통창 댓글(Issue #8)에서 [NEED-DONE]/[NEED-REOPEN] 를 읽어 id 별 마지막 사건만 남긴다.
      상태판 built 시각보다 먼저 올라온 사건은 이미 반영된 것으로 보아 보지 않는다. */
   function needEvents(){
     var ev={}, builtMs=stampToMs(board.built);
@@ -1295,7 +1299,7 @@
     });
   }
 
-  /* ---------- v28-2: Issue #2 보고 댓글의 [하는중]/[했음]/[할것] 보강 ----------
+  /* ---------- v28-2: 소통창(Issue #8) 보고 댓글의 [하는중]/[했음]/[할것] 보강 ----------
      상태판(Issue #3)이 5분 주기로 늦게 따라와도, 비서가 올린 한 줄 태그를 읽어
      카드를 최신으로 보강한다. 상태판 작성 시각보다 오래된 보고는 상태판이 이미
      반영한 것으로 보고 건너뛴다(상태판을 되돌리지 않는다). */
@@ -1388,8 +1392,8 @@
     return true;
   }
 
-  /* ---------- v28-2: Issue #2 의 `<!-- PICKLE-BOARD v2 -->` 보강 ----------
-     비서가 상태판 형식 그대로 Issue #2 에 올리면, Issue #3 상태판보다 새로울 때만 쓴다. */
+  /* ---------- v28-2: 소통창(Issue #8)의 `<!-- PICKLE-BOARD v2 -->` 보강 ----------
+     비서가 상태판 형식 그대로 Issue #8 에 올리면, Issue #3 상태판보다 새로울 때만 쓴다. */
   function boardV2Latest(){
     var best=null;
     msgs.forEach(function(c){
@@ -1829,7 +1833,7 @@
   }
 
   function renderDash(){
-    syncBoardV2();                 // v28-2: Issue #2 `<!-- PICKLE-BOARD v2 -->` 보강
+    syncBoardV2();                 // v28-2: 소통창(Issue #8) `<!-- PICKLE-BOARD v2 -->` 보강
     computeTeam();                 // v28-2: [하는중]/[했음]/[할것] 태그 보강
     doneState=buildDoneState();
     renderSummary();
