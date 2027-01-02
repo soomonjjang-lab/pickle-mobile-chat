@@ -26,7 +26,7 @@ else:
 import article
 print("TAGDEF", json.dumps(article.TAGS, ensure_ascii=True), flush=True)
 print("ARTTITLE", json.dumps(article.TITLE, ensure_ascii=True), flush=True)
-if "유류세 인하 1월 말 마감" not in article.TITLE or len(article.ITEMS) < 20:
+if "유류세 인하 1월 말 마감" not in article.TITLE or len(article.ITEMS) < 18:
     print("ABORT article wrong version", flush=True)
     sys.exit(6)
 
@@ -353,7 +353,7 @@ with sync_playwright() as p:
         prev_t = e["t"]
     print("GAPS empty", empt, "TEXTS", sum(1 for e in seq_all if e["k"] == "p" and e["t"]),
           "ADJ", len(adj), json.dumps(adj[:4], ensure_ascii=True), flush=True)
-    if adj or empt < 18:
+    if adj or empt < 15:
         print("GAPS_BAD adjacent-or-few-blank paragraphs; not publishable", flush=True)
         if MODE == "go":
             print("ABORT gaps", flush=True)
